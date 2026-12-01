@@ -7,6 +7,8 @@ export async function sendMail(to: string, subject: string, body: string): Promi
     body:new URLSearchParams({client_id:GMAIL_CLIENT_ID!,client_secret:GMAIL_CLIENT_SECRET!,refresh_token:GMAIL_REFRESH_TOKEN!,grant_type:'refresh_token'}),
   });
   const token = await response.json();
+  if (!response.ok && token.error === 'invalid_grant') throw new Error('MAIL_REFRESH_TOKEN_INVALID');
+  if (!response.ok && token.error === 'invalid_client') throw new Error('MAIL_OAUTH_CLIENT_INVALID');
   if (!response.ok || typeof token.access_token !== 'string') throw new Error('MAIL_AUTH_FAILED');
   const message = [
     `From: BV Creative Hub <${GMAIL_SENDER_EMAIL}>`, `To: ${to}`,

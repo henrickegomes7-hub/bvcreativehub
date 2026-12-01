@@ -272,17 +272,28 @@ authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) =>
 
       try {
         await sendMail(user.email, 'Redefinição de senha | BV Creative Hub', `Seu código é ${code}. Expira em 15 minutos. Se você não solicitou esta alteração, ignore esta mensagem.`);
-      } catch {
-        await getPool().query('DELETE FROM app_password_resets WHERE user_id=$1 AND token_hash=$2',[user.id,pendingTokenHash]);
-        throw new Error('MAIL_FAILED');
+      } catch (error) {
+        const mailCodes = ['MAIL_NOT_CONFIGURED', 'INVALID_RECIPIENT', 'MAIL_REFRESH_TOKEN_INVALID',
+          'MAIL_OAUTH_CLIENT_INVALID', 'MAIL_AUTH_FAILED', 'MAIL_SEND_FAILED'];
+        const code = error instanceof Error && mailCodes.includes(error.message)
+          ? error.message : databaseErrorCode(error);
+        logAuthEvent('password_reset_failed', 'failure', { reason: 'mail_error', code }, normalizedEmail);
+        try {
+          await getPool().query('DELETE FROM app_password_resets WHERE user_id = $1 AND token_hash = $2', [user.id, pendingTokenHash]);
+        } catch (cleanupError) {
+          logAuthEvent('password_reset_failed', 'failure', {
+            reason: 'reset_cleanup_error', code: databaseErrorCode(cleanupError),
+          }, normalizedEmail);
+        }
+        res.status(503).json({ error: 'Não foi possível solicitar a redefinição de senha.' });
+        return;
       }
     }
 
     logAuthEvent('password_reset_requested', 'success', { user_registered: Boolean(user) }, normalizedEmail);
     res.json({ message: 'Se o e-mail estiver cadastrado, enviaremos um código de redefinição em instantes.' });
   } catch (error) {
-    console.error('Erro ao solicitar redefinição de senha:');
-    logAuthEvent('password_reset_failed', 'failure', { reason: 'database_or_mail_error' }, normalizedEmail);
+    logAuthEvent('password_reset_failed', 'failure', { reason: 'reset_storage_error', code: databaseErrorCode(error) }, normalizedEmail);
     res.status(503).json({ error: 'Não foi possível solicitar a redefinição de senha.' });
   }
 });

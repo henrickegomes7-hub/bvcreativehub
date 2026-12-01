@@ -89,6 +89,42 @@ test('changing the configured administrator revokes listing and commenting for t
   assert.equal((await fetch(origin+'/requests/00000000-0000-4000-8000-000000000001/comments',{method:'POST',headers,body:JSON.stringify({content:'Revisado'})})).status,403);
 });
 
+test('password reset separates a rejected Gmail token from a storage failure', async t => {
+  for (const name of ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_SENDER_EMAIL']) {
+    const previous = process.env[name];
+    process.env[name] = 'test-only';
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const request = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    error: 'invalid_grant', error_description: 'must not be logged',
+  }, { status: 400 }));
+  const query = t.mock.method(getPool(), 'query', async () => ({
+    rows: [{ id: 'test-user', email: 'test@example.invalid' }],
+  }));
+  const warn = t.mock.method(console, 'warn', () => {});
+  const body = JSON.stringify({ email: 'test@example.invalid' });
+  const options = { method: 'POST', headers: { 'content-type': 'application/json' }, body };
+  const url = origin + '/auth/password-reset/request';
+
+  assert.equal((await request(url, options)).status, 503);
+  assert.match(String(query.mock.calls.at(-1)?.arguments[0]), /DELETE FROM app_password_resets/);
+  assert.deepEqual(JSON.parse(String(warn.mock.calls[0].arguments[0])).details, {
+    reason: 'mail_error', code: 'MAIL_REFRESH_TOKEN_INVALID',
+  });
+
+  query.mock.mockImplementationOnce(async () => {
+    throw Object.assign(new Error('storage unavailable'), { code: '57P01' });
+  });
+  assert.equal((await request(url, options)).status, 503);
+  assert.deepEqual(JSON.parse(String(warn.mock.calls[1].arguments[0])).details, {
+    reason: 'reset_storage_error', code: '57P01',
+  });
+});
+
 for (const [route, body] of Object.entries({
   verify: { email: 'ana@gmail.com', code: '123456' },
   complete: { resetToken: 'A'.repeat(43), password: 'test-password-123' },
