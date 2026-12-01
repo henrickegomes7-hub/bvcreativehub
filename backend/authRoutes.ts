@@ -17,6 +17,7 @@ import {
   sessionCookie,
 } from './auth.js';
 import { sendMail } from './mail.js';
+import { PASSWORD_RESET_EXPIRY_MINUTES, passwordResetEmail } from './passwordResetEmail.js';
 import { logAuthEvent } from './audit.js';
 import { databaseErrorCode, ensureDatabaseSchema, getPool, isDatabaseConfigured } from './database.js';
 
@@ -255,7 +256,7 @@ authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) =>
       const salt = randomBytes(16);
       const codeHash = await deriveKey(code, salt, 64);
       const pendingTokenHash = sessionHash(randomBytes(32).toString('base64url'));
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_EXPIRY_MINUTES * 60 * 1000);
       await getPool().query(
         `INSERT INTO app_password_resets (user_id, token_hash, code_salt, code_hash, expires_at)
          VALUES ($1, $2, $3, $4, $5)
@@ -271,7 +272,8 @@ authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) =>
       );
 
       try {
-        await sendMail(user.email, 'Redefinição de senha | BV Creative Hub', `Seu código é ${code}. Expira em 15 minutos. Se você não solicitou esta alteração, ignore esta mensagem.`);
+        const message = passwordResetEmail(code);
+        await sendMail(user.email, message.subject, message.text, message.html);
       } catch (error) {
         const mailCodes = ['MAIL_NOT_CONFIGURED', 'INVALID_RECIPIENT', 'MAIL_REFRESH_TOKEN_INVALID',
           'MAIL_OAUTH_CLIENT_INVALID', 'MAIL_AUTH_FAILED', 'MAIL_SEND_FAILED'];
