@@ -345,14 +345,10 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-motion-ready="true"] > .bv-motion-controls {
     display: flex;
-    justify-content: end;
-    align-items: start;
-    position: sticky;
-    top: 12px;
-    z-index: 2;
-    height: 0;
-    padding-inline: clamp(16px, 4vw, 64px);
-    pointer-events: none;
+    position: fixed;
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 3;
   }
   .bv-motion-controls button {
     min-height: 44px;
@@ -367,12 +363,20 @@
     cursor: pointer;
   }
 
-  #como-funciona[data-motion-ready="true"][data-motion-paused="false"] {
+  .bv-landing[data-motion-ready="true"][data-motion-paused="false"] {
     --bv-reveal-ease: cubic-bezier(.2, .7, .3, 1);
     --bv-reveal-distance: 12px;
     --bv-panel-distance: -12px;
     --bv-visual-delay: 120ms;
+    --bv-scroll-distance: 18px;
 
+    .bv-intro.bv-reveal h1 {
+      animation: bv-reveal-heading 480ms var(--bv-reveal-ease) backwards;
+    }
+    .bv-portrait.bv-reveal img {
+      animation: bv-reveal-brief-sheet 540ms var(--bv-reveal-ease) 140ms backwards,
+        bv-portrait-drift 7s ease-in-out 680ms infinite var(--bv-loop);
+    }
     .bv-stage-copy.bv-reveal .bv-stage-icon {
       animation: bv-reveal-icon 300ms var(--bv-reveal-ease) backwards;
     }
@@ -380,10 +384,10 @@
     .bv-closing-copy.bv-reveal h2 {
       animation: bv-reveal-heading 480ms var(--bv-reveal-ease) 60ms backwards;
     }
-    :is(.bv-stage-copy, .bv-closing-copy).bv-reveal p {
+    :is(.bv-intro, .bv-stage-copy, .bv-closing-copy).bv-reveal p {
       animation: bv-reveal-copy 400ms var(--bv-reveal-ease) 115ms backwards;
     }
-    :is(.bv-stage-copy, .bv-closing-copy).bv-reveal > a {
+    :is(.bv-intro, .bv-stage-copy, .bv-closing-copy).bv-reveal > a {
       animation: bv-reveal-copy 360ms var(--bv-reveal-ease) 170ms backwards;
     }
 
@@ -391,7 +395,8 @@
       animation: bv-reveal-dot-grid 390ms ease-out backwards;
     }
     .bv-stage--brief .bv-stage-visual.bv-reveal::before {
-      animation: bv-reveal-brief-layer 420ms var(--bv-reveal-ease) var(--bv-visual-delay) backwards;
+      animation: bv-reveal-brief-layer 420ms var(--bv-reveal-ease) var(--bv-visual-delay) backwards,
+        bv-layer-breathe 6s ease-in-out 540ms infinite var(--bv-loop);
     }
     .bv-stage--brief .bv-stage-visual.bv-reveal .bv-stage-example {
       animation: bv-reveal-brief-sheet 455ms var(--bv-reveal-ease) calc(var(--bv-visual-delay) + 70ms) backwards;
@@ -410,7 +415,8 @@
       animation: bv-reveal-status 285ms ease-out calc(var(--bv-visual-delay) + 300ms) backwards;
     }
     .bv-stage--production .bv-stage-visual.bv-reveal dl > div:nth-child(3) dd::before {
-      animation: bv-reveal-icon 245ms var(--bv-reveal-ease) calc(var(--bv-visual-delay) + 345ms) backwards;
+      animation: bv-reveal-icon 245ms var(--bv-reveal-ease) calc(var(--bv-visual-delay) + 345ms) backwards,
+        bv-layer-breathe 3.8s ease-in-out 710ms infinite var(--bv-loop);
     }
 
     .bv-stage--review .bv-stage-visual.bv-reveal dl::before {
@@ -428,19 +434,11 @@
       animation: bv-reveal-check 250ms var(--bv-reveal-ease) calc(var(--bv-visual-delay) + 430ms) backwards;
     }
 
-    .bv-closing-art.bv-reveal::before {
-      animation: bv-reveal-ring 460ms var(--bv-reveal-ease) backwards;
-    }
-    .bv-closing-art.bv-reveal .bv-closing-print::before {
-      animation: bv-reveal-ring 460ms var(--bv-reveal-ease) 70ms backwards;
-    }
     .bv-closing-art.bv-reveal .bv-closing-print::after {
       animation: bv-reveal-ring 400ms var(--bv-reveal-ease) 120ms backwards;
     }
-    .bv-closing-art.bv-reveal .bv-closing-print svg {
-      animation: bv-reveal-arrow 400ms var(--bv-reveal-ease) 180ms backwards;
-    }
 
+    .bv-intro.bv-reveal :focus-visible,
     .bv-stage-copy.bv-reveal :focus-visible,
     .bv-closing-copy.bv-reveal :focus-visible,
     .bv-stage-visual.bv-reveal:focus-within :is(.bv-stage-example, dt, dd) {
@@ -458,8 +456,113 @@
     @media (max-width: 900px), (pointer: coarse) {
       --bv-reveal-distance: 7px;
       --bv-panel-distance: 0px;
+      --bv-scroll-distance: 8px;
+    }
+
+    :is(.bv-hero, .bv-stage, .bv-closing) {
+      --bv-loop: paused;
+      --bv-scroll-offset: 0;
+      --bv-scroll-progress: .5;
+    }
+    .bv-in-view { --bv-loop: running; }
+
+    .bv-portrait {
+      translate: 0 calc(-1 * var(--bv-scroll-distance) * var(--bv-scroll-offset));
+    }
+    .bv-portrait::before {
+      animation: bv-cover-breathe 7s ease-in-out infinite var(--bv-loop);
+      transform-origin: bottom;
+    }
+    .bv-portrait img { animation: bv-portrait-drift 7s ease-in-out infinite var(--bv-loop); }
+    .bv-disc {
+      translate: 0 calc(var(--bv-scroll-distance) * var(--bv-scroll-offset) * .65);
+    }
+    .bv-disc svg { animation: bv-arrow-sway 4s ease-in-out infinite var(--bv-loop); }
+
+    .bv-stage--brief .bv-stage-example,
+    .bv-stage--production .bv-stage-visual,
+    .bv-stage--review .bv-stage-example,
+    .bv-closing-art {
+      translate: 0 calc(-1 * var(--bv-scroll-distance) * var(--bv-scroll-offset));
+    }
+    .bv-stage--brief .bv-stage-visual::before {
+      translate: 0 calc(8px * var(--bv-scroll-offset));
+      animation: bv-layer-breathe 6s ease-in-out infinite var(--bv-loop);
+    }
+    .bv-stage--production dl { position: relative; }
+    .bv-stage--production dl::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 1;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--bv-green), transparent);
+      transform-origin: left;
+      transform: scaleX(var(--bv-scroll-progress));
+      animation: bv-light-breathe 4s ease-in-out infinite var(--bv-loop);
+      pointer-events: none;
+    }
+    .bv-stage--production dl > div:nth-child(3) dd::before {
+      animation: bv-layer-breathe 3.8s ease-in-out infinite var(--bv-loop);
+    }
+    .bv-stage--review dl::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: -1px;
+      width: 2px;
+      height: 24%;
+      background: linear-gradient(transparent, var(--bv-green));
+      animation: bv-review-sweep 5.4s ease-in-out infinite var(--bv-loop);
+      pointer-events: none;
+    }
+    .bv-closing-art {
+      scale: calc(1 + .045 * var(--bv-scroll-offset));
+    }
+    .bv-closing-art::before,
+    .bv-closing-print::before {
+      animation: bv-orbit 5s ease-in-out infinite var(--bv-loop);
+    }
+    .bv-closing-print::before { animation-delay: -2.5s; }
+    .bv-closing-art.bv-reveal::before {
+      animation: bv-reveal-ring 460ms var(--bv-reveal-ease) backwards,
+        bv-orbit 5s ease-in-out 460ms infinite var(--bv-loop);
+    }
+    .bv-closing-art.bv-reveal .bv-closing-print::before {
+      animation: bv-reveal-ring 460ms var(--bv-reveal-ease) 70ms backwards,
+        bv-orbit 5s ease-in-out 530ms infinite var(--bv-loop) reverse;
+    }
+    .bv-closing-print svg { animation: bv-arrow-sway 5s ease-in-out infinite var(--bv-loop); }
+    .bv-closing-art.bv-reveal .bv-closing-print svg {
+      animation: bv-reveal-arrow 400ms var(--bv-reveal-ease) 180ms backwards,
+        bv-arrow-sway 5s ease-in-out 580ms infinite var(--bv-loop);
     }
   }
+}
+
+@keyframes bv-cover-breathe {
+  50% { transform: scale(.985, 1.035); }
+}
+@keyframes bv-portrait-drift {
+  50% { translate: 0 -5px; }
+}
+@keyframes bv-layer-breathe {
+  50% { scale: 1.045; }
+}
+@keyframes bv-light-breathe {
+  0%, 100% { opacity: .24; }
+  50% { opacity: .85; }
+}
+@keyframes bv-review-sweep {
+  0% { opacity: 0; transform: translateY(0); }
+  18% { opacity: .8; }
+  75%, 100% { opacity: 0; transform: translateY(312%); }
+}
+@keyframes bv-orbit {
+  50% { scale: 1.065; opacity: .55; }
+}
+@keyframes bv-arrow-sway {
+  50% { transform: translate(3px, -3px); }
 }
 
 @keyframes bv-reveal-icon {

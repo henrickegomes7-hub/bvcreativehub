@@ -29,47 +29,91 @@ function finishReveals(guide: HTMLElement | null) {
 
 export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleTheme: () => void }) {
   const light = theme === 'light';
-  const guideRef = useRef<HTMLElement>(null);
+  const landingRef = useRef<HTMLDivElement>(null);
   const [motionPaused, setMotionPaused] = useState(false);
 
   useEffect(() => {
-    const guide = guideRef.current;
+    const guide = landingRef.current;
     if (!guide || typeof IntersectionObserver === 'undefined') return;
 
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const threshold = 0.12;
-    const observer = new IntersectionObserver((entries) => {
+    const revealObserver = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting, intersectionRatio } of entries) {
         if (!isIntersecting || intersectionRatio < threshold) continue;
         if (!preference.matches && guide.dataset.motionPaused !== 'true') {
           target.classList.add('bv-reveal');
         }
-        observer.unobserve(target);
+        revealObserver.unobserve(target);
       }
     }, { threshold });
 
     // Copy and artwork can enter the viewport at different times on stacked layouts.
-    guide.querySelectorAll('.bv-stage-copy, .bv-stage-visual, .bv-closing-copy, .bv-closing-art')
-      .forEach((element) => observer.observe(element));
+    guide.querySelectorAll('.bv-intro, .bv-portrait, .bv-stage-copy, .bv-stage-visual, .bv-closing-copy, .bv-closing-art')
+      .forEach((element) => revealObserver.observe(element));
+
+    const visible = new Set<HTMLElement>();
+    let frame = 0;
+    function updateScroll() {
+      frame = 0;
+      if (preference.matches) return;
+
+      const viewport = window.innerHeight;
+      const positions = [...visible].map((section) => {
+        const { top, height } = section.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, (viewport - top) / (viewport + height)));
+        return { section, progress };
+      });
+      for (const { section, progress } of positions) {
+        section.style.setProperty('--bv-scroll-progress', String(progress));
+        section.style.setProperty('--bv-scroll-offset', String(2 * progress - 1));
+      }
+    }
+    function scheduleScroll() {
+      if (!frame && visible.size) frame = window.requestAnimationFrame(updateScroll);
+    }
+    const sectionObserver = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const section = target as HTMLElement;
+        section.classList.toggle('bv-in-view', isIntersecting);
+        if (isIntersecting) visible.add(section);
+        else visible.delete(section);
+      }
+      scheduleScroll();
+    });
+    guide.querySelectorAll('.bv-hero, .bv-stage, .bv-closing')
+      .forEach((element) => sectionObserver.observe(element));
     guide.dataset.motionReady = 'true';
 
     function handlePreferenceChange(event: MediaQueryListEvent) {
       if (event.matches) finishReveals(guide);
+      else scheduleScroll();
     }
 
     preference.addEventListener('change', handlePreferenceChange);
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    window.addEventListener('resize', scheduleScroll);
     return () => {
-      observer.disconnect();
+      revealObserver.disconnect();
+      sectionObserver.disconnect();
+      window.cancelAnimationFrame(frame);
       preference.removeEventListener('change', handlePreferenceChange);
+      window.removeEventListener('scroll', scheduleScroll);
+      window.removeEventListener('resize', scheduleScroll);
     };
   }, []);
 
   function toggleMotion() {
-    if (!motionPaused) finishReveals(guideRef.current);
+    if (!motionPaused) finishReveals(landingRef.current);
     setMotionPaused(!motionPaused);
   }
 
-  return <div className="bv-landing" data-theme={theme}>
+  return <div ref={landingRef} className="bv-landing" data-theme={theme} data-motion-paused={motionPaused}>
+    <div className="bv-motion-controls">
+      <button type="button" onClick={toggleMotion}>
+        {motionPaused ? 'Retomar animações' : 'Pausar animações'}
+      </button>
+    </div>
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
       <header className="bv-nav">
@@ -93,12 +137,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
           </div>
         </section>
       </div>
-      <main ref={guideRef} id="como-funciona" aria-label="Como funciona" data-motion-paused={motionPaused}>
-        <div className="bv-motion-controls">
-          <button type="button" onClick={toggleMotion}>
-            {motionPaused ? 'Retomar animações' : 'Pausar animações'}
-          </button>
-        </div>
+      <main id="como-funciona" aria-label="Como funciona">
         {steps.map(({ id, layout, icon: Icon, title, description, example, details }, index) => (
           <section key={id} id={id} className={`bv-stage bv-stage--${layout}`} aria-labelledby={`${id}-titulo`}>
             <div className="bv-stage-copy">
