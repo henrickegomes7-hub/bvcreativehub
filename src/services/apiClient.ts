@@ -48,8 +48,10 @@ export const apiClient = {
   removeProfilePhoto: () => request<void>('/api/profile/photo', { method: 'DELETE' }),
   login: (email: string, password: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  register: (name: string, email: string, password: string, invitationToken?: string) =>
-    request<{ message: string }>('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password, invitationToken }) }),
+  requestRegistration: (email: string) =>
+    request<{ message: string }>('/api/auth/registration/request', { method: 'POST', body: JSON.stringify({ email }) }),
+  register: (name: string, email: string, password: string, tokens: { invitationToken?: string; registrationToken?: string }) =>
+    request<{ message: string }>('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password, ...tokens }) }),
   bootstrapAdmin: (name: string, email: string, password: string, bootstrapToken: string) =>
     request<{ user: AuthUser }>('/api/auth/bootstrap-admin', {
       method: 'POST',

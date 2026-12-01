@@ -79,8 +79,58 @@ authRouter.get('/auth/status', async (_req, res) => {
   }
 });
 
+authRouter.post('/auth/registration/request', authLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!email) {
+    res.status(400).json({ error: 'Informe um e-mail válido.' });
+    return;
+  }
+  const message = 'Se for possível criar uma conta com esse endereço, enviaremos um link de confirmação.';
+  if (email === normalizeEmail(process.env.ADMIN_EMAIL)) {
+    res.json({ message });
+    return;
+  }
+
+  const token = randomBytes(32).toString('base64url');
+  const tokenHash = sessionHash(token);
+  try {
+    const url = new URL(process.env.APP_URL ?? '');
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) {
+      throw new Error('Invalid application URL');
+    }
+    await ensureDatabaseSchema();
+    const result = await getPool().query(
+      `INSERT INTO app_registration_verifications (email, token_hash, expires_at)
+       SELECT $1::text, $2::text, NOW() + interval '30 minutes'
+       WHERE NOT EXISTS (SELECT 1 FROM app_users WHERE email = $1)
+         AND NOT EXISTS (
+           SELECT 1 FROM app_invitations WHERE email=$1 AND role IN ('designer','art_director')
+             AND used_at IS NULL AND revoked_at IS NULL AND expires_at>NOW()
+         )
+       ON CONFLICT (email) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at
+       WHERE app_registration_verifications.expires_at <= NOW() + interval '29 minutes'
+       RETURNING email`,
+      [email, tokenHash],
+    );
+    if (result.rowCount) {
+      url.hash = new URLSearchParams({ confirmar: token, email }).toString();
+      try {
+        await sendMail(email, 'Confirme seu e-mail | BV Creative Hub',
+          `Abra este link para confirmar seu e-mail e criar a senha da sua conta no BV Creative Hub:\n\n${url}\n\nO link vale por 30 minutos. Se você não solicitou o cadastro, ignore esta mensagem.`);
+      } catch (error) {
+        await getPool().query('DELETE FROM app_registration_verifications WHERE token_hash = $1', [tokenHash]).catch(() => undefined);
+        throw error;
+      }
+    }
+    res.json({ message });
+  } catch (error) {
+    console.error('Falha ao solicitar confirmação de cadastro:', { code: databaseErrorCode(error) });
+    res.status(503).json({ error: 'Não foi possível enviar a confirmação. Tente novamente mais tarde.' });
+  }
+});
+
 authRouter.post('/auth/register', authLimiter, async (req, res) => {
-  const { name, email, password, invitationToken } = req.body ?? {};
+  const { name, email, password, invitationToken, registrationToken } = req.body ?? {};
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail || !validCredentials(name, email, password)) {
     res.status(400).json({ error: 'Informe nome, e-mail válido e senha de 12 a 128 caracteres.' });
@@ -91,20 +141,29 @@ authRouter.post('/auth/register', authLimiter, async (req, res) => {
     return;
   }
   if (invitationToken === undefined) {
+    if (typeof registrationToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(registrationToken)) {
+      res.status(400).json({ error: 'Confirme seu e-mail pelo link enviado antes de criar a conta.' });
+      return;
+    }
     try {
       await ensureDatabaseSchema();
       const result = await getPool().query(
-        `INSERT INTO app_users (name, email, role, password_hash)
-         SELECT $1::text, $2::text, 'requester', $3::text
+        `WITH verified AS (
+           DELETE FROM app_registration_verifications
+           WHERE email = $2 AND token_hash = $4 AND expires_at > NOW()
+           RETURNING email
+         )
+         INSERT INTO app_users (name, email, role, password_hash)
+         SELECT $1::text, verified.email, 'requester', $3::text FROM verified
          WHERE NOT EXISTS (
            SELECT 1 FROM app_invitations WHERE email=$2::text AND role IN ('designer','art_director')
              AND used_at IS NULL AND revoked_at IS NULL AND expires_at>NOW()
          )
          ON CONFLICT (email) DO NOTHING RETURNING id`,
-        [name.trim(), normalizedEmail, await hashPassword(password)],
+        [name.trim(), normalizedEmail, await hashPassword(password), sessionHash(registrationToken)],
       );
       if (!result.rowCount) {
-        res.status(409).json({ error: 'Já existe uma conta ou um cadastro iniciado para este e-mail. Tente entrar ou fale com o suporte.' });
+        res.status(409).json({ error: 'Link inválido, expirado ou já usado. Solicite um novo link ou faça login se já concluiu o cadastro.' });
         return;
       }
       logAuthEvent('register', 'success', { user_id: result.rows[0].id }, normalizedEmail);

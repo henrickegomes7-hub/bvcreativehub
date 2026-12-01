@@ -58,8 +58,10 @@ export default function App() {
 
   // Navigation & Modals
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [showAccessForm] = useState(() => new URLSearchParams(location.search).has('acesso') ||
-    new URLSearchParams(location.hash.slice(1)).has('invitation'));
+  const [showAccessForm] = useState(() => {
+    const link = new URLSearchParams(location.hash.slice(1));
+    return new URLSearchParams(location.search).has('acesso') || link.has('invitation') || link.has('confirmar');
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
@@ -240,8 +242,8 @@ export default function App() {
     await handleAuth(user);
   };
 
-  const handleRegister = async (name: string, email: string, password: string, token?: string) => {
-    await apiClient.register(name, email, password, token);
+  const handleRegister = async (name: string, email: string, password: string, tokens: { invitationToken?: string; registrationToken?: string }) => {
+    await apiClient.register(name, email, password, tokens);
   };
 
   const handleBootstrapAdmin = async (name: string, email: string, password: string, token: string) => {
@@ -442,6 +444,7 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onLogin={handleLogin}
         onRegister={handleRegister}
+        onRequestRegistration={async (email) => { await apiClient.requestRegistration(email); }}
         onBootstrapAdmin={handleBootstrapAdmin}
         onRequestPasswordReset={handleRequestPasswordReset}
         onVerifyPasswordResetCode={handleVerifyPasswordResetCode}

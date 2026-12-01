@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import express from 'express';
 import { apiRouter } from '../backend/routes.js';
 import { getPool } from '../backend/database.js';
+import { sessionHash } from '../backend/auth.js';
 import { formatRequestCode } from '../backend/requestsRoutes.js';
 
 const app = express();
@@ -162,4 +163,90 @@ test('authentication status retries schema initialization after a connection fai
   assert.equal((await recovered.json()).adminSetupRequired, false);
   assert.equal(connect.mock.callCount(), 2);
   assert.equal(release.mock.callCount(), 1);
+});
+
+test('self-registration requires a single-use token sent to the same email address', async t => {
+  const config = {
+    APP_URL: 'https://hub.example.invalid',
+    GMAIL_CLIENT_ID: 'test-only', GMAIL_CLIENT_SECRET: 'test-only',
+    GMAIL_REFRESH_TOKEN: 'test-only', GMAIL_SENDER_EMAIL: 'sender@example.invalid',
+  };
+  for (const [name, value] of Object.entries(config)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const sendRequest = globalThis.fetch;
+  let link: URL | undefined;
+  t.mock.method(globalThis, 'fetch', async (target: string, options?: RequestInit) => {
+    if (target.includes('oauth2.googleapis.com')) return Response.json({ access_token: 'test-only' });
+    const raw = JSON.parse(String(options?.body)).raw;
+    const mime = Buffer.from(raw, 'base64url').toString('utf8');
+    const text = Buffer.from(mime.split('\r\n\r\n')[1], 'base64').toString('utf8');
+    const confirmationUrl = text.split('\n\n')[1];
+    link = new URL(confirmationUrl);
+    return Response.json({});
+  });
+  let pending: { email: string; hash: string } | undefined;
+  const query = t.mock.method(getPool(), 'query', async (sql: string, args: string[]) => {
+    if (sql.startsWith('INSERT INTO app_registration_verifications')) {
+      pending = { email: args[0], hash: args[1] };
+      return { rowCount: 1 };
+    }
+    assert.match(sql, /DELETE FROM app_registration_verifications/);
+    assert.match(sql, /expires_at > NOW\(\)/);
+    if (!pending || pending.email !== args[1] || pending.hash !== args[3]) return { rowCount: 0 };
+    pending = undefined;
+    return { rowCount: 1, rows: [{ id: 'new-user' }] };
+  });
+  const post = (path: string, body: object) => sendRequest(origin + path, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const details = { name: 'Pessoa Teste', email: 'person@example.invalid', password: 'sample-password-only' };
+  assert.equal((await post('/auth/register', details)).status, 400);
+  assert.equal(query.mock.callCount(), 0);
+  assert.equal((await post('/auth/registration/request', { email: details.email })).status, 200);
+  assert.ok(link);
+  assert.equal(link.origin, config.APP_URL);
+  const registrationToken = new URLSearchParams(link.hash.slice(1)).get('confirmar');
+  assert.ok(registrationToken);
+  assert.equal(pending?.hash, sessionHash(registrationToken));
+  assert.equal((await post('/auth/register', { ...details, email: 'another@example.invalid', registrationToken })).status, 409);
+  assert.equal((await post('/auth/register', { ...details, registrationToken })).status, 201);
+  assert.equal((await post('/auth/register', { ...details, registrationToken })).status, 409);
+});
+
+test('request details reject an unrelated account and a disabled session', async t => {
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const supervisor = '00000000-0000-4000-8000-000000000002';
+  const demand = '00000000-0000-4000-8000-000000000003';
+  let assigned = false;
+  let disabled = false;
+  t.mock.method(getPool(), 'query', async (sql: string, args: unknown[]) => {
+    if (sql.includes('FROM app_sessions')) {
+      assert.match(sql, /u\.active/);
+      const isSupervisor = args[0] === sessionHash('supervisor-session');
+      if (isSupervisor && disabled) return { rows: [] };
+      return { rows: [{ id: isSupervisor ? supervisor : owner, role: isSupervisor ? 'art_director' : 'requester' }] };
+    }
+    if (sql.includes('FROM request_events')) return { rows: [] };
+    assert.match(sql, /requester_id=\$2::uuid/);
+    assert.match(sql, /data->>'approver_id'/);
+    assert.equal(args[0], false);
+    assert.equal(args[3], demand);
+    const canRead = args[1] === owner || (assigned && args[1] === supervisor && args[2] === 'art_director');
+    return { rows: canRead ? [{ data: { id: demand } }] : [] };
+  });
+  const get = (session: string) => fetch(origin + '/requests/' + demand, {
+    headers: { cookie: 'bv_hub_session=' + session },
+  });
+  assert.equal((await get('owner-session')).status, 200);
+  assert.equal((await get('supervisor-session')).status, 404);
+  assigned = true;
+  assert.equal((await get('supervisor-session')).status, 200);
+  disabled = true;
+  assert.equal((await get('supervisor-session')).status, 401);
 });

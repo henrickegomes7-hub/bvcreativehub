@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Gift, KeyRound, LockKeyhole, Moon, Sun, UserPlus } from 'lucide-react';
 import { Button } from '../ui/Button';
 
-type AuthMode = 'login' | 'register' | 'invite-register' | 'admin' | 'forgot' | 'verify-code' | 'reset-password';
+type AuthMode = 'login' | 'register' | 'confirm-register' | 'invite-register' | 'admin' | 'forgot' | 'verify-code' | 'reset-password';
 
 const backgroundMarks = [
   { left: '3%', top: '7%', rotate: '-18deg', size: 44 },
@@ -39,7 +39,8 @@ interface AuthViewProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onLogin: (email: string, password: string) => Promise<void>;
-  onRegister: (name: string, email: string, password: string, token?: string) => Promise<void>;
+  onRequestRegistration: (email: string) => Promise<void>;
+  onRegister: (name: string, email: string, password: string, tokens: { invitationToken?: string; registrationToken?: string }) => Promise<void>;
   onBootstrapAdmin: (name: string, email: string, password: string, token: string) => Promise<void>;
   onRequestPasswordReset: (email: string) => Promise<void>;
   onVerifyPasswordResetCode: (email: string, code: string) => Promise<string>;
@@ -55,20 +56,24 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onToggleTheme,
   onLogin,
   onRegister,
+  onRequestRegistration,
   onBootstrapAdmin,
   onRequestPasswordReset,
   onVerifyPasswordResetCode,
   onCompletePasswordReset,
 }) => {
-  const [invitation] = useState(() => new URLSearchParams(location.hash.slice(1)));
+  const [registrationLink] = useState(() => new URLSearchParams(location.hash.slice(1)));
   const [mode, setMode] = useState<AuthMode>(() => {
-    if (invitation.has('invitation')) return 'invite-register';
+    if (registrationLink.has('invitation')) return 'invite-register';
+    if (registrationLink.has('confirmar')) return 'confirm-register';
     if (adminSetupRequired) return 'admin';
     return new URLSearchParams(location.search).get('acesso') === 'cadastro' ? 'register' : 'login';
   });
-  React.useEffect(()=>{if(invitation.has('invitation')) history.replaceState(null,'',location.pathname);},[]);
+  React.useEffect(() => {
+    if (registrationLink.has('invitation')) history.replaceState(null, '', location.pathname);
+  }, [registrationLink]);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState(invitation.get('email') ?? '');
+  const [email, setEmail] = useState(registrationLink.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -82,7 +87,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
 
   const isRecovery = mode === 'forgot' || mode === 'verify-code' || mode === 'reset-password';
-  const isRegistration = mode === 'register' || mode === 'invite-register';
+  const isRegistration = mode === 'confirm-register' || mode === 'invite-register';
+  const fixedEmail = mode === 'verify-code' || mode === 'confirm-register';
   const requiresConfirmation = isRegistration || mode === 'reset-password';
 
   const submit = async (event: React.FormEvent) => {
@@ -99,8 +105,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
     try {
       if (mode === 'admin') {
         await onBootstrapAdmin(name, email, password, bootstrapToken);
+      } else if (mode === 'register') {
+        await onRequestRegistration(email);
+        setNotice('Se for possível criar uma conta com esse endereço, enviaremos um link de confirmação. Abra o link para escolher sua senha.');
       } else if (isRegistration) {
-        await onRegister(name, email, password, mode === 'invite-register' ? invitation.get('invitation') ?? '' : undefined);
+        const tokens = mode === 'invite-register'
+          ? { invitationToken: registrationLink.get('invitation') ?? '' }
+          : { registrationToken: registrationLink.get('confirmar') ?? '' };
+        await onRegister(name, email, password, tokens);
         changeMode('login');
         setNotice('Conta criada. Entre com seu e-mail e senha.');
       } else if (mode === 'login') {
@@ -126,6 +138,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   };
 
   const changeMode = (nextMode: AuthMode) => {
+    if (mode === 'confirm-register' && nextMode !== mode) history.replaceState(null, '', `${location.pathname}?acesso=1`);
     setMode(nextMode);
     setSubmitError(null);
     setNotice(null);
@@ -143,10 +156,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
       ? 'Verifique seu e-mail'
       : mode === 'reset-password'
         ? 'Crie uma nova senha'
-        : isRegistration ? 'Criar conta' : 'BV Creative Hub';
+        : isRegistration ? 'Criar conta' : mode === 'register' ? 'Confirme seu e-mail' : 'BV Creative Hub';
   const description = mode === 'admin'
     ? 'Configuração inicial da conta administrativa'
-    : isRegistration
+    : mode === 'register'
+      ? 'Informe seu e-mail para receber o link de confirmação.'
+      : isRegistration
       ? 'Informe seu nome, e-mail e uma senha para acessar o BV Creative Hub.'
       : mode === 'login'
         ? 'Solicite materiais criativos e acompanhe prazos e aprovações em um só lugar.'
@@ -270,10 +285,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     required
                     type="email"
                     autoComplete={mode === 'login' ? 'username' : 'email'}
-                    readOnly={mode === 'verify-code'}
+                    readOnly={fixedEmail}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className={`${fieldClassName} ${mode === 'verify-code' ? 'opacity-75' : ''}`}
+                    className={`${fieldClassName} ${fixedEmail ? 'opacity-75' : ''}`}
                   />
                 </label>
               )}
@@ -334,7 +349,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   ? 'Aguarde...'
                   : mode === 'admin'
                     ? 'Criar conta administrativa'
-                    : isRegistration
+                    : mode === 'register'
+                      ? 'Enviar link de confirmação'
+                      : isRegistration
                       ? 'Criar conta'
                       : mode === 'login'
                         ? 'Entrar'
@@ -354,11 +371,15 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     <button type="button" disabled={isSubmitting} onClick={() => changeMode('register')} className={`${link} ${theme === 'light' ? 'text-[#172F62]' : 'text-blue-300'}`}>Criar conta</button>
                   </div>
                 )}
-                {isRegistration && (
+                {(isRegistration || mode === 'register') && (
                   <span>
                     Já tem uma conta?{' '}
                     <button type="button" disabled={isSubmitting} className={cardLink} onClick={() => changeMode('login')}>Fazer login</button>
                   </span>
+                )}
+                {mode === 'confirm-register' && (
+                  <button type="button" disabled={isSubmitting} className={`ml-3 ${cardLink}`}
+                    onClick={() => changeMode('register')}>Pedir novo link</button>
                 )}
                 {isRecovery && (
                   <button

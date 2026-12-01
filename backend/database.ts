@@ -49,6 +49,11 @@ export function ensureDatabaseSchema(): Promise<void> {
         name TEXT PRIMARY KEY,
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`);
+      await client.query(`CREATE TABLE IF NOT EXISTS app_registration_verifications (
+        email VARCHAR(254) PRIMARY KEY,
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        expires_at TIMESTAMPTZ NOT NULL
+      )`);
       const applied = await client.query("SELECT 1 FROM app_schema_migrations WHERE name = '20261124000000_invites_workflow'");
       const photos = await client.query("SELECT 1 FROM app_schema_migrations WHERE name = '20261127000000_add_profile_photos'");
       if (!photos.rowCount) {

@@ -25,7 +25,7 @@ bun run db:migrate
 bun run dev
 ```
 
-Acesse `http://localhost:3000`. Se o banco ainda estiver vazio, use a opção de configuração inicial da conta administrativa. Depois da criação dessa conta, o token de bootstrap pode ser retirado do ambiente. O cadastro normal cria uma conta de solicitante.
+Acesse `http://localhost:3000`. Se o banco ainda estiver vazio, use a opção de configuração inicial da conta administrativa. Depois da criação dessa conta, o token de bootstrap pode ser retirado do ambiente. No cadastro direto, o solicitante recebe um link de confirmação por e-mail. O link vale por 30 minutos e permite criar a conta e a senha uma única vez. Configure `APP_URL` e as credenciais do Gmail para o fluxo funcionar. Contas existentes continuam com suas credenciais e permissões.
 
 ## Homologação e produção
 
