@@ -11,6 +11,10 @@ export function databaseErrorCode(error: unknown): string {
   return 'unknown';
 }
 
+function logConnectionError(error: Error): void {
+  console.warn('Conexão PostgreSQL interrompida:', { code: databaseErrorCode(error) });
+}
+
 export function getPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -24,6 +28,10 @@ export function getPool(): Pool {
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
     });
+    pool.on('error', logConnectionError);
+    // The pool handles idle clients itself. A checked-out client can also fail between queries.
+    pool.on('acquire', (client) => client.on('error', logConnectionError));
+    pool.on('release', (_error, client) => client.removeListener('error', logConnectionError));
   }
 
   return pool;

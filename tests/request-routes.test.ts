@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import express from 'express';
@@ -25,6 +25,24 @@ after(async () => {
   await getPool().end();
   if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = previousDatabaseUrl;
+});
+
+test('database pool handles unexpected disconnects from idle and checked-out clients', t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const pool = getPool();
+  const client = new EventEmitter();
+  const disconnected = Object.assign(new Error('Connection terminated by administrator'), { code: '57P01' });
+
+  pool.emit('error', disconnected);
+  pool.emit('acquire', client);
+  client.emit('error', disconnected);
+  pool.emit('release', null, client);
+
+  assert.equal(client.listenerCount('error'), 0);
+  assert.deepEqual(warn.mock.calls.map(({ arguments: args }) => args[1]), [
+    { code: '57P01' },
+    { code: '57P01' },
+  ]);
 });
 
 test('request codes keep the entire database sequence and at least three digits', () => {
