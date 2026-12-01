@@ -330,7 +330,6 @@
   .bv-stage--brief dl > div:last-child { border-inline-start: 0; border-top: 1px solid var(--bv-blue); }
 }
 
-.bv-motion-controls { display: none; }
 .bv-stage-example [tabindex]:focus-visible { outline-offset: -4px; }
 .bv-stage--production dl > div:nth-child(3):focus-visible { outline-color: var(--studio-navy); }
 .bv-stage--review dl > div:focus-visible { outline-offset: 3px; }
@@ -343,27 +342,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion-ready="true"] > .bv-motion-controls {
-    display: flex;
-    position: fixed;
-    inset-inline-end: max(12px, env(safe-area-inset-right));
-    bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 3;
-  }
-  .bv-motion-controls button {
-    min-height: 44px;
-    padding-inline: 14px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    background: var(--paper);
-    color: var(--ink);
-    font-size: .875rem;
-    font-weight: 700;
-    pointer-events: auto;
-    cursor: pointer;
-  }
-
-  .bv-landing[data-motion-ready="true"][data-motion-paused="false"] {
+  .bv-landing[data-motion-ready="true"] {
     --bv-reveal-ease: cubic-bezier(.2, .7, .3, 1);
     --bv-reveal-distance: 12px;
     --bv-panel-distance: -12px;

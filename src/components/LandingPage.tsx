@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Check, ClipboardList, Layers, MessageSquare, Moon, Sun } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import './landing.css';
 
 const steps = [
@@ -30,7 +30,6 @@ function finishReveals(guide: HTMLElement | null) {
 export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleTheme: () => void }) {
   const light = theme === 'light';
   const landingRef = useRef<HTMLDivElement>(null);
-  const [motionPaused, setMotionPaused] = useState(false);
 
   useEffect(() => {
     const guide = landingRef.current;
@@ -41,7 +40,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
     const revealObserver = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting, intersectionRatio } of entries) {
         if (!isIntersecting || intersectionRatio < threshold) continue;
-        if (!preference.matches && guide.dataset.motionPaused !== 'true') {
+        if (!preference.matches) {
           target.classList.add('bv-reveal');
         }
         revealObserver.unobserve(target);
@@ -103,17 +102,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
     };
   }, []);
 
-  function toggleMotion() {
-    if (!motionPaused) finishReveals(landingRef.current);
-    setMotionPaused(!motionPaused);
-  }
-
-  return <div ref={landingRef} className="bv-landing" data-theme={theme} data-motion-paused={motionPaused}>
-    <div className="bv-motion-controls">
-      <button type="button" onClick={toggleMotion}>
-        {motionPaused ? 'Retomar animações' : 'Pausar animações'}
-      </button>
-    </div>
+  return <div ref={landingRef} className="bv-landing" data-theme={theme}>
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
       <header className="bv-nav">
