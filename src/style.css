@@ -5,13 +5,13 @@
 @layer base {
   :root {
     /* Paleta Oficial Requisitada */
-    --bv-blue: #083181;
+    --bv-blue: #172F62;
     --bv-blue-hover: #062666;
-    --bv-orange: #c56a2d;
-    --bv-orange-hover: #ad5922;
-    --bv-green: #a0b900;
+    --bv-orange: #D26C00;
+    --bv-orange-hover: #994B00;
+    --bv-green: #B4C70E;
     --bv-green-hover: #8ca200;
-    --bv-text-yellow: #e8dda5;
+    --bv-text-on-dark: #F8FAFC;
 
     /* Tema Claro */
     --bv-bg: #EEF2F7;
@@ -49,7 +49,7 @@
 
   button, input, select, textarea { font: inherit; }
   :focus-visible { outline: 2px solid var(--bv-green); outline-offset: 3px; }
-  ::selection { background: #c56a2d66; color: white; }
+  ::selection { background: #D26C0066; color: white; }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
@@ -59,22 +59,22 @@
 
 /* Shared visual language for every workspace view. */
 .hub-workspace {
-  background: radial-gradient(ellipse 45rem 30rem at 85% -10%, #c56a2d0d, transparent 75%),
-    radial-gradient(ellipse 42rem 32rem at -10% 60%, #0831810b, transparent 75%), var(--bv-bg);
+  background: radial-gradient(ellipse 45rem 30rem at 85% -10%, #D26C000d, transparent 75%),
+    radial-gradient(ellipse 42rem 32rem at -10% 60%, #172F620b, transparent 75%), var(--bv-bg);
 }
 .dark .hub-workspace {
-  background: radial-gradient(ellipse 42rem 28rem at 85% -15%, #c56a2d24, transparent 75%),
-    radial-gradient(ellipse 48rem 35rem at -10% 55%, #08318140, transparent 75%), var(--bv-bg);
+  background: radial-gradient(ellipse 42rem 28rem at 85% -15%, #D26C0024, transparent 75%),
+    radial-gradient(ellipse 48rem 35rem at -10% 55%, #172F6240, transparent 75%), var(--bv-bg);
 }
 .hub-workspace {
-  background: radial-gradient(ellipse 46rem 30rem at 86% -12%, #c56a2d16, transparent 72%),
-    radial-gradient(ellipse 48rem 34rem at -12% 62%, #08318116, transparent 72%),
+  background: radial-gradient(ellipse 46rem 30rem at 86% -12%, #D26C0016, transparent 72%),
+    radial-gradient(ellipse 48rem 34rem at -12% 62%, #172F6216, transparent 72%),
     linear-gradient(145deg, #f7f9fc, #e9eef6 58%, #f4f6fa);
 }
-.dark .hub-auth { background: radial-gradient(ellipse 38rem 30rem at 20% 5%, #08318169, transparent 75%), radial-gradient(ellipse 30rem 28rem at 90% 95%, #c56a2d29, transparent 75%), #070c16; }
+.dark .hub-auth { background: radial-gradient(ellipse 38rem 30rem at 20% 5%, #172F6269, transparent 75%), radial-gradient(ellipse 30rem 28rem at 90% 95%, #D26C0029, transparent 75%), #070c16; }
 .hub-auth-light {
   --auth-field-surface: #fff;
-  --auth-field-ink: #083181;
+  --auth-field-ink: #172F62;
 }
 .dark .hub-auth {
   --auth-field-surface: #0b1525;
@@ -114,12 +114,12 @@
 .dark .hub-kanban-column .hub-panel { background:linear-gradient(150deg,#233650,#1b2b42); border-color:#3b506b; box-shadow:0 12px 25px -18px #000c,inset 0 1px #ffffff19; }
 .dark .hub-field { background: #0b1525; border-color: #ffffff29; color: #f5f8fd; }
 .hub-field { min-height: 2.25rem; transition: border-color .2s ease, box-shadow .2s ease; }
-.hub-field:focus-visible { border-color: var(--bv-orange); box-shadow: 0 0 0 3px #c56a2d33; outline: 0; }
+.hub-field:focus-visible { border-color: var(--bv-orange); box-shadow: 0 0 0 3px #D26C0033; outline: 0; }
 .hub-header { background: #ffffffc9; box-shadow: 0 12px 35px -28px #152b4a66, inset 0 -1px #ffffffb3; backdrop-filter: blur(16px) saturate(1.25); }
 .dark .hub-header { background: #0b1424ef; border-color: #ffffff19; backdrop-filter: blur(14px); }
-.hub-nav { background: linear-gradient(165deg, #082052, #05163d 45%, #07132b); }
+.hub-nav { background: linear-gradient(165deg, #172F62, #05163d 45%, #07132b); }
 .dark .hub-nav { background: linear-gradient(165deg, #0b1b3b, #060e20 58%, #0c1526); border-color: #ffffff14; }
-.hub-nav-item[aria-current="page"] { background: linear-gradient(90deg, #174391, #10316d); box-shadow: inset 3px 0 var(--bv-green), 0 8px 22px -14px #000; }
+.hub-nav-item[aria-current="page"] { background: linear-gradient(90deg, #213F78, #10316d); box-shadow: inset 3px 0 var(--bv-green), 0 8px 22px -14px #000; }
 .hub-dialog { box-shadow: 0 35px 90px -30px #0009; }
 .dark .hub-dialog { background: #101a2beF; border-color: #ffffff27; backdrop-filter: blur(18px); }
 .dark :is(input, select, textarea).hub-field::placeholder { color: #9aaac0; }
@@ -136,7 +136,7 @@
   color-scheme: dark;
 }
 .hub-workspace :is(input, select, textarea):focus-visible,
-.hub-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--bv-orange); box-shadow: 0 0 0 3px #c56a2d33; }
+.hub-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--bv-orange); box-shadow: 0 0 0 3px #D26C0033; }
 .hub-workspace input[type="date"] { padding: .4rem .65rem; border: 1px solid var(--bv-border); margin-inline-start: .3rem; }
 .hub-workspace input[type="checkbox"] { accent-color: var(--bv-orange); }
 .hub-workspace input[type="checkbox"] + span { vertical-align: middle; }
@@ -144,6 +144,40 @@
 .dark table tbody tr { border-color: #ffffff15; }
 .dark table tbody tr:hover { background: #ffffff09; }
 .hub-enter { animation: hub-enter .38s cubic-bezier(.2,.8,.2,1) both; }
+.hub-scroll-progress { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) and (animation-range: entry 0% entry 100%) {
+    .hub-workspace { scroll-timeline: --workspace-scroll block; }
+    .hub-scroll-progress {
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .hub-scroll-progress > span {
+      display: block;
+      height: 3px;
+      background: linear-gradient(90deg, #172F62, #B4C70E);
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: hub-scroll-distance linear both;
+      animation-timeline: --workspace-scroll;
+    }
+    .hub-workspace:is([data-view="dashboard"], [data-view="solicitacoes"], [data-view="relatorios"]) .hub-panel:not(:focus-within) {
+      animation: hub-scroll-entry linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 65%;
+    }
+  }
+}
+@keyframes hub-scroll-distance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hub-scroll-entry {
+  from { opacity: .72; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
 @keyframes hub-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 
 .hub-loading-ring {

@@ -54,7 +54,7 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
       {/* Header */}
       <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-4 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-blue-50 dark:bg-[#083181]/30 text-[#083181] dark:text-blue-300 rounded-lg">
+          <div className="p-2 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-lg">
             <CalendarIcon className="w-5 h-5" />
           </div>
           <div>
@@ -125,21 +125,21 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
               <div
                 key={day}
                 className={`p-2 min-h-[110px] flex flex-col justify-between transition-colors ${
-                  isToday ? 'bg-blue-50/30 dark:bg-[#083181]/15' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
+                  isToday ? 'bg-blue-50/30 dark:bg-[#172F62]/15' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full ${
                       isToday
-                        ? 'bg-[#083181] text-white shadow-xs'
+                        ? 'bg-[#172F62] text-white shadow-xs'
                         : 'text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {day}
                   </span>
                   {dayRequests.length > 0 && (
-                    <span className="text-[10px] font-bold text-[#083181] dark:text-[#a0b900]">
+                    <span className="text-[10px] font-bold text-[#172F62] dark:text-[#B4C70E]">
                       {dayRequests.length} {dayRequests.length === 1 ? 'entrega' : 'entregas'}
                     </span>
                   )}

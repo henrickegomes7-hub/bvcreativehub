@@ -52,8 +52,8 @@ test('productivity metrics calculates approval rate and department count accurat
   ];
 
   const departments = [
-    { id: 'dept-1', name: 'Cartões BV', color: '#083181' },
-    { id: 'dept-2', name: 'Veículos', color: '#c56a2d' }
+    { id: 'dept-1', name: 'Cartões BV', color: '#172F62' },
+    { id: 'dept-2', name: 'Veículos', color: '#D26C00' }
   ];
 
   const metrics = calculateProductivityMetrics(mockRequests as CreativeRequest[], departments);

@@ -30,7 +30,7 @@ export const StarfieldBackground: React.FC<StarfieldBackgroundProps> = ({ theme 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const colors = theme === 'dark'
       ? ['255,255,255', '147,197,253', '96,165,250']
-      : ['8,49,129', '29,78,216', '59,130,246'];
+      : ['23,47,98', '29,78,216', '59,130,246'];
     const stars: Star[] = [];
 
     const resize = () => {

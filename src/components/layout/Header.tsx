@@ -59,10 +59,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   const getRoleBadge = (role: UserProfile['role']) => {
     switch (role) {
-      case 'creative_manager': return { text: 'Gestora Criativa', bg: 'bg-[#083181]/15 text-[#083181] dark:text-blue-300' };
+      case 'creative_manager': return { text: 'Gestora Criativa', bg: 'bg-[#172F62]/15 text-[#172F62] dark:text-blue-300' };
       case 'art_director': return { text: 'Diretor de Arte', bg: 'bg-purple-100 dark:bg-purple-950/50 text-purple-800 dark:text-purple-300' };
-      case 'designer': return { text: 'Designer', bg: 'bg-[#a0b900]/20 text-[#627300] dark:text-[#a0b900]' };
-      case 'requester': return { text: 'Colaborador (a) Solicitante', bg: 'bg-[#c56a2d]/20 text-[#c56a2d]' };
+      case 'designer': return { text: 'Designer', bg: 'bg-[#B4C70E]/20 text-[#627300] dark:text-[#B4C70E]' };
+      case 'requester': return { text: 'Colaborador (a) Solicitante', bg: 'bg-[#D26C00]/20 text-[#D26C00]' };
       default: return { text: 'Admin', bg: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200' };
     }
   };
@@ -110,9 +110,9 @@ export const Header: React.FC<HeaderProps> = ({
           title={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
         >
           {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#e8dda5]" />
+            <Sun className="w-4 h-4 text-[#F8FAFC]" />
           ) : (
-            <Moon className="w-4 h-4 text-[#083181]" />
+            <Moon className="w-4 h-4 text-[#172F62]" />
           )}
         </button>
 
@@ -120,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
           variant="primary"
           size="sm"
           onClick={onOpenNewRequest}
-          className="min-h-11 min-w-11 shadow-sm shadow-[#083181]/30"
+          className="min-h-11 min-w-11 shadow-sm shadow-[#172F62]/30"
           aria-label="Nova demanda"
         >
           <Plus aria-hidden="true" className="size-5 sm:hidden" />
@@ -147,7 +147,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#c56a2d] text-[10px] font-bold text-white shadow-xs">
+              <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#D26C00] text-[10px] font-bold text-white shadow-xs">
                 {unreadCount}
               </span>
             )}
@@ -159,7 +159,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-slate-800 dark:text-white">Notificações</span>
                   {unreadCount > 0 && (
-                    <span className="text-[11px] font-medium bg-[#083181]/15 text-[#083181] dark:text-blue-300 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-medium bg-[#172F62]/15 text-[#172F62] dark:text-blue-300 px-2 py-0.5 rounded-full">
                       {unreadCount} novas
                     </span>
                   )}
@@ -167,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {unreadCount > 0 && (
                   <button
                     onClick={onMarkAllNotificationsRead}
-                    className="text-xs text-[#083181] dark:text-blue-300 hover:underline flex items-center gap-1 font-medium"
+                    className="text-xs text-[#172F62] dark:text-blue-300 hover:underline flex items-center gap-1 font-medium"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
                     Ler todas
@@ -198,11 +198,11 @@ export const Header: React.FC<HeaderProps> = ({
                       <div className="flex items-start gap-2.5">
                         <div className="shrink-0 mt-0.5">
                           {item.type === 'sla_risk' ? (
-                            <AlertTriangle className="w-4 h-4 text-[#c56a2d]" />
+                            <AlertTriangle className="w-4 h-4 text-[#D26C00]" />
                           ) : item.type === 'approval' ? (
-                            <Sparkles className="w-4 h-4 text-[#a0b900]" />
+                            <Sparkles className="w-4 h-4 text-[#B4C70E]" />
                           ) : (
-                            <Clock className="w-4 h-4 text-[#083181] dark:text-blue-400" />
+                            <Clock className="w-4 h-4 text-[#172F62] dark:text-blue-400" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">

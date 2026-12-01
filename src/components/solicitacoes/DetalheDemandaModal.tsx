@@ -13,6 +13,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { RequestTimeline } from './RequestTimeline';
 import { getRequestSla } from '../../utils/sla';
+import { getRequestNextAction, needsProductionAdjustments } from '../../utils/requestNextAction';
 import { APPROVAL_LABELS, STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, canTransition } from '../../utils/workflow';
 import { 
   CheckCircle2, 
@@ -32,7 +33,7 @@ interface DetalheDemandaModalProps {
   currentUser: UserProfile;
   users: UserProfile[];
   isAdmin: boolean;
-  onUpdateStatus: (id: string, status: RequestStatus) => void;
+  onUpdateStatus: (id: string, status: RequestStatus) => Promise<void>;
   onAssignRequest: (id: string, assigneeId: string | null) => void;
   onAddComment: (requestId: string, commentData: {
     user_id: string;
@@ -70,6 +71,16 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   // Approval Form State
   const [approvalDecision, setApprovalDecision] = useState<ApprovalDecision>('approved');
   const [submitting, setSubmitting] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
+  const [focusAssignee, setFocusAssignee] = useState(false);
+  const assigneeRef = React.useRef<HTMLSelectElement>(null);
+
+  React.useEffect(() => {
+    if (activeTab === 'briefing' && focusAssignee) {
+      assigneeRef.current?.focus();
+      setFocusAssignee(false);
+    }
+  }, [activeTab, focusAssignee]);
   const [reference,setReference]=useState('');
   const [approvalFeedback, setApprovalFeedback] = useState('');
   const [checklist, setChecklist] = useState(() => REQUIRED_CHECKLIST.map(item=>({item,checked:false})));
@@ -77,6 +88,20 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   if (!request) return null;
 
   const sla = getRequestSla(request);
+  const nextAction = getRequestNextAction(request);
+  const deadline = new Date(request.deadline);
+  const canProduce = isAdmin || (currentUser.role === 'designer' && request.assignee_id === currentUser.id);
+  const canApprove = isAdmin || (currentUser.role === 'art_director' && canReview(currentUser, request));
+  const showAdjustments = !request.archived_at && needsProductionAdjustments(request);
+
+  const advanceProduction = async (status: RequestStatus) => {
+    setAdvancing(true);
+    try {
+      await onUpdateStatus(request.id, status);
+    } finally {
+      setAdvancing(false);
+    }
+  };
 
   const handlePostComment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +157,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
               </span>
               <span 
                 className="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white"
-                style={{ backgroundColor: STATUS_COLORS[request.status], color:request.status==='approved'?'#14213D':undefined }}
+                style={{ backgroundColor: STATUS_COLORS[request.status], color: ['approved', 'client_approval'].includes(request.status) ? '#111820' : undefined }}
               >
                 {STATUS_LABELS[request.status]}
               </span>
@@ -151,8 +176,9 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
           {/* Quick Status Advance Button */}
           <div className="flex items-center gap-2">
-            {(isAdmin || currentUser.role==='designer') && !request.archived_at && request.status !== 'approved' && (
+            {canProduce && !request.archived_at && request.status !== 'approved' && (
               <select
+                disabled={advancing}
                 value={request.status}
                 onChange={(e) => {
                   const target = e.target.value as RequestStatus;
@@ -176,6 +202,36 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           </div>
         </div>
 
+        {nextAction.kind !== 'none' && (
+          <section aria-label="Próxima ação" className="hub-panel space-y-2 rounded-xl border border-slate-300 p-4 dark:border-slate-700">
+            <h3 className="text-sm font-semibold">Próxima ação</h3>
+            <p className="text-sm">{nextAction.text}.</p>
+            {Number.isFinite(deadline.getTime()) && (
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Prazo da demanda <time dateTime={deadline.toISOString()}>{deadline.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {nextAction.kind === 'assign' && isAdmin && (
+                <Button type="button" size="sm" onClick={() => { setActiveTab('briefing'); setFocusAssignee(true); }}>
+                  Definir responsável
+                </Button>
+              )}
+              {(nextAction.kind === 'start' || nextAction.kind === 'submit') && canProduce && (
+                <Button type="button" size="sm" loading={advancing} onClick={() => void advanceProduction(nextAction.kind === 'start' ? 'in_progress' : 'review')}>
+                  {nextAction.kind === 'start' ? 'Iniciar produção' : 'Enviar para revisão'}
+                </Button>
+              )}
+              {nextAction.kind === 'review' && canApprove && activeTab !== 'approval' && (
+                <Button type="button" size="sm" onClick={() => setActiveTab('approval')}>Registrar parecer</Button>
+              )}
+              {showAdjustments && activeTab !== 'approval' && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setActiveTab('approval')}>Ver ajustes solicitados</Button>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-x-2 border-b border-slate-200 dark:border-slate-800">
           <button
@@ -183,7 +239,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
             aria-pressed={activeTab === 'briefing'}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
               activeTab === 'briefing'
-                ? 'border-[#083181] text-[#083181] dark:border-[#a0b900] dark:text-[#e8dda5]'
+                ? 'border-[#172F62] text-[#172F62] dark:border-[#B4C70E] dark:text-[#F8FAFC]'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -196,7 +252,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
             aria-pressed={activeTab === 'comments'}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
               activeTab === 'comments'
-                ? 'border-[#083181] text-[#083181] dark:border-[#a0b900] dark:text-[#e8dda5]'
+                ? 'border-[#172F62] text-[#172F62] dark:border-[#B4C70E] dark:text-[#F8FAFC]'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -209,7 +265,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
             aria-pressed={activeTab === 'approval'}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
               activeTab === 'approval'
-                ? 'border-[#083181] text-[#083181] dark:border-[#a0b900] dark:text-[#e8dda5]'
+                ? 'border-[#172F62] text-[#172F62] dark:border-[#B4C70E] dark:text-[#F8FAFC]'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -219,7 +275,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           <button type="button" onClick={() => setActiveTab('history')} aria-pressed={activeTab === 'history'}
             className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 ${
               activeTab === 'history'
-                ? 'border-[#083181] text-[#083181] dark:border-[#a0b900] dark:text-[#e8dda5]'
+                ? 'border-[#172F62] text-[#172F62] dark:border-[#B4C70E] dark:text-[#F8FAFC]'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}>
             <History aria-hidden="true" className="size-3.5" />
@@ -243,7 +299,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A1329] space-y-3">
-                <h4 className="text-xs font-bold text-[#083181] dark:text-[#e8dda5] uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-[#172F62] dark:text-[#F8FAFC] uppercase tracking-wider">
                   Diretrizes de Comunicação
                 </h4>
                 <div>
@@ -257,13 +313,13 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 {request.briefing.cta_text && (
                   <div>
                     <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">Chamada para Ação (CTA)</span>
-                    <p className="text-xs font-semibold text-[#c56a2d]">{request.briefing.cta_text}</p>
+                    <p className="text-xs font-semibold text-[#D26C00]">{request.briefing.cta_text}</p>
                   </div>
                 )}
               </div>
 
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A1329] space-y-3">
-                <h4 className="text-xs font-bold text-[#083181] dark:text-[#e8dda5] uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-[#172F62] dark:text-[#F8FAFC] uppercase tracking-wider">
                   Especificações & Prazos
                 </h4>
                 {request.briefing.print_width && request.briefing.print_height && request.briefing.print_unit && (
@@ -296,9 +352,10 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                     <>
                       <select
                         id="request-assignee"
+                        ref={assigneeRef}
                         value={request.assignee_id ?? ''}
                         onChange={(event) => onAssignRequest(request.id, event.target.value || null)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#083181] focus:outline-none dark:border-slate-700 dark:bg-[#0E172E] dark:text-slate-200"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#172F62] focus:outline-none dark:border-slate-700 dark:bg-[#0E172E] dark:text-slate-200"
                       >
                         <option value="">Aguardando alocação</option>
                         {users.filter(person=>person.active!==false && ['designer','admin'].includes(person.role)).map((user) => (
@@ -310,7 +367,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                       </p>
                     </>
                   ) : (
-                    <p className="text-xs font-semibold text-[#083181] dark:text-[#a0b900]">
+                    <p className="text-xs font-semibold text-[#172F62] dark:text-[#B4C70E]">
                       {request.assignee_name || 'Aguardando alocação'}
                     </p>
                   )}
@@ -330,14 +387,14 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
             {(request.briefing.delivery_email || request.briefing.delivery_whatsapp) && (
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A1329] p-4">
-                <h4 className="text-xs font-bold text-[#083181] dark:text-[#e8dda5] uppercase tracking-wider mb-3">
+                <h4 className="text-xs font-bold text-[#172F62] dark:text-[#F8FAFC] uppercase tracking-wider mb-3">
                   Contato para envio dos arquivos
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {request.briefing.delivery_email && (
                     <div>
                       <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">E-mail</span>
-                      <a className="font-medium text-[#083181] dark:text-blue-300 break-all" href={`mailto:${request.briefing.delivery_email}`}>
+                      <a className="font-medium text-[#172F62] dark:text-blue-300 break-all" href={`mailto:${request.briefing.delivery_email}`}>
                         {request.briefing.delivery_email}
                       </a>
                     </div>
@@ -346,7 +403,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                     <div>
                       <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">WhatsApp</span>
                       <a
-                        className="font-medium text-[#083181] dark:text-blue-300"
+                        className="font-medium text-[#172F62] dark:text-blue-300"
                         href={`https://wa.me/${request.briefing.delivery_whatsapp.replace(/\D/g, '')}`}
                         target="_blank"
                         rel="noreferrer"
@@ -366,7 +423,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {request.briefing.mandatory_elements.map((item, idx) => (
-                    <span key={idx} className="text-xs px-2.5 py-1 bg-[#083181]/10 text-[#083181] dark:bg-[#083181]/30 dark:text-[#e8dda5] rounded-md font-medium border border-[#083181]/20 dark:border-[#083181]/40">
+                    <span key={idx} className="text-xs px-2.5 py-1 bg-[#172F62]/10 text-[#172F62] dark:bg-[#172F62]/30 dark:text-[#F8FAFC] rounded-md font-medium border border-[#172F62]/20 dark:border-[#172F62]/40">
                       ✓ {item}
                     </span>
                   ))}
@@ -403,7 +460,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                         />
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{comm.user_name}</span>
                         {comm.is_adjustment && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#c56a2d] text-white">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#D26C00] text-[#111820]">
                             Ajuste Solicitado
                           </span>
                         )}
@@ -426,7 +483,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                   id="chk-adj"
                   checked={isAdjustment}
                   onChange={(e) => setIsAdjustment(e.target.checked)}
-                  className="rounded text-[#c56a2d] focus:ring-[#c56a2d]"
+                  className="rounded text-[#D26C00] focus:ring-[#D26C00]"
                 />
                 <label htmlFor="chk-adj" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Marcar como Solicitação de Alteração / Refação
@@ -439,7 +496,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Escreva seu feedback ou aponte os ajustes desejados..."
-                  className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#083181]/20 focus:border-[#083181] dark:focus:ring-[#a0b900]/30 dark:focus:border-[#a0b900]"
+                  className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#172F62]/20 focus:border-[#172F62] dark:focus:ring-[#B4C70E]/30 dark:focus:border-[#B4C70E]"
                 />
                 <Button type="submit" variant="primary" size="sm" icon={<Send className="w-3.5 h-3.5" />}>
                   Enviar
@@ -462,7 +519,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                   <div key={app.id} className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/20">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#a0b900]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#B4C70E]" />
                         <span className="text-xs font-bold text-slate-900 dark:text-white">Parecer registrado por: {app.reviewer_name}</span>
                         <span className="text-[10px] font-mono px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 rounded">
                           {APPROVAL_LABELS[app.decision]}
@@ -481,7 +538,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
             {!request.archived_at && canReview(currentUser,request) && (request.status === 'review' || request.status === 'client_approval') && (
               <fieldset disabled={submitting} className="p-5 bg-slate-50 dark:bg-[#0A1329] rounded-xl border border-slate-200 dark:border-slate-800">
-                <h4 className="text-xs font-bold text-[#083181] dark:text-[#e8dda5] uppercase tracking-wider mb-3">
+                <h4 className="text-xs font-bold text-[#172F62] dark:text-[#F8FAFC] uppercase tracking-wider mb-3">
                   Emitir Parecer de Aprovação Formal
                 </h4>
 
@@ -489,7 +546,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                   {/* Decision Radio */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <label className={`p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition-all ${
-                      approvalDecision === 'approved' ? 'bg-emerald-50/70 dark:bg-[#083181]/30 border-[#a0b900] ring-1 ring-[#a0b900]' : 'bg-white dark:bg-[#0E172E] border-slate-200 dark:border-slate-700'
+                      approvalDecision === 'approved' ? 'bg-emerald-50/70 dark:bg-[#172F62]/30 border-[#B4C70E] ring-1 ring-[#B4C70E]' : 'bg-white dark:bg-[#0E172E] border-slate-200 dark:border-slate-700'
                     }`}>
                       <input
                         type="radio"
@@ -497,13 +554,13 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                         value="approved"
                         checked={approvalDecision === 'approved'}
                         onChange={() => setApprovalDecision('approved')}
-                        className="text-[#a0b900] focus:ring-[#a0b900]"
+                        className="text-[#B4C70E] focus:ring-[#B4C70E]"
                       />
                       <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Aprovar sem Ressalvas</span>
                     </label>
 
                     <label className={`p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition-all ${
-                      approvalDecision === 'approved_with_notes' ? 'bg-amber-50 dark:bg-amber-950/30 border-[#c56a2d] ring-1 ring-[#c56a2d]' : 'bg-white dark:bg-[#0E172E] border-slate-200 dark:border-slate-700'
+                      approvalDecision === 'approved_with_notes' ? 'bg-amber-50 dark:bg-amber-950/30 border-[#D26C00] ring-1 ring-[#D26C00]' : 'bg-white dark:bg-[#0E172E] border-slate-200 dark:border-slate-700'
                     }`}>
                       <input
                         type="radio"
@@ -511,7 +568,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                         value="approved_with_notes"
                         checked={approvalDecision === 'approved_with_notes'}
                         onChange={() => setApprovalDecision('approved_with_notes')}
-                        className="text-[#c56a2d] focus:ring-[#c56a2d]"
+                        className="text-[#D26C00] focus:ring-[#D26C00]"
                       />
                       <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Aprovar com Ressalvas</span>
                     </label>
@@ -545,7 +602,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                             onChange={(e) => {
                               setChecklist(checklist.map((entry, i) => i === idx ? { ...entry, checked: e.target.checked } : entry));
                             }}
-                            className="rounded text-[#083181] focus:ring-[#083181]"
+                            className="rounded text-[#172F62] focus:ring-[#172F62]"
                           />
                           <span>{item.item}</span>
                         </label>
@@ -563,7 +620,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                       value={approvalFeedback}
                       onChange={(e) => setApprovalFeedback(e.target.value)}
                       placeholder="Escreva comentários para a equipe ou observações para o relatório executivo..."
-                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#083181]/20 focus:border-[#083181] dark:focus:ring-[#a0b900]/30 dark:focus:border-[#a0b900]"
+                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#172F62]/20 focus:border-[#172F62] dark:focus:ring-[#B4C70E]/30 dark:focus:border-[#B4C70E]"
                     />
                   </div>
 

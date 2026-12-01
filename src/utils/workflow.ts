@@ -25,10 +25,10 @@ export const STATUS_LABELS: Record<RequestStatus, string> = {
 
 export const STATUS_COLORS: Record<RequestStatus, string> = {
   backlog: '#64748B',        // Slate
-  in_progress: '#083181',    // BV Azul #083181
+  in_progress: '#172F62',    // BV Azul #172F62
   review: '#7C3AED',         // Violet QA
-  client_approval: '#c56a2d',// BV Laranja #c56a2d
-  approved: '#a0b900',       // BV Verde #a0b900
+  client_approval: '#D26C00',// BV Laranja #D26C00
+  approved: '#B4C70E',       // BV Verde #B4C70E
 };
 
 export const PRIORITY_LABELS: Record<RequestPriority, string> = {
@@ -40,8 +40,8 @@ export const PRIORITY_LABELS: Record<RequestPriority, string> = {
 
 export const PRIORITY_COLORS: Record<RequestPriority, { bg: string; text: string; border: string }> = {
   low: { bg: '#F1F5F9', text: '#475569', border: '#CBD5E1' },
-  medium: { bg: '#EFF6FF', text: '#083181', border: '#BFDBFE' },
-  high: { bg: '#FFF7ED', text: '#c56a2d', border: '#FED7AA' },
+  medium: { bg: '#EFF6FF', text: '#172F62', border: '#BFDBFE' },
+  high: { bg: '#FFF7ED', text: '#944800', border: '#FED7AA' },
   urgent: { bg: '#FEF2F2', text: '#B91C1C', border: '#FECACA' },
 };
 

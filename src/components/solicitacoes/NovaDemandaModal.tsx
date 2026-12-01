@@ -31,7 +31,7 @@ function initialFields(request: CreativeRequest | null) {
     department_id: request?.department_id ?? '',
     priority: request?.priority ?? 'medium',
     format,
-    'briefing.specs': requiresCustomAssetSpecs(format) ? request?.briefing.specs ?? '' : '',
+    'briefing.specs': request?.briefing.specs ?? '',
     'briefing.print_width': request?.briefing.print_width?.toString() ?? '',
     'briefing.print_height': request?.briefing.print_height?.toString() ?? '',
     'briefing.print_unit': request?.briefing.print_unit ?? ('cm' as const),
@@ -79,6 +79,8 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   const draftKey = 'bv_creative_request_draft:' + currentUser.id;
   const [draft] = useState(() => request ? null : readDraft(draftKey));
   const [fields, setFields] = useState(() => ({ ...initialFields(request), ...draft }));
+  const category = FORMAT_CATEGORIES.find(item => (item.options as readonly string[]).includes(normalizeAssetFormat(fields.format)));
+  const template = (category ?? FORMAT_CATEGORIES[15]).briefing;
   const [printOnly, setPrintOnly] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -134,9 +136,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         delivery_email: fields['briefing.delivery_email'].trim(),
         delivery_whatsapp: fields['briefing.delivery_whatsapp'].trim(),
         cta_text: fields['briefing.cta_text'].trim() || 'Saiba mais no site oficial BV',
-        specs: requiresCustomAssetSpecs(format)
-          ? fields['briefing.specs'].trim()
-          : request?.briefing.specs || `Formato ${format} com especificações do Grupo BV`,
+        specs: fields['briefing.specs'].trim(),
         ...(requiresPrintDimensions(format) ? {
           print_width: printMeasurement(fields['briefing.print_width']),
           print_height: printMeasurement(fields['briefing.print_height']),
@@ -278,12 +278,6 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
               </div>
             </fieldset>
           )}
-          {requiresCustomAssetSpecs(fields.format) && <div>
-            {label('briefing.specs', 'Dimensões e especificações *')}
-            <textarea {...fieldProps('briefing.specs')} required rows={3} maxLength={2000} value={fields['briefing.specs']}
-              onChange={event => update('briefing.specs', event.target.value)} className={fieldClass} />
-            {errorFor('briefing.specs')}
-          </div>}
           <div>
             {label('priority', 'Prioridade')}
             <select {...fieldProps('priority')} value={fields.priority}
@@ -302,9 +296,16 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
           <div>
             {label('description', 'Objetivo e contexto *')}
             <textarea {...fieldProps('description')} required rows={4} maxLength={10000} value={fields.description}
-              placeholder="Descreva a finalidade da peça, canais de divulgação e objetivos de negócio..."
+              placeholder={`Ex.: ${template.example}`}
               onChange={event => update('description', event.target.value)} className={fieldClass} />
             {errorFor('description')}
+          </div>
+          <div>
+            {label('briefing.specs', template.field + (requiresCustomAssetSpecs(fields.format) ? ' *' : ' (opcional)'))}
+            <textarea {...fieldProps('briefing.specs')} required={requiresCustomAssetSpecs(fields.format)} rows={2} maxLength={2000}
+              placeholder={`Ex.: ${template.hint}`} value={fields['briefing.specs']}
+              onChange={event => update('briefing.specs', event.target.value)} className={fieldClass} />
+            {errorFor('briefing.specs')}
           </div>
           <details open={request ? true : undefined} className="rounded-lg border border-slate-200 px-3 dark:border-slate-700">
             <summary className="cursor-pointer rounded py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-500">Detalhes opcionais do briefing</summary>

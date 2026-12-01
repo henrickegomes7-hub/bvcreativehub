@@ -75,6 +75,38 @@ requestQueries.get('/requests',requireUser,async(req:AuthenticatedRequest,res)=>
   }catch(error) {const badFilter=error instanceof SyntaxError || error instanceof RangeError;res.status(badFilter?400:503).json({error:badFilter?'Confira os filtros da fila.':'A fila está temporariamente indisponível.'});}
 });
 
+requestQueries.get('/requests/my-pending', requireUser, async (req: AuthenticatedRequest, res) => {
+  const pageSize = 6;
+  const page = Number(req.query.page ?? 0);
+  if (!Number.isSafeInteger(page) || page < 0 || page > Math.floor(Number.MAX_SAFE_INTEGER / pageSize)) {
+    res.status(400).json({ error: 'Página inválida.' });
+    return;
+  }
+
+  try {
+    const { rows } = await getPool().query(`
+      SELECT ${SUMMARY} AS data
+      FROM creative_requests
+      WHERE ${ACCESS_SQL} AND data->>'archived_at' IS NULL AND (
+        (data->>'status' IN ('backlog','in_progress') AND (
+          (($1::boolean OR $3='designer') AND data->>'assignee_id'=($2::uuid)::text)
+          OR ($1::boolean AND NULLIF(data->>'assignee_id','') IS NULL)
+        )) OR
+        (data->>'status' IN ('review','client_approval') AND (
+          (($1::boolean OR $3='art_director') AND data->>'approver_id'=($2::uuid)::text)
+          OR ($1::boolean AND NULLIF(data->>'approver_id','') IS NULL)
+        ))
+      )
+      ORDER BY CASE WHEN data->>'deadline' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$'
+        THEN regexp_replace(data->>'deadline', '(:[0-9]{2})Z$', '\\1.000Z') END COLLATE "C" ASC NULLS LAST,
+        created_at ASC, id ASC
+      LIMIT $4 OFFSET $5`, [...scope(req), pageSize + 1, page * pageSize]);
+    res.json({ requests: rows.slice(0, pageSize).map(row => row.data), hasMore: rows.length > pageSize });
+  } catch {
+    res.status(503).json({ error: 'Não foi possível carregar suas pendências.' });
+  }
+});
+
 requestQueries.get('/requests/metrics',requireUser,async(req:AuthenticatedRequest,res)=>{
   try {
     const {params,where}=filter(req);

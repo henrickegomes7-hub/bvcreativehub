@@ -9,6 +9,7 @@ export const CUSTOM_ASSET_FORMATS = [
 export const FORMAT_CATEGORIES = [
   {
     label: '01 — REDES SOCIAIS',
+    briefing: { field: 'Canal e conteúdo da publicação', example: 'Divulgar a campanha de verão no Instagram e convidar seguidores a conhecer os destinos.', hint: 'Feed do Instagram, com uma foto do destino e a oferta na legenda.' },
     options: [
       'Post Instagram Feed (1080×1080 1:1)',
       'Post Instagram Feed Vertical (1080×1350 4:5)',
@@ -41,6 +42,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '02 — WHATSAPP E COMUNICAÇÃO DIRETA',
+    briefing: { field: 'Canal e envio', example: 'Avisar clientes pelo WhatsApp sobre o novo horário de atendimento.', hint: 'Card para envio individual, com telefone e horário de sábado.' },
     options: [
       'Status WhatsApp (1080×1920 9:16)',
       'Card de Divulgação WhatsApp',
@@ -59,6 +61,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '03 — ANÚNCIOS E TRÁFEGO PAGO',
+    briefing: { field: 'Veiculação e destino do anúncio', example: 'Atrair visitantes para a página de reservas com uma oferta de fim de semana.', hint: 'Anúncio no feed com link para a página da oferta.' },
     options: [
       'Anúncio Meta Ads (Feed)',
       'Anúncio Meta Ads (Stories)',
@@ -81,6 +84,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '04 — BANNERS E MATERIAIS DIGITAIS',
+    briefing: { field: 'Posição e destino da peça', example: 'Destacar a promoção de férias na página inicial do site.', hint: 'Banner de abertura com botão para o catálogo.' },
     options: [
       'Banner para Site',
       'Banner Principal / Hero Banner',
@@ -109,6 +113,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '05 — VÍDEOS, MOTION GRAPHICS E ANIMAÇÕES',
+    briefing: { field: 'Duração e roteiro', example: 'Apresentar o novo serviço em um vídeo curto.', hint: '30 segundos, com abertura, demonstração e convite final.' },
     options: [
       'Vídeo Vertical (9:16)',
       'Vídeo Horizontal (16:9)',
@@ -140,6 +145,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '06 — LANDING PAGES, WEB E UI/UX',
+    briefing: { field: 'Seções e interação esperada', example: 'Receber inscrições para um evento em uma página de campanha.', hint: 'Apresentação, programação e formulário de inscrição.' },
     options: [
       'Design de Landing Page',
       'Design de Website',
@@ -168,6 +174,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '07 — MATERIAIS IMPRESSOS',
+    briefing: { field: 'Quantidade e acabamento', example: 'Distribuir um folheto com a programação durante a feira.', hint: '500 unidades, frente e verso, papel fosco.' },
     options: [
       'Flyer / Panfleto',
       'Folder',
@@ -211,6 +218,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '08 — OUTDOOR, OOH E GRANDES FORMATOS',
+    briefing: { field: 'Local de exibição e especificações', example: 'Divulgar a campanha no painel da entrada do evento.', hint: 'Painel visto da rua, com destaque para a data.' },
     options: [
       'Outdoor',
       'Frontlight',
@@ -240,6 +248,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '09 — APRESENTAÇÕES E DOCUMENTOS',
+    briefing: { field: 'Estrutura e extensão', example: 'Apresentar os resultados do trimestre à diretoria.', hint: 'Oito páginas com resumo, gráficos e próximos passos.' },
     options: [
       'Apresentação Institucional',
       'Apresentação Comercial',
@@ -276,6 +285,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '10 — COMUNICAÇÃO INTERNA E ENDOMARKETING',
+    briefing: { field: 'Canal interno e distribuição', example: 'Informar a equipe sobre o novo processo de atendimento.', hint: 'Publicar na intranet e enviar aos líderes de turno.' },
     options: [
       'Comunicado Interno',
       'Aviso aos Colaboradores',
@@ -306,6 +316,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '11 — EVENTOS E FEIRAS',
+    briefing: { field: 'Local e aplicação', example: 'Orientar os visitantes na chegada ao evento.', hint: 'Usar na recepção, com data e indicação do credenciamento.' },
     options: [
       'Identidade Visual de Evento',
       'Convite Digital',
@@ -333,6 +344,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '12 — CAMPANHAS E DATAS COMEMORATIVAS',
+    briefing: { field: 'Canais e período da campanha', example: 'Promover os destinos de férias durante o mês de dezembro.', hint: 'Divulgação no Instagram e no site de 1 a 20 de dezembro.' },
     options: [
       'Campanha Institucional',
       'Campanha Promocional',
@@ -360,6 +372,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '13 — MATERIAIS COMERCIAIS E VENDAS',
+    briefing: { field: 'Uso pela equipe comercial', example: 'Apoiar a apresentação dos pacotes em reuniões com clientes.', hint: 'Incluir comparativo de planos e contato do consultor.' },
     options: [
       'Catálogo de Produtos',
       'Catálogo de Serviços',
@@ -385,6 +398,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '14 — IDENTIDADE VISUAL E BRANDING',
+    briefing: { field: 'Aplicações da marca', example: 'Criar a identidade visual de um programa de benefícios.', hint: 'Aplicar no site, nos comunicados e nos cartões do programa.' },
     options: [
       'Criação de Logotipo',
       'Redesign de Logotipo',
@@ -413,6 +427,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '15 — MATERIAIS DIVERSOS',
+    briefing: { field: 'Uso e especificações da peça', example: 'Apresentar o novo serviço aos clientes na recepção.', hint: 'Incluir o nome do serviço e o contato para agendamento.' },
     options: [
       'Wallpaper',
       'Template Editável',
@@ -434,6 +449,7 @@ export const FORMAT_CATEGORIES = [
   },
   {
     label: '16 — FORMATO PERSONALIZADO',
+    briefing: { field: 'Dimensões e especificações', example: 'Criar uma peça sob medida para o espaço de atendimento.', hint: 'Peça de 40 × 60 cm, frente única, com área livre para QR code.' },
     options: [CUSTOM_ASSET_FORMAT, 'Dimensão Personalizada', 'Material Não Listado'],
   },
 ] as const;

@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="text-sm font-bold text-white tracking-tight">Creative Hub</span>
-            <span className="h-2 w-2 rounded-full bg-[#a0b900] shrink-0" title="Grupo BV" />
+            <span className="h-2 w-2 rounded-full bg-[#B4C70E] shrink-0" title="Grupo BV" />
           </div>
           <p className="text-[10px] text-slate-400 font-medium truncate">Departamento Criativo BV</p>
         </div>
@@ -159,12 +159,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     aria-current={isActive ? 'page' : undefined}
                     className={`hub-nav-item flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-sky-300 md:text-xs ${
                       isActive
-                        ? 'bg-[#083181] text-white shadow-sm font-semibold border-l-2 border-[#a0b900]'
+                        ? 'bg-[#172F62] text-white shadow-sm font-semibold border-l-2 border-[#B4C70E]'
                         : 'text-slate-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#e8dda5]' : 'text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#F8FAFC]' : 'text-slate-400'}`} />
                       <span>{item.label}</span>
                     </div>
 
@@ -172,9 +172,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           isActive
-                            ? 'bg-white/20 text-[#e8dda5]'
+                            ? 'bg-white/20 text-[#F8FAFC]'
                             : item.highlight
-                            ? 'bg-[#c56a2d] text-white shadow-xs'
+                            ? 'bg-[#D26C00] text-[#111820] shadow-xs'
                             : 'bg-white/10 text-slate-300'
                         }`}
                       >
@@ -193,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="p-3 border-t border-white/10 bg-black/20">
         <div className="p-2.5 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#a0b900]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#B4C70E]" />
             <div className="leading-tight">
               <p className="text-[11px] font-medium text-slate-200">
                 {isAdmin ? 'Área administrativa' : 'Área do funcionário'}
@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="text-[10px] text-slate-400">{isAdmin ? 'Acesso exclusivo' : 'Somente seus pedidos'}</p>
             </div>
           </div>
-          <span className="w-2 h-2 rounded-full bg-[#a0b900]" />
+          <span className="w-2 h-2 rounded-full bg-[#B4C70E]" />
         </div>
       </div>
       </aside>

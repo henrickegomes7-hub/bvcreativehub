@@ -34,7 +34,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
   const [deptName, setDeptName] = useState('');
   const [deptCode, setDeptCode] = useState('');
   const [deptManager, setDeptManager] = useState('');
-  const [deptColor, setDeptColor] = useState('#083181');
+  const [deptColor, setDeptColor] = useState('#172F62');
 
   const handleCreateDept = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +67,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
       <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-50 dark:bg-[#083181]/30 text-[#083181] dark:text-blue-300 rounded-md">
+            <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
               <Settings className="w-4 h-4" />
             </span>
             <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight sm:text-lg">
@@ -87,7 +87,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
           onClick={() => setActiveTab('departments')}
           className={`flex shrink-0 items-center gap-2 px-3 py-2 text-xs font-bold border-b-2 transition-all sm:px-4 ${
             activeTab === 'departments'
-              ? 'border-[#083181] text-[#083181] dark:border-blue-400 dark:text-blue-300'
+              ? 'border-[#172F62] text-[#172F62] dark:border-blue-400 dark:text-blue-300'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -99,7 +99,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
           onClick={() => setActiveTab('users')}
           className={`flex shrink-0 items-center gap-2 px-3 py-2 text-xs font-bold border-b-2 transition-all sm:px-4 ${
             activeTab === 'users'
-              ? 'border-[#083181] text-[#083181] dark:border-blue-400 dark:text-blue-300'
+              ? 'border-[#172F62] text-[#172F62] dark:border-blue-400 dark:text-blue-300'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -111,7 +111,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
           onClick={() => setActiveTab('database')}
           className={`flex shrink-0 items-center gap-2 px-3 py-2 text-xs font-bold border-b-2 transition-all sm:px-4 ${
             activeTab === 'database'
-              ? 'border-[#083181] text-[#083181] dark:border-blue-400 dark:text-blue-300'
+              ? 'border-[#172F62] text-[#172F62] dark:border-blue-400 dark:text-blue-300'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -141,7 +141,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             {departments.map((dept) => (
               <div
                 key={dept.id}
-                className="hub-panel bg-white dark:bg-[#0E172E] p-4 rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs space-y-2 hover:border-[#083181] dark:hover:border-blue-400 transition-colors"
+                className="hub-panel bg-white dark:bg-[#0E172E] p-4 rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs space-y-2 hover:border-[#172F62] dark:hover:border-blue-400 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -241,7 +241,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
           <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <Database className="w-5 h-5 text-[#a0b900]" />
+                <Database className="w-5 h-5 text-[#B4C70E]" />
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">Status do PostgreSQL</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Banco privado acessado pelo backend; sessões protegidas por cookie.</p>

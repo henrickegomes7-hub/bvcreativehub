@@ -73,6 +73,8 @@ export const apiClient = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   getRequests: (filters: Record<string,string> = {}, signal?: AbortSignal) => request<{ requests: CreativeRequest[]; total: number; nextCursor: string | null }>('/api/requests?'+new URLSearchParams(filters), {signal}),
   getRequest: (id:string) => request<{request:CreativeRequest}>('/api/requests/'+id),
+  getMyPendingRequests: (page: number, signal: AbortSignal) =>
+    request<{ requests: CreativeRequest[]; hasMore: boolean }>(`/api/requests/my-pending?page=${page}`, { signal }),
   metrics: (filters:Record<string,string> = {}, signal?:AbortSignal) => request<import('../types').DashboardMetrics>('/api/requests/metrics?'+new URLSearchParams(filters),{signal}),
   invite: (email:string,role:string) => request('/api/invitations',{method:'POST',body:JSON.stringify({email,role})}),
   invitations: () => request<{invitations:any[]}>('/api/invitations'),

@@ -17,7 +17,9 @@ import { Button } from './components/ui/Button';
 import { Modal } from './components/ui/Modal';
 import { canReview } from './utils/requestRules';
 import { CollaboratorDashboardView } from './components/dashboard/CollaboratorDashboardView';
+import { MyPendingRequests } from './components/dashboard/MyPendingRequests';
 import { AuthView } from './components/auth/AuthView';
+import { LandingPage } from './components/LandingPage';
 import { apiClient, ApiError, AuthStatus, AuthUser, toUserProfile } from './services/apiClient';
 
 const DashboardView = React.lazy(() => import('./components/dashboard/DashboardView').then(module => ({ default: module.DashboardView })));
@@ -56,6 +58,8 @@ export default function App() {
 
   // Navigation & Modals
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [showAccessForm] = useState(() => new URLSearchParams(location.search).has('acesso') ||
+    new URLSearchParams(location.hash.slice(1)).has('invitation'));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
@@ -401,10 +405,10 @@ export default function App() {
 
   if (authLoading) return (
     <div role="status" aria-label="Carregando BV Creative Hub"
-      className={`grid min-h-dvh place-items-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#083181]'}`}>
+      className={`grid min-h-dvh place-items-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#172F62]'}`}>
       <div aria-hidden="true" className="relative grid size-24 place-items-center">
-        <span className="absolute inset-0 rounded-full border-2 border-[#083181]/15 dark:border-white/20" />
-        <span className="hub-loading-ring absolute inset-0 rounded-full text-[#083181] dark:text-white" />
+        <span className="absolute inset-0 rounded-full border-2 border-[#172F62]/15 dark:border-white/20" />
+        <span className="hub-loading-ring absolute inset-0 rounded-full text-[#172F62] dark:text-white" />
         {theme === 'light' ? (
           <svg viewBox="0 0 144 144" className="size-12">
             <defs>
@@ -425,6 +429,9 @@ export default function App() {
     </div>
   );
   if (!currentUser) {
+    if (!showAccessForm) {
+      return <LandingPage theme={theme} onToggleTheme={toggleTheme} />;
+    }
     return (
       <AuthView
         supportEmail={authStatus?.supportEmail}
@@ -509,7 +516,9 @@ export default function App() {
         />
 
         {/* Scrollable View Container */}
-        <main className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 md:p-8">
+        <main data-view={visibleTab} className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto">
+          <div className="hub-scroll-progress" aria-hidden="true"><span /></div>
+          <div className="p-3 sm:p-5 md:p-8">
 
           <div className="hub-enter relative z-10 mx-auto max-w-7xl">
             {activeTab !== 'solicitacoes' && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
@@ -519,6 +528,13 @@ export default function App() {
               <span role="status">{total} demandas encontradas</span>
             </div>}
             {listError && <p role="alert">{listError} <button onClick={()=>void refreshList()}>Tentar novamente</button></p>}
+            {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
+              <MyPendingRequests
+                key={currentUser.id}
+                detailOpen={Boolean(selectedRequestId)}
+                onSelectRequest={(id, showApproval) => {setInitialApproval(showApproval);setSelectedRequestId(id);}}
+              />
+            )}
             <React.Suspense fallback={<p role="status">Carregando painel…</p>}>
               {isStaff && activeTab === 'dashboard' && (
                 <DashboardView
@@ -563,6 +579,7 @@ export default function App() {
                   requests={requests}
                   departments={departments}
                   currentUserId={currentUser.id}
+                  currentUserRole={currentUser.role}
                   isAdmin={isAdmin}
                   onSelectRequest={(id, showApproval) => {setInitialApproval(Boolean(showApproval));setSelectedRequestId(id);}}
                   onEditRequest={handleEditRequest}
@@ -620,6 +637,7 @@ export default function App() {
             </React.Suspense>
             {activeTab==='solicitacoes' && nextCursor && <button className="my-4 rounded border px-4 py-2" onClick={async()=>{const page=await apiClient.getRequests({...query,cursor:nextCursor});setRequests(previous=>[...previous,...page.requests.map(summary)]);setNextCursor(page.nextCursor);}}>Carregar mais demandas</button>}
           </div>
+          </div>
         </main>
       </div>
 
@@ -654,7 +672,7 @@ export default function App() {
       />}
 
       {/* Demand Detail Modal */}
-      {selectedRequestId && selectedRequest && <DetalheDemandaModal
+      {selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
         initialApproval={initialApproval}
         onRefresh={updateRequest}
         key={selectedRequestId}

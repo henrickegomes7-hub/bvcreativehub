@@ -41,7 +41,7 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
       <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-50 dark:bg-[#083181]/30 text-[#083181] dark:text-blue-300 rounded-md">
+            <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
               <ShieldCheck className="w-4 h-4" />
             </span>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
@@ -62,7 +62,7 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
 
       {pendingRequests.length === 0 ? (
         <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-2xl p-12 text-center border border-slate-300/80 dark:border-[#1F3057] shadow-sm">
-          <CheckCircle2 className="w-12 h-12 text-[#a0b900] mx-auto mb-3" />
+          <CheckCircle2 className="w-12 h-12 text-[#B4C70E] mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-800 dark:text-white">Tudo em dia! Nenhuma demanda pendente de aprovação.</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Não há solicitações aguardando parecer neste momento.
@@ -87,7 +87,7 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
                     onClick={() => setSelectedRequestId(req.id)}
                     className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
                       isSelected
-                        ? 'bg-[#083181]/10 dark:bg-[#083181]/25 border-[#083181] dark:border-blue-400 ring-1 ring-[#083181]/50'
+                        ? 'bg-[#172F62]/10 dark:bg-[#172F62]/25 border-[#172F62] dark:border-blue-400 ring-1 ring-[#172F62]/50'
                         : 'hub-field bg-slate-50 dark:bg-[#131F3D] border-slate-300/80 dark:border-[#1F3057] hover:border-slate-400 dark:hover:border-slate-600'
                     }`}
                   >
@@ -191,7 +191,7 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
                 onChange={(e) => {
                   setChecklist(checklist.map((entry, i) => i === idx ? { ...entry, checked: e.target.checked } : entry));
                 }}
-                className="rounded text-[#083181] focus:ring-[#083181]"
+                className="rounded text-[#172F62] focus:ring-[#172F62]"
               />
               <span>{item.item}</span>
             </label>
@@ -209,7 +209,7 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="Insira comentários, validações de texto ou instruções caso solicite alterações..."
-          className="w-full px-3.5 py-2 text-xs hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-300 dark:border-[#1F3057] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#083181]/30 focus:border-[#083181] text-slate-800 dark:text-slate-100"
+          className="w-full px-3.5 py-2 text-xs hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-300 dark:border-[#1F3057] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62] text-slate-800 dark:text-slate-100"
         />
       </div>
 

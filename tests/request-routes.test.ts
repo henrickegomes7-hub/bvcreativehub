@@ -33,6 +33,24 @@ test('request codes keep the entire database sequence and at least three digits'
   }
 });
 
+test('personal pending requests require a session and return a bounded page for the signed-in role', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'designer', name: 'Ana', email: 'ana@gmail.com' };
+  const rows = Array.from({ length: 7 }, (_, index) => ({ data: { id: String(index) } }));
+  const query = t.mock.method(getPool(), 'query', async (sql: string, params: unknown[]) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [user] };
+    assert.deepEqual(params, [false, user.id, user.role, 7, 6]);
+    return { rows };
+  });
+  const url = `${origin}/requests/my-pending`;
+  assert.equal((await fetch(url)).status, 401);
+  const headers = { cookie: 'bv_hub_session=test-session' };
+  const response = await fetch(`${url}?page=1`, { headers });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { requests: rows.slice(0, 6).map(row => row.data), hasMore: true });
+  assert.equal((await fetch(`${url}?page=-1`, { headers })).status, 400);
+  assert.equal(query.mock.calls.filter(call => !String(call.arguments[0]).includes('FROM app_sessions')).length, 1);
+});
+
 test('changing the configured administrator revokes listing and commenting for the prior admin session', async t => {
   const previousEmail = process.env.ADMIN_EMAIL;
   t.after(() => {

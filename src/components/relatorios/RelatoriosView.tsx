@@ -51,7 +51,7 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
       <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-50 dark:bg-[#083181]/30 text-[#083181] dark:text-blue-300 rounded-md">
+            <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
               <BarChart3 className="w-4 h-4" />
             </span>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
@@ -88,10 +88,10 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         <div className="hub-panel bg-white dark:bg-[#0E172E] p-4 rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs">
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cumprimento de SLA</span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-[#6b7b00] dark:text-[#a0b900]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
+            <span className="text-2xl font-bold text-[#6b7b00] dark:text-[#B4C70E]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
           </div>
           <div className="w-full bg-slate-100 dark:bg-[#19274A] h-1.5 rounded-full mt-2 overflow-hidden">
-            <div className="h-full bg-[#a0b900] rounded-full" style={{ width: `${metrics.onTimeDeliveryRate ?? 0}%` }} />
+            <div className="h-full bg-[#B4C70E] rounded-full" style={{ width: `${metrics.onTimeDeliveryRate ?? 0}%` }} />
           </div>
         </div>
 
@@ -106,7 +106,7 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         <div className="hub-panel bg-white dark:bg-[#0E172E] p-4 rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs">
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprovação 1ª Versão</span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-[#c56a2d]">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
+            <span className="text-2xl font-bold text-[#D26C00]">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">sem retrabalho</span>
           </div>
         </div>
@@ -136,10 +136,10 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip contentStyle={{ backgroundColor: '#083181', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Bar dataKey="criadas" name="Novas Demandas" fill="#c56a2d" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="concluidas" name="Demandas Concluídas" fill="#a0b900" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="criadas" name="Novas Demandas" fill="#D26C00" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="concluidas" name="Demandas Concluídas" fill="#B4C70E" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -158,10 +158,10 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
                 <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip contentStyle={{ backgroundColor: '#083181', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Bar dataKey="concluidas" name="Concluídas" fill="#a0b900" stackId="a" />
-                <Bar dataKey="emAndamento" name="Em Andamento" fill="#083181" stackId="a" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="concluidas" name="Concluídas" fill="#B4C70E" stackId="a" />
+                <Bar dataKey="emAndamento" name="Em Andamento" fill="#172F62" stackId="a" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

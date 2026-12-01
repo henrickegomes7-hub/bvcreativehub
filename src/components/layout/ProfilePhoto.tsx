@@ -7,7 +7,7 @@ import { Modal } from '../ui/Modal';
 export function ProfileAvatar({ name, url }: { name: string; url: string }) {
   const [failedUrl, setFailedUrl] = useState('');
   const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-  return <span aria-hidden="true" className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#083181] text-sm font-semibold text-white">
+  return <span aria-hidden="true" className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#172F62] text-sm font-semibold text-white">
     {url && url !== failedUrl
       ? <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} className="size-full object-cover" />
       : initials}

@@ -41,16 +41,16 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
     .slice(0, 3);
 
   const cards = [
-    { label: 'Minhas solicitações', value: myRequests.length, icon: FileText, color: '#083181' },
-    { label: 'Em andamento', value: inProgressCount, icon: Clock3, color: '#c56a2d' },
+    { label: 'Minhas solicitações', value: myRequests.length, icon: FileText, color: '#172F62' },
+    { label: 'Em andamento', value: inProgressCount, icon: Clock3, color: '#D26C00' },
     { label: 'Em aprovação', value: awaitingMyReviewCount, icon: CheckCircle2, color: '#7C3AED' },
     { label: 'Concluídas', value: completedCount, icon: CheckCircle2, color: '#6b7b00' },
   ];
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border border-[#083181] bg-[#083181] p-4 text-white shadow-xl sm:p-6">
-        <div className="pointer-events-none absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-[#a0b900]/20 blur-2xl" />
+      <section className="relative overflow-hidden rounded-2xl border border-[#172F62] bg-[#172F62] p-4 text-white shadow-xl sm:p-6">
+        <div className="pointer-events-none absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-[#B4C70E]/20 blur-2xl" />
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">Olá, {currentUser.name.trim().split(/\s+/)[0]}!</h2>
@@ -62,7 +62,7 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
             variant="primary"
             size="sm"
             onClick={onOpenNewRequest}
-            className="min-h-11 shrink-0 border border-white/20 !bg-white !text-[#083181] hover:!bg-slate-100"
+            className="min-h-11 shrink-0 border border-white/20 !bg-white !text-[#172F62] hover:!bg-slate-100"
           >
             <Plus className="mr-1.5 h-4 w-4" />
             Nova solicitação
@@ -96,7 +96,7 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
             key={label}
             type="button"
             onClick={onNavigateToRequests}
-            className="hub-panel rounded-xl border border-slate-300/80 bg-white p-5 text-left shadow-sm transition-colors hover:border-[#083181] dark:border-[#1F3057] dark:bg-[#0E172E] dark:hover:border-blue-400"
+            className="hub-panel rounded-xl border border-slate-300/80 bg-white p-5 text-left shadow-sm transition-colors hover:border-[#172F62] dark:border-[#1F3057] dark:bg-[#0E172E] dark:hover:border-blue-400"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
@@ -116,7 +116,7 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Próximos prazos</h3>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Solicitações ainda não concluídas</p>
             </div>
-            <CalendarDays className="h-4 w-4 text-[#083181] dark:text-blue-300" />
+            <CalendarDays className="h-4 w-4 text-[#172F62] dark:text-blue-300" />
           </div>
           {upcomingRequests.length ? (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -176,7 +176,7 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
                   </span>
                   <span
                     className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold text-white"
-                    style={{ backgroundColor: STATUS_COLORS[request.status], color:request.status==='approved'?'#14213D':undefined }}
+                    style={{ backgroundColor: STATUS_COLORS[request.status], color: ['approved', 'client_approval'].includes(request.status) ? '#111820' : undefined }}
                   >
                     {STATUS_LABELS[request.status]}
                   </span>

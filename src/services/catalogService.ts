@@ -27,13 +27,18 @@ function setStored<T>(key: string, value: T): void {
 export const catalogService = {
   getBrandAssets(): BrandAsset[] {
     const assets = getStored(STORAGE_KEYS.BRAND_ASSETS, INITIAL_BRAND_ASSETS);
-    return assets.map((asset) => asset.id === 'asset-001' || asset.id === 'asset-002'
+    const officialColors = INITIAL_BRAND_ASSETS.filter(asset => asset.category === 'colors');
+    return assets.filter(asset => asset.id !== 'asset-yellow-text').map(asset => {
+      const color = officialColors.find(item => item.id === asset.id);
+      if (color) return { ...asset, hex_color: color.hex_color, rgb_color: color.rgb_color, file_url: color.file_url };
+      return asset.id === 'asset-001' || asset.id === 'asset-002'
       ? {
           ...asset,
           file_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
           preview_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp',
         }
-      : asset);
+      : asset;
+    });
   },
 
   saveBrandAsset(asset: BrandAsset): void {

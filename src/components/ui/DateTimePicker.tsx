@@ -91,10 +91,10 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
         className={`flex w-full items-center gap-3 rounded-lg border bg-slate-50 px-3.5 py-2.5 text-left transition-colors dark:bg-[#0A1329] ${
           error || fieldProps['aria-invalid']
             ? 'border-rose-400 focus:ring-2 focus:ring-rose-200'
-            : 'border-slate-300 hover:border-[#083181] focus:border-[#083181] focus:ring-2 focus:ring-[#083181]/15 dark:border-slate-700 dark:hover:border-blue-400 dark:focus:border-blue-400 dark:focus:ring-blue-400/15'
+            : 'border-slate-300 hover:border-[#172F62] focus:border-[#172F62] focus:ring-2 focus:ring-[#172F62]/15 dark:border-slate-700 dark:hover:border-blue-400 dark:focus:border-blue-400 dark:focus:ring-blue-400/15'
         }`}
       >
-        <CalendarDays className="h-4 w-4 shrink-0 text-[#083181] dark:text-blue-300" />
+        <CalendarDays className="h-4 w-4 shrink-0 text-[#172F62] dark:text-blue-300" />
         <span className={`min-w-0 flex-1 text-sm ${selectedDate ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'}`}>
           {selectedDate
             ? selectedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -119,7 +119,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
               type="button"
               onClick={() => setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1))}
               aria-label="Mês anterior"
-              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#083181] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
+              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#172F62] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -128,7 +128,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
               type="button"
               onClick={() => setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1))}
               aria-label="Próximo mês"
-              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#083181] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
+              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#172F62] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -156,11 +156,11 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                     onClick={() => selectDate(date)}
                     className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium transition-colors ${
                       isSelected
-                        ? 'bg-[#083181] text-white shadow-sm dark:bg-blue-500'
+                        ? 'bg-[#172F62] text-white shadow-sm dark:bg-blue-500'
                         : isToday
-                          ? 'border border-[#c56a2d] text-[#c56a2d] dark:text-orange-300'
+                          ? 'border border-[#D26C00] text-[#D26C00] dark:text-orange-300'
                           : isCurrentMonth
-                            ? 'text-slate-700 hover:bg-blue-50 hover:text-[#083181] dark:text-slate-200 dark:hover:bg-[#19274A] dark:hover:text-white'
+                            ? 'text-slate-700 hover:bg-blue-50 hover:text-[#172F62] dark:text-slate-200 dark:hover:bg-[#19274A] dark:hover:text-white'
                             : 'text-slate-300 hover:bg-slate-50 dark:text-slate-600 dark:hover:bg-[#131F3D]'
                     }`}
                   >
@@ -180,7 +180,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                 value={hour}
                 onChange={(event) => updateTime(Number(event.target.value), minute)}
                 disabled={!selectedDate}
-                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#083181] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#172F62] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
               >
                 {Array.from({ length: 24 }, (_, item) => (
                   <option key={item} value={item}>{pad(item)}</option>
@@ -192,7 +192,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                 value={minute}
                 onChange={(event) => updateTime(hour, Number(event.target.value))}
                 disabled={!selectedDate}
-                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#083181] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#172F62] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
               >
                 {Array.from({ length: 60 }, (_, item) => (
                   <option key={item} value={item}>{pad(item)}</option>
@@ -203,14 +203,14 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
               <button
                 type="button"
                 onClick={() => selectDate(new Date())}
-                className="text-xs font-semibold text-[#083181] hover:underline dark:text-blue-300"
+                className="text-xs font-semibold text-[#172F62] hover:underline dark:text-blue-300"
               >
                 Hoje
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="rounded-md bg-[#083181] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#062666] dark:bg-blue-600 dark:hover:bg-blue-500"
+                className="rounded-md bg-[#172F62] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#062666] dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Concluir
               </button>

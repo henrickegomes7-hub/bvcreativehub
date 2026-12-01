@@ -45,7 +45,7 @@ departmentsRouter.post('/departments', requireUser, requireAdmin, async (req, re
     name: name.trim(),
     manager_name: typeof managerName === 'string' && managerName.trim() ? managerName.trim() : 'Gestor Responsável',
     icon: 'Building2',
-    color: typeof color === 'string' ? color : '#083181',
+    color: typeof color === 'string' ? color : '#172F62',
     description: `Área de negócio ${name.trim()} do Grupo BV`,
   };
   try {

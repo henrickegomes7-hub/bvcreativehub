@@ -66,7 +66,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
           <select
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#083181]/30 focus:border-[#083181]"
+            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62]"
           >
             <option value="all">Todos Departamentos</option>
             {departments.map(d => (
@@ -77,7 +77,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
           <select
             value={filterPriority}
             onChange={(e) => setFilterPriority(e.target.value)}
-            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#083181]/30 focus:border-[#083181]"
+            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62]"
           >
             <option value="all">Todas Prioridades</option>
             <option value="urgent">Urgente</option>
@@ -129,7 +129,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                       <div
                         key={req.id}
 
-                        className="hub-panel bg-white dark:bg-[#131F3D] rounded-lg p-3.5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-[#083181] dark:hover:border-blue-400 hover:shadow-md transition-all cursor-pointer space-y-2.5 group relative"
+                        className="hub-panel bg-white dark:bg-[#131F3D] rounded-lg p-3.5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-[#172F62] dark:hover:border-blue-400 hover:shadow-md transition-all cursor-pointer space-y-2.5 group relative"
                       >
                         {/* Top Meta */}
                         <div className="flex items-center justify-between text-[11px]">
@@ -145,7 +145,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                         </div>
 
                         {/* Title */}
-                        <h4 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#083181] dark:group-hover:text-blue-300 transition-colors line-clamp-2">
+                        <h4 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#172F62] dark:group-hover:text-blue-300 transition-colors line-clamp-2">
                           <button type="button" onClick={() => onSelectRequest(req.id)} className="text-left hover:underline">{req.title}</button>
                         </h4>
 
@@ -153,7 +153,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                         <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
                           <span 
                             className="inline-block px-1.5 py-0.5 rounded text-white font-medium"
-                            style={{ backgroundColor: dept?.color || '#083181' }}
+                            style={{ backgroundColor: dept?.color || '#172F62' }}
                           >
                             {dept?.code || 'BV'}
                           </span>
@@ -207,7 +207,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                               <button
                                 onClick={(e) => handleMove(req, 'forward', e)}
                                 title="Avançar etapa"
-                                className="p-1 text-[#083181] dark:text-blue-300 hover:bg-[#083181]/10 rounded transition-colors"
+                                className="p-1 text-[#172F62] dark:text-blue-300 hover:bg-[#172F62]/10 rounded transition-colors"
                               >
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </button>

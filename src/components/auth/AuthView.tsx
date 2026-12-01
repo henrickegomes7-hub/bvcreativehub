@@ -61,7 +61,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onCompletePasswordReset,
 }) => {
   const [invitation] = useState(() => new URLSearchParams(location.hash.slice(1)));
-  const [mode, setMode] = useState<AuthMode>(invitation.has('invitation') ? 'invite-register' : adminSetupRequired ? 'admin' : 'login');
+  const [mode, setMode] = useState<AuthMode>(() => {
+    if (invitation.has('invitation')) return 'invite-register';
+    if (adminSetupRequired) return 'admin';
+    return new URLSearchParams(location.search).get('acesso') === 'cadastro' ? 'register' : 'login';
+  });
   React.useEffect(()=>{if(invitation.has('invitation')) history.replaceState(null,'',location.pathname);},[]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState(invitation.get('email') ?? '');
@@ -154,7 +158,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const fieldClassName = `mt-1.5 min-h-11 w-full rounded-xl border px-3 py-2.5 text-base outline-none focus:ring-2 sm:text-sm ${
     theme === 'dark'
       ? 'border-slate-600 bg-[#0b1525] text-white focus:border-blue-400 focus:ring-blue-400/35'
-      : 'border-white bg-white text-[#083181] focus:ring-sky-300'
+      : 'border-white bg-white text-[#172F62] focus:ring-sky-300'
   }`;
   const labelClassName = 'block text-sm font-semibold';
   const muted = theme === 'light' ? 'text-blue-100' : 'text-slate-300';
@@ -163,7 +167,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
 
   return (
     <main className={`hub-auth relative isolate flex min-h-dvh items-center justify-center px-4 py-6 sm:py-10 ${theme === 'light' ? 'hub-auth-light bg-[#eef2f7]' : 'bg-[#070c16]'}`}>
-      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 select-none overflow-hidden ${theme === 'light' ? 'text-[#083181]/10' : 'text-white/20'}`}>
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 select-none overflow-hidden ${theme === 'light' ? 'text-[#172F62]/10' : 'text-white/20'}`}>
         {backgroundMarks.map((mark, index) => (
           <span
             key={`${mark.left}-${mark.top}`}
@@ -180,7 +184,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 style={{
                   width: mark.size,
                   height: mark.size,
-                  backgroundColor: theme === 'light' ? '#083181' : '#FFFFFF',
+                  backgroundColor: theme === 'light' ? '#172F62' : '#FFFFFF',
                   opacity: theme === 'light' ? 0.12 : 0.2,
                   maskImage: 'url("/assets/bv-mark.png")',
                   maskPosition: 'center',
@@ -198,7 +202,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 style={{
                   width: mark.size,
                   height: mark.size,
-                  color: theme === 'light' ? '#083181' : '#FFFFFF',
+                  color: theme === 'light' ? '#172F62' : '#FFFFFF',
                   opacity: theme === 'light' ? 0.12 : 0.2,
                 }}
               />
@@ -208,7 +212,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
       </div>
       <section className={`relative w-full max-w-md rounded-2xl border p-5 shadow-xl sm:p-8 ${
         theme === 'light'
-          ? 'border-[#3159a4] bg-[#083181] text-white'
+          ? 'border-[#3159a4] bg-[#172F62] text-white'
           : 'border-slate-700 bg-[#101a2b] text-slate-100'
       }`}>
         <button
@@ -223,10 +227,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
           title={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
         >
           {theme === 'dark'
-            ? <Sun className="h-4 w-4 text-[#e8dda5]" />
+            ? <Sun className="h-4 w-4 text-[#F8FAFC]" />
             : <Moon className="h-4 w-4" />}
         </button>
-        <div aria-hidden="true" className={`mb-4 grid size-12 place-items-center ${mode === 'login' ? 'mx-auto' : 'rounded-xl bg-[#083181] text-white'}`}>
+        <div aria-hidden="true" className={`mb-4 grid size-12 place-items-center ${mode === 'login' ? 'mx-auto' : 'rounded-xl bg-[#172F62] text-white'}`}>
           {mode === 'login' ? <img src="/assets/bv-mark.png" alt="" width="48" height="48" className="size-12 object-contain" />
             : isRecovery ? <KeyRound /> : mode === 'admin' ? <LockKeyhole /> : <UserPlus />}
         </div>
@@ -291,7 +295,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       onChange={(event) => { setPassword(event.target.value); setPasswordMismatch(false); }} className={`${fieldClassName} pr-12`} />
                     <button type="button" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                       onClick={() => setShowPassword(visible => !visible)}
-                      className={`absolute inset-y-0 right-0 mt-1.5 grid w-11 place-items-center rounded-r-xl focus-visible:outline-2 focus-visible:outline-blue-500 ${theme === 'light' ? 'text-[#083181]' : muted}`}>
+                      className={`absolute inset-y-0 right-0 mt-1.5 grid w-11 place-items-center rounded-r-xl focus-visible:outline-2 focus-visible:outline-blue-500 ${theme === 'light' ? 'text-[#172F62]' : muted}`}>
                       {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
                     </button>
                   </div>
@@ -325,7 +329,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
               )}
 
               <Button type="submit" loading={isSubmitting}
-                className={`min-h-11 w-full ${theme === 'light' ? 'bg-white! text-[#083181]! hover:bg-blue-50!' : ''}`}>
+                className={`min-h-11 w-full ${theme === 'light' ? 'bg-white! text-[#172F62]! hover:bg-blue-50!' : ''}`}>
                 {isSubmitting
                   ? 'Aguarde...'
                   : mode === 'admin'
@@ -345,9 +349,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
             {!adminSetupRequired && (
               <div className={`mt-5 text-sm ${muted}`}>
                 {mode === 'login' && (
-                  <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 ${theme === 'light' ? 'bg-white text-[#083181]' : 'bg-slate-800/70'}`}>
+                  <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 ${theme === 'light' ? 'bg-white text-[#172F62]' : 'bg-slate-800/70'}`}>
                     <p>Ainda não tem conta?</p>
-                    <button type="button" disabled={isSubmitting} onClick={() => changeMode('register')} className={`${link} ${theme === 'light' ? 'text-[#083181]' : 'text-blue-300'}`}>Criar conta</button>
+                    <button type="button" disabled={isSubmitting} onClick={() => changeMode('register')} className={`${link} ${theme === 'light' ? 'text-[#172F62]' : 'text-blue-300'}`}>Criar conta</button>
                   </div>
                 )}
                 {isRegistration && (

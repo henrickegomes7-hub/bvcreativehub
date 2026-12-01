@@ -70,11 +70,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner - Azul #083181 conforme identidade visual BV */}
-      <div className="bg-[#083181] rounded-2xl p-4 text-white sm:p-6 shadow-xl relative overflow-hidden border border-[#083181]">
-        {/* Decorative subtle brand accents in Laranja #c56a2d and Verde #a0b900 */}
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(circle_at_top_right,rgba(197,106,45,0.25),transparent_70%)] pointer-events-none" />
-        <div className="absolute -left-10 -bottom-10 w-44 h-44 bg-[#a0b900]/15 rounded-full blur-2xl pointer-events-none" />
+      {/* Welcome Banner - Azul #172F62 conforme identidade visual BV */}
+      <div className="bg-[#172F62] rounded-2xl p-4 text-white sm:p-6 shadow-xl relative overflow-hidden border border-[#172F62]">
+        {/* Decorative subtle brand accents in Laranja #D26C00 and Verde #B4C70E */}
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(circle_at_top_right,rgba(210,108,0,0.25),transparent_70%)] pointer-events-none" />
+        <div className="absolute -left-10 -bottom-10 w-44 h-44 bg-[#B4C70E]/15 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -90,7 +90,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Olá, {currentUser.name.trim().split(/\s+/)[0]}! 👋
               </h2>
               <p className="text-xs text-white/90 mt-1 max-w-xl">
-                Central de operações do departamento criativo. Existem <strong className="text-[#e8dda5] font-semibold">{metrics.inReviewRequests} demandas</strong> aguardando aprovação e <strong className="text-[#e8dda5] font-semibold">{criticalSlaRequests.length} com prazo crítico</strong>.
+                Central de operações do departamento criativo. Existem <strong className="text-[#F8FAFC] font-semibold">{metrics.inReviewRequests} demandas</strong> aguardando aprovação e <strong className="text-[#F8FAFC] font-semibold">{criticalSlaRequests.length} com prazo crítico</strong>.
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="hub-panel group rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-[#1F3057] dark:bg-[#0E172E]">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-semibold text-slate-800 dark:text-slate-100">{label}</span>
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-[#083181] dark:text-blue-300" />
+                <Icon aria-hidden="true" className="size-5 shrink-0 text-[#172F62] dark:text-blue-300" />
               </div>
               <div className="mt-2 flex items-end justify-between gap-3">
                 <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white">{count}</span>
@@ -132,7 +132,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Demandas Ativas</span>
-            <div className="p-2 bg-blue-50 dark:bg-[#083181]/20 rounded-lg text-[#083181] dark:text-blue-300">
+            <div className="p-2 bg-blue-50 dark:bg-[#172F62]/20 rounded-lg text-[#172F62] dark:text-blue-300">
               <Layers className="w-4 h-4" />
             </div>
           </div>
@@ -148,13 +148,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprovação 1ª Versão</span>
-            <div className="p-2 bg-emerald-50 dark:bg-[#a0b900]/20 rounded-lg text-[#6b7b00] dark:text-[#a0b900]">
+            <div className="p-2 bg-emerald-50 dark:bg-[#B4C70E]/20 rounded-lg text-[#6b7b00] dark:text-[#B4C70E]">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-bold text-slate-900 dark:text-white">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
-            <span className="text-xs font-medium text-[#6b7b00] dark:text-[#a0b900]">Meta: 80%</span>
+            <span className="text-xs font-medium text-[#6b7b00] dark:text-[#B4C70E]">Meta: 80%</span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Tempo médio de entrega: {formatMetric(metrics.avgTurnaroundHours, 'h')}
@@ -181,12 +181,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 11, fill: '#64748B' }} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#083181', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
-                  cursor={{ fill: 'rgba(8, 49, 129, 0.08)' }}
+                  contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
+                  cursor={{ fill: 'rgba(23,47,98, 0.08)' }}
                 />
                 <Bar dataKey="count" name="Demandas" radius={[0, 4, 4, 0]}>
                   {metrics.requestsByDepartment.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color || '#083181'} />
+                    <Cell key={`cell-${index}`} fill={entry.color || '#172F62'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -201,7 +201,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Funil de Produção</h3>
               <button 
                 onClick={() => onNavigateToTab('kanban')} 
-                className="text-xs text-[#083181] dark:text-blue-300 hover:underline font-semibold"
+                className="text-xs text-[#172F62] dark:text-blue-300 hover:underline font-semibold"
               >
                 Abrir Kanban
               </button>
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Taxa de SLA Cumprido</span>
-            <span className="font-bold text-[#6b7b00] dark:text-[#a0b900]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
+            <span className="font-bold text-[#6b7b00] dark:text-[#B4C70E]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
           </div>
         </div>
       </div>
@@ -244,7 +244,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-900/50 flex items-center justify-between">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
-              <AlertCircle className="w-4 h-4 text-[#c56a2d]" />
+              <AlertCircle className="w-4 h-4 text-[#D26C00]" />
               <h3 className="text-xs font-bold uppercase tracking-wider">Demandas com SLA em Atenção / Crítico</h3>
             </div>
             <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">{criticalSlaRequests.length} solicitações</span>
@@ -262,7 +262,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {request.code}
                   </span>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white hover:text-[#083181] dark:hover:text-blue-300 transition-colors">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white hover:text-[#172F62] dark:hover:text-blue-300 transition-colors">
                       {request.title}
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">

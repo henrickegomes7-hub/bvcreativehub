@@ -16,18 +16,18 @@ export const Badge: React.FC<BadgeProps> = ({
   dot = false,
 }) => {
   const variantStyles = {
-    default: 'bg-[#083181]/10 text-[#083181] border-[#083181]/25 dark:bg-[#083181]/30 dark:text-[#e8dda5] dark:border-[#083181]/50',
-    success: 'bg-[#a0b900]/15 text-[#5e6d00] dark:text-[#a0b900] border-[#a0b900]/30 dark:bg-[#a0b900]/20 dark:border-[#a0b900]/40',
-    warning: 'bg-[#c56a2d]/15 text-[#9a4b18] dark:text-[#e8dda5] border-[#c56a2d]/30 dark:bg-[#c56a2d]/25 dark:border-[#c56a2d]/40',
+    default: 'bg-[#172F62]/10 text-[#172F62] border-[#172F62]/25 dark:bg-[#172F62]/30 dark:text-[#F8FAFC] dark:border-[#172F62]/50',
+    success: 'bg-[#B4C70E]/15 text-[#5e6d00] dark:text-[#B4C70E] border-[#B4C70E]/30 dark:bg-[#B4C70E]/20 dark:border-[#B4C70E]/40',
+    warning: 'bg-[#D26C00]/15 text-[#9a4b18] dark:text-[#F8FAFC] border-[#D26C00]/30 dark:bg-[#D26C00]/25 dark:border-[#D26C00]/40',
     danger: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-400 dark:border-rose-900/50',
     info: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/30 dark:text-sky-400 dark:border-sky-900/50',
     neutral: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   };
 
   const dotColors = {
-    default: 'bg-[#083181] dark:bg-[#a0b900]',
-    success: 'bg-[#a0b900]',
-    warning: 'bg-[#c56a2d]',
+    default: 'bg-[#172F62] dark:bg-[#B4C70E]',
+    success: 'bg-[#B4C70E]',
+    warning: 'bg-[#D26C00]',
     danger: 'bg-rose-600',
     info: 'bg-sky-600',
     neutral: 'bg-slate-500',

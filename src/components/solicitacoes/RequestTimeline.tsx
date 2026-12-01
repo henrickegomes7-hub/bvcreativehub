@@ -80,7 +80,7 @@ export function RequestTimeline({ request }: { request: CreativeRequest }) {
           const date = Date.parse(entry.date);
           return (
             <li key={entry.id} className="relative pl-6 pb-4 last:pb-0">
-              <span className="absolute top-3 -left-3 grid size-6 place-items-center rounded-full bg-blue-100 text-[#083181] dark:bg-slate-800 dark:text-blue-300">
+              <span className="absolute top-3 -left-3 grid size-6 place-items-center rounded-full bg-blue-100 text-[#172F62] dark:bg-slate-800 dark:text-blue-300">
                 <Activity aria-hidden="true" className="size-3.5" />
               </span>
               <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">

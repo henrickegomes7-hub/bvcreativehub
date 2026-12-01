@@ -61,7 +61,7 @@ export function getSlaStatus(
       hoursRemaining,
       status: 'warning',
       label: `Atenção: ${Math.round(hoursRemaining)}h restantes`,
-      color: '#c56a2d', // BV Accent Laranja
+      color: '#D26C00', // BV Accent Laranja
       isOverdue: false,
     };
   }
@@ -71,7 +71,7 @@ export function getSlaStatus(
     hoursRemaining,
     status: 'normal',
     label: days > 0 ? `${days}d ${Math.round(hoursRemaining % 24)}h restantes` : `${Math.round(hoursRemaining)}h restantes`,
-    color: '#083181', // BV Azul
+    color: '#172F62', // BV Azul
     isOverdue: false,
   };
 }
@@ -87,7 +87,7 @@ export function getRequestSla(request: CreativeRequest, now = new Date()): SlaIn
     hoursRemaining: 0,
     status: 'delivered',
     label: late ? 'Entregue com atraso' : 'Entregue no prazo',
-    color: late ? '#DC2626' : '#a0b900',
+    color: late ? '#DC2626' : '#B4C70E',
     isOverdue: late,
   };
 }
