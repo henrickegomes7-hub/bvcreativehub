@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import * as webpush from 'web-push';
 import { canAccessAdmin, requireAdmin, requireUser, type AuthenticatedRequest } from './auth.js';
 import { getPool } from './database.js';
 import { validateRequest, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
@@ -8,6 +9,84 @@ import { ACCESS_SQL, scope, mayReview, mayProduce } from './permissions.js';
 
 export const requestsRouter = Router();
 requestsRouter.use(requestQueries);
+
+const STATUS_LABELS: Record<string,string> = {
+  backlog:'Triagem / Backlog',
+  in_progress:'Em Produção',
+  review:'Revisão Criativa / QA',
+  client_approval:'Aprovação do Solicitante',
+  approved:'Concluído e aprovado',
+};
+
+async function sendStatusPush(requesterId:string,requestId:string,code:string,title:string,status:string) {
+  try {
+    const pool=getPool();
+    const config=(await pool.query('SELECT public_key,private_key FROM app_push_config WHERE id=1')).rows[0];
+    if(!config) return;
+    webpush.setVapidDetails(process.env.APP_URL || 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
+    const subscriptions=(await pool.query(
+      'SELECT endpoint,p256dh,auth FROM app_push_subscriptions WHERE user_id=$1',
+      [requesterId],
+    )).rows;
+    const label=STATUS_LABELS[status] || status;
+    const payload=JSON.stringify({
+      title:`${code} - ${label}`,
+      message:`A demanda "${title}" mudou de etapa.`,
+      requestId,
+    });
+    await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
+      endpoint:subscription.endpoint,
+      keys:{p256dh:subscription.p256dh,auth:subscription.auth},
+    },payload)));
+  } catch (error) {
+    console.warn('Falha ao enviar notificação push:', databaseErrorName(error));
+  }
+}
+
+function databaseErrorName(error:unknown):string {
+  if(error && typeof error==='object' && 'statusCode' in error) return String((error as {statusCode?:unknown}).statusCode || 'push_error');
+  return 'push_error';
+}
+
+requestsRouter.get('/push/vapid-public-key',requireUser,async(req:AuthenticatedRequest,res)=>{
+  try {
+    const row=(await getPool().query('SELECT public_key FROM app_push_config WHERE id=1')).rows[0];
+    res.json({publicKey:row?.public_key || null});
+  } catch {
+    res.status(503).json({error:'Não foi possível configurar as notificações.'});
+  }
+});
+
+requestsRouter.post('/push/subscribe',requireUser,async(req:AuthenticatedRequest,res)=>{
+  if(!req.user){res.status(401).json({error:'Faça login para continuar.'});return;}
+  const subscription=req.body?.subscription;
+  const keys=subscription?.keys;
+  if(typeof subscription?.endpoint!=='string' || typeof keys?.p256dh!=='string' || typeof keys?.auth!=='string'){
+    res.status(400).json({error:'Dados de notificação inválidos.'});return;
+  }
+  try {
+    await getPool().query(
+      `INSERT INTO app_push_subscriptions(user_id,endpoint,p256dh,auth,updated_at)
+       VALUES($1,$2,$3,$4,NOW())
+       ON CONFLICT(user_id,endpoint) DO UPDATE SET p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()`,
+      [req.user.id,subscription.endpoint,keys.p256dh,keys.auth],
+    );
+    res.status(201).json({enabled:true});
+  } catch {
+    res.status(503).json({error:'Não foi possível ativar as notificações.'});
+  }
+});
+
+requestsRouter.delete('/push/subscribe',requireUser,async(req:AuthenticatedRequest,res)=>{
+  if(!req.user){res.status(401).json({error:'Faça login para continuar.'});return;}
+  const endpoint=typeof req.body?.endpoint==='string'?req.body.endpoint:'';
+  try {
+    await getPool().query('DELETE FROM app_push_subscriptions WHERE user_id=$1 AND endpoint=$2',[req.user.id,endpoint]);
+    res.status(204).end();
+  } catch {
+    res.status(503).json({error:'Não foi possível desativar as notificações.'});
+  }
+});
 
 export function formatRequestCode(year: string, sequence: string): string {
   return `BV-${year}-${sequence.padStart(3, '0')}`;
@@ -243,7 +322,11 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       );
     }
     const history = await getRequestHistory(id, client);
-    await client.query('COMMIT');res.json({request:{ ...data, history }});
+    await client.query('COMMIT');
+    if(action==='status'){
+      void sendStatusPush(data.requester_id,id,data.code,data.title,data.status);
+    }
+    res.json({request:{ ...data, history }});
   }catch{failed=true;res.status(503).json({error:'Não foi possível salvar a alteração. Tente novamente.'});}
   finally{client?.release(failed);}
 }

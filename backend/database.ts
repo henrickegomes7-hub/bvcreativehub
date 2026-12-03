@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from 'pg';
+import * as webpush from 'web-push';
 
 let pool: Pool | null = null;
 let schemaReady: Promise<void> | null = null;
@@ -61,6 +62,30 @@ export function ensureDatabaseSchema(): Promise<void> {
           ADD COLUMN IF NOT EXISTS avatar_image BYTEA,
           ADD COLUMN IF NOT EXISTS avatar_revision TEXT`);
         await client.query("INSERT INTO app_schema_migrations(name) VALUES ('20261127000000_add_profile_photos')");
+      }
+      await client.query(`CREATE TABLE IF NOT EXISTS app_push_config (
+        id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        public_key TEXT NOT NULL,
+        private_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await client.query(`CREATE TABLE IF NOT EXISTS app_push_subscriptions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+        endpoint TEXT NOT NULL,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, endpoint)
+      )`);
+      const pushConfig = await client.query('SELECT public_key, private_key FROM app_push_config WHERE id = 1');
+      if (!pushConfig.rowCount) {
+        const keys = webpush.generateVAPIDKeys();
+        await client.query(
+          'INSERT INTO app_push_config(id,public_key,private_key) VALUES(1,$1,$2)',
+          [keys.publicKey, keys.privateKey],
+        );
       }
       if (applied.rowCount) {
         await client.query(`INSERT INTO app_departments (id,code,name,manager_name,icon,color,description)

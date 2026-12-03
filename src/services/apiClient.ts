@@ -86,6 +86,17 @@ export const apiClient = {
   lifecycle: (id:string,action:'reopen'|'archive',reason:string) => request<{request:CreativeRequest}>('/api/requests/'+id+'/'+action,{method:'POST',body:JSON.stringify({reason})}),
   getDepartments: () => request<{ departments: Department[] }>('/api/departments'),
   getNotifications: (signal?: AbortSignal) => request<{ notifications: NotificationItem[] }>('/api/requests/notifications', { signal }),
+  getPushPublicKey: () => request<{ publicKey: string | null }>('/api/push/vapid-public-key'),
+  subscribePush: (subscription: PushSubscription) =>
+    request<{ enabled: boolean }>('/api/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({ subscription: subscription.toJSON() }),
+    }),
+  unsubscribePush: (endpoint: string) =>
+    request<void>('/api/push/subscribe', {
+      method: 'DELETE',
+      body: JSON.stringify({ endpoint }),
+    }),
   getUsers: () => request<{ users: AuthUser[] }>('/api/users'),
   createDepartment: (department: Pick<Department, 'code' | 'name' | 'manager_name' | 'color'>) =>
     request<{ department: Department }>('/api/departments', {

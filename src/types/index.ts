@@ -176,7 +176,7 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: 'approval' | 'sla_risk' | 'new_request' | 'comment' | 'assignment';
+  type: 'approval' | 'sla_risk' | 'new_request' | 'comment' | 'assignment' | 'status';
   request_id?: string;
   request_code?: string;
   read: boolean;

@@ -129,24 +129,58 @@ requestQueries.get('/requests/notifications', requireUser, async (req: Authentic
   if (req.user?.role !== 'requester') { res.json({ notifications: [] }); return; }
   try {
     const { rows } = await getPool().query(
-      `SELECT approval->>'id' AS id, approval->>'decision' AS decision,
-              approval->>'created_at' AS created_at, r.id AS request_id, r.code AS request_code,
-              r.data->>'title' AS message
-       FROM creative_requests r
-       CROSS JOIN LATERAL jsonb_array_elements(
-         CASE WHEN jsonb_typeof(r.data->'approvals') = 'array' THEN r.data->'approvals' ELSE '[]'::jsonb END
-       ) AS items(approval)
-       WHERE r.requester_id=$1 AND approval->>'id' IS NOT NULL
-         AND approval->>'decision' IN ('changes_requested', 'approved', 'approved_with_notes')
+      `SELECT * FROM (
+         SELECT approval->>'id' AS id,
+                approval->>'created_at' AS created_at,
+                r.id AS request_id,
+                r.code AS request_code,
+                r.data->>'title' AS message,
+                'approval' AS kind,
+                approval->>'decision' AS detail
+         FROM creative_requests r
+         CROSS JOIN LATERAL jsonb_array_elements(
+           CASE WHEN jsonb_typeof(r.data->'approvals') = 'array' THEN r.data->'approvals' ELSE '[]'::jsonb END
+         ) AS items(approval)
+         WHERE r.requester_id=$1
+           AND approval->>'decision' IN ('changes_requested', 'approved', 'approved_with_notes')
+         UNION ALL
+         SELECT e.id::text AS id,
+                e.created_at::text AS created_at,
+                r.id AS request_id,
+                r.code AS request_code,
+                r.data->>'title' AS message,
+                'status' AS kind,
+                e.snapshot->'after'->>'status' AS detail
+         FROM request_events e
+         JOIN creative_requests r ON r.id=e.request_id
+         WHERE r.requester_id=$1 AND e.action='status'
+       ) notices
        ORDER BY created_at DESC NULLS LAST, id DESC LIMIT 50`,
       [req.user.id],
     );
-    res.json({ notifications: rows.map(({ decision, ...row }) => ({
-      ...row,
-      type: 'approval',
-      title: decision === 'changes_requested' ? 'Ajustes solicitados' : 'Demanda concluída',
-      read: false,
-    })) });
+    const statusLabels:Record<string,string> = {
+      backlog:'Triagem / Backlog',
+      in_progress:'Em Produção',
+      review:'Revisão Criativa / QA',
+      client_approval:'Aprovação do Solicitante',
+      approved:'Concluído e aprovado',
+    };
+    res.json({ notifications: rows.map(({kind,detail,...row}) => {
+      if(kind==='approval'){
+        return {
+          ...row,
+          type:'approval',
+          title:detail==='changes_requested'?'Ajustes solicitados':'Demanda concluída',
+          read:false,
+        };
+      }
+      return {
+        ...row,
+        type:'status',
+        title:`Demanda em ${statusLabels[detail] || detail}`,
+        read:false,
+      };
+    }) });
   } catch {
     res.status(503).json({ error: 'Não foi possível carregar os avisos.' });
   }

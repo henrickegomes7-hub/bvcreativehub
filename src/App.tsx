@@ -21,6 +21,7 @@ import { MyPendingRequests } from './components/dashboard/MyPendingRequests';
 import { AuthView } from './components/auth/AuthView';
 import { LandingPage } from './components/LandingPage';
 import { apiClient, ApiError, AuthStatus, AuthUser, toUserProfile } from './services/apiClient';
+import { disablePushNotifications, enablePushNotifications, getCurrentPushSubscription, pushNotificationsSupported } from './utils/pushNotifications';
 
 const DashboardView = React.lazy(() => import('./components/dashboard/DashboardView').then(module => ({ default: module.DashboardView })));
 
@@ -32,6 +33,11 @@ const CalendarioView = React.lazy(() => import('./components/calendario/Calendar
 const ConfiguracoesView = React.lazy(() => import('./components/configuracoes/ConfiguracoesView').then(module => ({ default: module.ConfiguracoesView })));
 const NovaDemandaModal = React.lazy(() => import('./components/solicitacoes/NovaDemandaModal').then(module => ({ default: module.NovaDemandaModal })));
 const DetalheDemandaModal = React.lazy(() => import('./components/solicitacoes/DetalheDemandaModal').then(module => ({ default: module.DetalheDemandaModal })));
+
+interface InstallPromptEvent extends Event {
+  prompt:()=>Promise<void>;
+  userChoice:Promise<{outcome:'accepted'|'dismissed'}>;
+}
 
 export default function App() {
   const [filters,setFilters]=useState<Record<string,string>>({});
@@ -48,6 +54,10 @@ export default function App() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [pushSupported,setPushSupported]=useState(pushNotificationsSupported);
+  const [pushEnabled,setPushEnabled]=useState(false);
+  const [pushLoading,setPushLoading]=useState(false);
+  const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);
   const readNotifications = React.useRef(new Set<string>());
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -134,6 +144,25 @@ export default function App() {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [currentUser?.id, currentUser?.role]);
+
+  useEffect(() => {
+    if(!currentUser || currentUser.role!== 'requester' || !pushNotificationsSupported()){
+      setPushSupported(false);
+      setPushEnabled(false);
+      return;
+    }
+    setPushSupported(true);
+    void getCurrentPushSubscription().then(subscription=>setPushEnabled(Boolean(subscription))).catch(()=>setPushEnabled(false));
+  }, [currentUser?.id,currentUser?.role]);
+
+  useEffect(() => {
+    const captureInstallPrompt=(event:Event)=>{
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt',captureInstallPrompt);
+    return()=>window.removeEventListener('beforeinstallprompt',captureInstallPrompt);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -400,6 +429,32 @@ export default function App() {
     markNotificationsRead(notifications.map(item => item.id));
   };
 
+  const handleTogglePushNotifications=async()=>{
+    setPushLoading(true);
+    try{
+      if(pushEnabled){
+        await disablePushNotifications();
+        setPushEnabled(false);
+      }else{
+        const result=await enablePushNotifications();
+        setPushEnabled(result==='enabled');
+        if(result==='denied') alert('Ative as notificações nas configurações do navegador para receber os avisos.');
+        if(result==='unsupported') alert('Este navegador não suporta notificações push.');
+      }
+    }catch(error){
+      alert(error instanceof Error?error.message:'Não foi possível ativar as notificações.');
+    }finally{
+      setPushLoading(false);
+    }
+  };
+
+  const handleInstallApp=async()=>{
+    if(!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
+
   const handleSaveDepartment = async (dept: Department) => {
     const { department } = await apiClient.createDepartment(dept);
     setDepartments((current) => [...current, department]);
@@ -507,6 +562,12 @@ export default function App() {
           notifications={notifications}
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          pushSupported={pushSupported}
+          pushEnabled={pushEnabled}
+          pushLoading={pushLoading}
+          onTogglePushNotifications={()=>{void handleTogglePushNotifications();}}
+          installSupported={Boolean(installPrompt)}
+          onInstallApp={()=>{void handleInstallApp();}}
           onOpenNewRequest={handleOpenNewRequest}
           onSelectRequest={(id, item) => {setInitialApproval(item.type === 'approval');setSelectedRequestId(id);}}
           searchQuery={searchQuery}

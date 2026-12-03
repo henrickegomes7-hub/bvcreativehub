@@ -9,3 +9,9 @@ if (fonts) {
   if (fonts.sheet) fonts.media = 'all';
   else fonts.addEventListener('load', () => { fonts.media = 'all'; }, { once: true });
 }
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
