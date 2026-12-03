@@ -43,6 +43,32 @@ async function sendStatusPush(requesterId:string,requestId:string,code:string,ti
   }
 }
 
+async function sendNewRequestPush(requestId:string,code:string,title:string,requesterName:string) {
+  try {
+    const pool=getPool();
+    const config=(await pool.query('SELECT public_key,private_key FROM app_push_config WHERE id=1')).rows[0];
+    if(!config) return;
+    webpush.setVapidDetails(process.env.APP_URL || 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
+    const subscriptions=(await pool.query(
+      `SELECT s.endpoint,s.p256dh,s.auth
+       FROM app_push_subscriptions s
+       JOIN app_users u ON u.id=s.user_id
+       WHERE u.role='admin' AND u.active=true`,
+    )).rows;
+    const payload=JSON.stringify({
+      title:`Nova demanda ${code}`,
+      message:`${requesterName} enviou "${title}".`,
+      requestId,
+    });
+    await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
+      endpoint:subscription.endpoint,
+      keys:{p256dh:subscription.p256dh,auth:subscription.auth},
+    },payload)));
+  } catch (error) {
+    console.warn('Falha ao enviar notificação de nova demanda:', databaseErrorName(error));
+  }
+}
+
 function databaseErrorName(error:unknown):string {
   if(error && typeof error==='object' && 'statusCode' in error) return String((error as {statusCode?:unknown}).statusCode || 'push_error');
   return 'push_error';
@@ -157,6 +183,7 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
         [requestId, req.user.id, data.code, data],
       );
       await client.query('COMMIT');
+      await sendNewRequestPush(requestId,data.code,data.title,req.user.name);
       res.status(201).json({ request: data });
     } catch (error) {
       await client.query('ROLLBACK');

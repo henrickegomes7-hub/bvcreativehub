@@ -146,13 +146,16 @@ export default function App() {
   }, [currentUser?.id, currentUser?.role]);
 
   useEffect(() => {
-    if(!currentUser || currentUser.role!== 'requester' || !pushNotificationsSupported()){
+    if(!currentUser || !['requester','admin'].includes(currentUser.role) || !pushNotificationsSupported()){
       setPushSupported(false);
       setPushEnabled(false);
       return;
     }
     setPushSupported(true);
-    void getCurrentPushSubscription().then(subscription=>setPushEnabled(Boolean(subscription))).catch(()=>setPushEnabled(false));
+    void getCurrentPushSubscription().then(async subscription=>{
+      if(subscription) await apiClient.subscribePush(subscription);
+      setPushEnabled(Boolean(subscription));
+    }).catch(()=>setPushEnabled(false));
   }, [currentUser?.id,currentUser?.role]);
 
   useEffect(() => {
