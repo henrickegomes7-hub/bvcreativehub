@@ -88,14 +88,14 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Global Search Input */}
         {<div className="relative hidden w-72 lg:block lg:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 dark:text-slate-300" />
           <input
             type="text"
             aria-label="Buscar por código, título ou tag"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar demandas (código, título, tag)..."
-            className="hub-field w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 transition-all"
+            className="hub-field w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-600 dark:placeholder-slate-300 transition-all"
           />
         </div>}
       </div>
@@ -249,14 +249,14 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
       {<div className="relative order-3 w-full lg:hidden">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-300" />
         <input
           type="text"
           aria-label="Buscar por código, título ou tag"
             value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar demandas..."
-          className="hub-field w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 dark:border-[#1F3057] dark:bg-[#131F3D] dark:text-slate-100"
+          className="hub-field w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-600 dark:placeholder-slate-300 dark:border-[#1F3057] dark:bg-[#131F3D] dark:text-slate-100"
         />
       </div>}
     </header>

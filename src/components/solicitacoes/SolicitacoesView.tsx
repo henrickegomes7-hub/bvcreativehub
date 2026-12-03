@@ -36,7 +36,7 @@ interface SolicitacoesViewProps {
   onSearchChange: (q: string) => void;
 }
 
-const filterLabelClass = 'grid min-w-0 gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200';
+const filterLabelClass = 'grid min-w-0 gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200';
 const filterFieldClass = 'hub-field block h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-[#1F3057] dark:bg-[#131F3D] dark:text-slate-100';
 
 export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
@@ -88,7 +88,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
               aria-controls="request-filters" onClick={() => setFiltersOpen(open => !open)}>
               Filtros{filterCount > 0 && ` (${filterCount})`}
             </Button>
-            <span className="whitespace-nowrap text-sm text-slate-600 dark:text-slate-300" role="status">
+            <span className="whitespace-nowrap text-sm font-medium text-slate-800 dark:text-slate-200" role="status">
               Mostrando <strong>{filteredRequests.length}</strong> de {total}
             </span>
           </div>
@@ -130,7 +130,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
             <input type="date" value={dateValue('to')} onChange={e => setDate('to', e.target.value)} className={`m-0! ${filterFieldClass}`} />
           </label>
           <div className="col-span-full flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex min-h-9 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <label className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
               <input type="checkbox" checked={filters.archived === 'true'}
                 onChange={e => onFiltersChange({...filters, archived: e.target.checked ? 'true' : ''})} />
               Incluir arquivadas
@@ -147,7 +147,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
 
       <div className="space-y-3">
         {filteredRequests.length === 0 ? (
-          <div className="hub-panel rounded-xl border border-slate-300/80 bg-white p-8 text-center text-slate-400 shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E]">
+          <div className="hub-panel rounded-xl border border-slate-300/80 bg-white p-8 text-center text-slate-700 shadow-sm dark:text-slate-300 dark:border-[#1F3057] dark:bg-[#0E172E]">
             <Layers className="mx-auto mb-2 h-8 w-8 opacity-50" />
             <p className="font-semibold text-slate-700 dark:text-slate-300">Nenhuma demanda encontrada.</p>
             <p className="mt-1 text-xs">Ajuste os filtros ou cadastre uma nova solicitação.</p>
@@ -164,29 +164,29 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
             >
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs text-slate-600 dark:text-slate-400">{req.code}</p>
+                  <p className="font-mono text-xs font-medium text-slate-800 dark:text-slate-200">{req.code}</p>
                   <h3 className="mt-1 text-base font-bold leading-snug">
                     <button type="button" onClick={() => openRequest(req)} className="max-w-full text-left [overflow-wrap:anywhere] hover:underline">{req.title}</button>
                   </h3>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{getFormatLabel(req.format)}</p>
+                  <p className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{getFormatLabel(req.format)}</p>
                   {req.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">
                     {req.tags.slice(0, 2).map((tag, index) => <span key={index} className="max-w-full rounded bg-slate-100 px-2 py-0.5 text-xs [overflow-wrap:anywhere] dark:bg-[#131F3D]">#{tag}</span>)}
                   </div>}
                 </div>
                 <dl className="min-w-0 space-y-2 text-sm">
-                  <div><dt className="text-xs text-slate-600 dark:text-slate-400">Responsável pela execução</dt>
+                  <div><dt className="text-xs font-medium text-slate-800 dark:text-slate-200">Responsável pela execução</dt>
                     <dd className="break-words font-medium">{req.assignee_name || 'Aguardando alocação'}</dd></div>
-                  <div><dt className="text-xs text-slate-600 dark:text-slate-400">Departamento</dt>
+                  <div><dt className="text-xs font-medium text-slate-800 dark:text-slate-200">Departamento</dt>
                     <dd className="break-words">{dept?.name || 'Geral'}</dd></div>
-                  <div className="flex flex-wrap items-center gap-2"><dt className="text-xs text-slate-600 dark:text-slate-400">Prioridade</dt>
+                  <div className="flex flex-wrap items-center gap-2"><dt className="text-xs font-medium text-slate-800 dark:text-slate-200">Prioridade</dt>
                     <dd className="rounded border px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: priority.bg, color: priority.text, borderColor: priority.border }}>{PRIORITY_LABELS[req.priority]}</dd></div>
                 </dl>
                 <div className="min-w-0 space-y-2">
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Etapa atual</p>
+                  <p className="text-xs font-medium text-slate-800 dark:text-slate-200">Etapa atual</p>
                   <span className="inline-block rounded-full px-2.5 py-1 text-xs font-semibold text-white"
                     style={{ backgroundColor: STATUS_COLORS[req.status], color: ['approved', 'client_approval'].includes(req.status) ? '#111820' : undefined }}>{STATUS_LABELS[req.status]}</span>
                   <p className="break-words text-sm">{getRequestNextAction(req).text}</p>
-                  {Number.isFinite(Date.parse(req.deadline)) && <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  {Number.isFinite(Date.parse(req.deadline)) && <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <time dateTime={req.deadline}>Prazo {new Date(req.deadline).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
                     <Badge size="sm" dot variant={sla.isOverdue ? 'danger' : sla.status === 'critical' ? 'warning' : 'neutral'}>{sla.label}</Badge>
                   </div>}
