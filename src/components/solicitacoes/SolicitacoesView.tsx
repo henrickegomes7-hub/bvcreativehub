@@ -165,6 +165,11 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-medium text-slate-800 dark:text-slate-200">{req.code}</p>
+                  {isAdmin && (
+                    <p className="mt-1 text-sm text-slate-800 [overflow-wrap:anywhere] dark:text-slate-200">
+                      Solicitante: <strong className="font-semibold">{req.requester_name?.trim() || 'Nome não informado'}</strong>
+                    </p>
+                  )}
                   <h3 className="mt-1 text-base font-bold leading-snug">
                     <button type="button" onClick={() => openRequest(req)} className="max-w-full text-left [overflow-wrap:anywhere] hover:underline">{req.title}</button>
                   </h3>
