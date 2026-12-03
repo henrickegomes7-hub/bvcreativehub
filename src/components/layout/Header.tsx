@@ -199,7 +199,7 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <span>{pushEnabled ? 'Notificações do celular ativadas' : 'Ativar notificações do celular'}</span>
                       <span className={`relative h-5 w-9 rounded-full transition-colors ${pushEnabled ? 'bg-[#B4C70E]' : 'bg-slate-300 dark:bg-slate-600'}`}>
-                        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform ${pushEnabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left,right] ${pushEnabled ? 'right-0.5' : 'left-0.5'}`} />
                       </span>
                     </button>
                   )}
