@@ -118,7 +118,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (currentUser?.role !== 'requester') return;
+    if (!currentUser || !['requester','admin'].includes(currentUser.role)) return;
     const controller = new AbortController();
     try {
       const stored: unknown = JSON.parse(localStorage.getItem('bv_notification_reads:' + currentUser.id) ?? '[]');

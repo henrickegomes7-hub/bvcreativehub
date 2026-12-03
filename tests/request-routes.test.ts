@@ -90,6 +90,47 @@ test('changing the configured administrator revokes listing and commenting for t
   assert.equal((await fetch(origin+'/requests/00000000-0000-4000-8000-000000000001/comments',{method:'POST',headers,body:JSON.stringify({content:'Revisado'})})).status,403);
 });
 
+test('admin notifications persist new requests in the notification list', async t => {
+  const previousEmail = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = 'admin@example.invalid';
+  t.after(() => {
+    if (previousEmail === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = previousEmail;
+  });
+  const admin = { id: '00000000-0000-4000-8000-000000000001', role: 'admin', name: 'Admin', email: 'admin@example.invalid' };
+  const request = {
+    id: '00000000-0000-4000-8000-000000000002',
+    request_id: '00000000-0000-4000-8000-000000000002',
+    request_code: 'BV-2026-101',
+    created_at: '2026-12-03T14:00:00.000Z',
+    message: 'Campanha de Natal',
+    requester_name: 'Mariana',
+  };
+  const query = t.mock.method(getPool(), 'query', async (sql: string) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [admin] };
+    assert.match(sql, /FROM creative_requests/);
+    assert.match(sql, /ORDER BY created_at DESC/);
+    return { rows: [request] };
+  });
+  const response = await fetch(origin + '/requests/notifications', {
+    headers: { cookie: 'bv_hub_session=admin-notifications-session' },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    notifications: [{
+      id: request.id,
+      created_at: request.created_at,
+      request_id: request.request_id,
+      request_code: request.request_code,
+      message: 'Mariana enviou: Campanha de Natal',
+      type: 'new_request',
+      title: 'Nova solicitação recebida',
+      read: false,
+    }],
+  });
+  assert.equal(query.mock.callCount(), 2);
+});
+
 test('password reset separates a rejected Gmail token from a storage failure', async t => {
   for (const name of ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_SENDER_EMAIL']) {
     const previous = process.env[name];

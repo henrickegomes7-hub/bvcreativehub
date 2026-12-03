@@ -126,6 +126,27 @@ requestQueries.get('/requests/export',requireUser,async(req:AuthenticatedRequest
   }catch{res.status(503).json({error:'Não foi possível exportar as demandas.'});}
 });
 requestQueries.get('/requests/notifications', requireUser, async (req: AuthenticatedRequest, res) => {
+  if (req.user?.role === 'admin') {
+    try {
+      const { rows } = await getPool().query(
+        `SELECT id::text AS id, data->>'created_at' AS created_at,
+                id AS request_id, code AS request_code,
+                data->>'title' AS message, data->>'requester_name' AS requester_name
+         FROM creative_requests
+         ORDER BY created_at DESC NULLS LAST, id DESC`,
+      );
+      res.json({ notifications: rows.map(({requester_name,...row})=>({
+        ...row,
+        type:'new_request',
+        title:'Nova solicitação recebida',
+        message:`${requester_name || 'Um solicitante'} enviou: ${row.message}`,
+        read:false,
+      })) });
+    } catch {
+      res.status(503).json({ error: 'Não foi possível carregar os avisos.' });
+    }
+    return;
+  }
   if (req.user?.role !== 'requester') { res.json({ notifications: [] }); return; }
   try {
     const { rows } = await getPool().query(
@@ -155,7 +176,7 @@ requestQueries.get('/requests/notifications', requireUser, async (req: Authentic
          JOIN creative_requests r ON r.id=e.request_id
          WHERE r.requester_id=$1 AND e.action='status'
        ) notices
-       ORDER BY created_at DESC NULLS LAST, id DESC LIMIT 50`,
+       ORDER BY created_at DESC NULLS LAST, id DESC`,
       [req.user.id],
     );
     const statusLabels:Record<string,string> = {
