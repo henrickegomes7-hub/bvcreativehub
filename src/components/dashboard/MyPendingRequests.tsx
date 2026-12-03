@@ -36,8 +36,8 @@ export function MyPendingRequests({ detailOpen, onSelectRequest }: MyPendingRequ
   }, [detailOpen, page, retry]);
 
   return (
-    <section aria-labelledby="my-pending-heading" className="hub-panel mb-6 rounded-xl border border-slate-300/80 bg-white p-4 shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E] sm:p-5">
-      <h2 id="my-pending-heading" className="text-base font-bold text-slate-900 dark:text-white">Minhas pendências</h2>
+    <section aria-labelledby="my-pending-heading" className="hub-panel mb-6 rounded-xl border border-slate-300/80 bg-white p-4 shadow-sm dark:border-[var(--bv-border)] dark:bg-[var(--bv-surface)] sm:p-5">
+      <h2 id="my-pending-heading" className="text-base font-bold text-[var(--bv-text)]">Minhas pendências</h2>
       {loading && <p role="status" className="mt-3 text-sm">Carregando pendências…</p>}
       {!loading && error && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -56,10 +56,10 @@ export function MyPendingRequests({ detailOpen, onSelectRequest }: MyPendingRequ
                 return (
                   <li key={request.id}>
                     <button type="button" onClick={() => onSelectRequest(request.id, action.kind === 'review' || needsProductionAdjustments(request))}
-                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800">
+                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[var(--bv-focus)] dark:hover:bg-slate-800">
                       <span className="min-w-0">
-                        <span className="block break-words text-sm font-semibold">{request.title} <span className="text-xs font-normal text-slate-600 dark:text-slate-300">{request.code}</span></span>
-                        <span className="block text-xs text-slate-600 dark:text-slate-300">{action.text}</span>
+                        <span className="block break-words text-sm font-semibold">{request.title} <span className="text-xs font-normal text-[var(--bv-text-muted)]">{request.code}</span></span>
+                        <span className="block text-xs text-[var(--bv-text-muted)]">{action.text}</span>
                       </span>
                       <span className="flex flex-wrap items-center gap-2 text-xs">
                         {sla && <time dateTime={deadline.toISOString()}>{deadline.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>}
@@ -78,7 +78,7 @@ export function MyPendingRequests({ detailOpen, onSelectRequest }: MyPendingRequ
               </div>
             )}
           </>
-        ) : <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Você não tem ações pendentes.</p>
+        ) : <p className="mt-3 text-sm text-[var(--bv-text-muted)]">Você não tem ações pendentes.</p>
       )}
     </section>
   );

@@ -38,17 +38,17 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
+            <span className="p-1.5 bg-[var(--bv-selection)] text-[var(--bv-link)] rounded-md">
               <ShieldCheck className="w-4 h-4" />
             </span>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-lg font-bold text-[var(--bv-text)] tracking-tight">
               Portal de Aprovações & Qualidade Criativa
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--bv-text-muted)]">
             Espaço formal para registrar aprovação, conferir compliance de marca e solicitar ajustes. As artes são enviadas por WhatsApp ou e-mail, fora do sistema.
           </p>
         </div>
@@ -61,18 +61,18 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
       </div>
 
       {pendingRequests.length === 0 ? (
-        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-2xl p-12 text-center border border-slate-300/80 dark:border-[#1F3057] shadow-sm">
-          <CheckCircle2 className="w-12 h-12 text-[#B4C70E] mx-auto mb-3" />
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">Tudo em dia! Nenhuma demanda pendente de aprovação.</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <div className="hub-panel bg-[var(--bv-surface)] rounded-2xl p-12 text-center border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm">
+          <CheckCircle2 className="w-12 h-12 text-[var(--bv-success)] mx-auto mb-3" />
+          <h3 className="text-base font-bold text-[var(--bv-text)]">Tudo em dia! Nenhuma demanda pendente de aprovação.</h3>
+          <p className="text-xs text-[var(--bv-text-muted)] mt-1">
             Não há solicitações aguardando parecer neste momento.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: List of Pending Items */}
-          <div className="lg:col-span-4 hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-slate-300/80 dark:border-[#1F3057] shadow-sm p-3 space-y-2">
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-2 py-1">
+          <div className="lg:col-span-4 hub-panel bg-[var(--bv-surface)] rounded-xl border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm p-3 space-y-2">
+            <p className="text-xs font-bold text-[var(--bv-text-muted)] uppercase tracking-wider px-2 py-1">
               Fila de Peças para Validação
             </p>
 
@@ -82,27 +82,29 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
                 const sla = getSlaStatus(req.deadline, false);
 
                 return (
-                  <div
+                  <button
                     key={req.id}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedRequestId(req.id)}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
+                    className={`w-full rounded-lg border p-3 text-left transition-colors focus-visible:outline-offset-0 ${
                       isSelected
-                        ? 'bg-[#172F62]/10 dark:bg-[#172F62]/25 border-[#172F62] dark:border-blue-400 ring-1 ring-[#172F62]/50'
-                        : 'hub-field bg-slate-50 dark:bg-[#131F3D] border-slate-300/80 dark:border-[#1F3057] hover:border-slate-400 dark:hover:border-slate-600'
+                        ? 'border-[var(--bv-focus)] bg-[var(--bv-selection)]'
+                        : 'border-[var(--bv-border)] hover:bg-[var(--bv-card-subtle)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="font-mono font-bold text-slate-600 dark:text-slate-300">{req.code}</span>
+                    <span className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs">
+                      <span className="font-mono font-bold text-[var(--bv-text-muted)]">{req.code}</span>
                       <Badge variant={sla.status === 'overdue' ? 'danger' : sla.status === 'critical' ? 'warning' : 'neutral'} size="sm" dot>
                         {sla.label}
                       </Badge>
-                    </div>
+                    </span>
 
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{req.title}</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    <span className="block text-sm font-semibold text-[var(--bv-text)] [overflow-wrap:anywhere]">{req.title}</span>
+                    <span className="mt-1 block text-xs text-[var(--bv-text-muted)] [overflow-wrap:anywhere]">
                       Solicitante: {req.requester_name}
-                    </p>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>
@@ -138,17 +140,17 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
   };
 
   return (
-    <fieldset disabled={submitting} className="min-w-0 lg:col-span-8 hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-slate-300/80 dark:border-[#1F3057] shadow-sm p-5 space-y-6">
+    <fieldset disabled={submitting} className="min-w-0 lg:col-span-8 hub-panel bg-[var(--bv-surface)] rounded-xl border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm p-5 space-y-6">
       {/* Request Info Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--bv-border-subtle)]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-xs font-bold px-2 py-0.5 bg-slate-100 dark:bg-[#131F3D] text-slate-700 dark:text-slate-300 rounded">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 bg-[var(--bv-card-subtle)] text-[var(--bv-text-muted)] rounded">
               {activeRequest.code}
             </span>
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">{activeRequest.title}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{activeRequest.description}</p>
+          <h3 className="text-base font-bold text-[var(--bv-text)] [overflow-wrap:anywhere]">{activeRequest.title}</h3>
+          <p className="mt-1 text-sm text-[var(--bv-text-muted)] [overflow-wrap:anywhere]">{activeRequest.description}</p>
         </div>
       </div>
 
@@ -157,8 +159,8 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
         {(activeRequest.briefing.delivery_email || activeRequest.briefing.delivery_whatsapp) && (
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-semibold">
             {activeRequest.briefing.delivery_email && (
-              <a className="inline-flex items-center gap-1.5 underline" href={`mailto:${activeRequest.briefing.delivery_email}`}>
-                <Mail className="h-3.5 w-3.5" />
+              <a className="inline-flex min-w-0 items-center gap-1.5 underline [overflow-wrap:anywhere]" href={`mailto:${activeRequest.briefing.delivery_email}`}>
+                <Mail className="h-3.5 w-3.5 shrink-0" />
                 {activeRequest.briefing.delivery_email}
               </a>
             )}
@@ -178,20 +180,20 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
       </div>
 
       {/* Compliance Checklist */}
-      <div className="p-4 bg-slate-50 dark:bg-[#131F3D] rounded-xl border border-slate-200 dark:border-[#1F3057] space-y-2.5">
-        <h4 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+      <div className="p-4 bg-[var(--bv-card-subtle)] rounded-xl border border-[var(--bv-border)] space-y-2.5">
+        <h4 className="text-xs font-bold text-[var(--bv-text)] uppercase tracking-wider">
           Checklist de Aprovação & Identidade Grupo BV
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {checklist.map((item, idx) => (
-            <label key={idx} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+            <label key={idx} className="flex items-center gap-2 text-xs text-[var(--bv-text-muted)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={item.checked}
                 onChange={(e) => {
                   setChecklist(checklist.map((entry, i) => i === idx ? { ...entry, checked: e.target.checked } : entry));
                 }}
-                className="rounded text-[#172F62] focus:ring-[#172F62]"
+                className="rounded accent-[var(--bv-focus)]"
               />
               <span>{item.item}</span>
             </label>
@@ -200,22 +202,25 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
       </div>
 
       {/* Feedback Input */}
-      <div>
-        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+      <label className="block space-y-1">
+        <span className="text-sm font-medium text-[var(--bv-text)]">
           Parecer do Revisor / Comentários
-        </label>
+        </span>
         <textarea
           rows={2}
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="Insira comentários, validações de texto ou instruções caso solicite alterações..."
-          className="w-full px-3.5 py-2 text-xs hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-300 dark:border-[#1F3057] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62] text-slate-800 dark:text-slate-100"
+          className="hub-field block w-full rounded-lg border px-3 py-2 text-sm"
         />
-      </div>
+      </label>
 
-      <label className="block text-sm">Referência da entrega (opcional)<input className="mt-1 block w-full rounded border px-2 py-1" maxLength={2000} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+      <label className="block text-sm font-medium">Referência da entrega (opcional)
+        <input className="hub-field mt-1 block h-11 w-full rounded-lg border px-3 text-sm" maxLength={2000}
+          value={reference} onChange={event => setReference(event.target.value)} />
+      </label>
       {/* Action Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--bv-border)] pt-3">
         <Button
           variant="outline"
           size="sm"
@@ -224,7 +229,7 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
           Abrir Ficha Completa
         </Button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="danger"
             size="sm"
@@ -234,14 +239,14 @@ function ApprovalPanel({ activeRequest, onSubmitApproval, onSelectRequest }: Omi
             Solicitar Ajustes
           </Button>
           <Button
-            variant="accent"
+            variant="outline"
             size="sm"
             onClick={() => handleDecision('approved_with_notes')}
           >
             Aprovar com Ressalvas
           </Button>
           <Button
-            variant="primary"
+            variant="accent"
             size="sm"
             onClick={() => handleDecision('approved')}
             icon={<CheckCircle2 className="w-4 h-4" />}

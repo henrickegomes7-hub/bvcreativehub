@@ -29,7 +29,7 @@ export const Modal: React.FC<ModalProps> = ({
     const origin=document.activeElement as HTMLElement | null;
     const overflow=document.body.style.overflow;
     const panel=dialog.current!;
-    const focusable=()=>Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')).filter(el=>el.getClientRects().length);
+    const focusable=()=>Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')).filter(el=>el.tabIndex >= 0 && el.getClientRects().length);
     document.body.style.overflow='hidden';
     (panel.querySelector<HTMLElement>('[data-initial-focus]') ?? focusable()[0] ?? panel).focus();
     const keydown=(event:KeyboardEvent)=>{
@@ -61,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-2 sm:items-center sm:p-4">
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity"
+        className="hub-overlay fixed inset-0"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -78,23 +78,24 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Header */}
         {(title || subtitle) && (
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-[#1F3057] dark:bg-[#131F3D]/50 sm:px-6 sm:py-4.5">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--bv-border)] bg-[var(--bv-surface)] px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">
-              {title && <h3 id={heading} className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>}
-              {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+              {title && <h3 id={heading} className="text-lg font-bold text-[var(--bv-text)]">{title}</h3>}
+              {subtitle && <p className="mt-1 text-sm text-[var(--bv-text-muted)]">{subtitle}</p>}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-lg transition-colors"
+              className="grid size-10 shrink-0 place-items-center rounded-lg text-[var(--bv-text-muted)] transition-colors hover:bg-[var(--bv-hover)] hover:text-[var(--bv-text)]"
               aria-label="Fechar"
             >
-              <X className="w-5 h-5" />
+              <X aria-hidden="true" className="size-5" />
             </button>
           </div>
         )}
 
         {/* Content */}
-        <div className="min-h-0 overflow-y-auto p-4 text-slate-800 dark:text-slate-200 sm:p-6">
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 text-[var(--bv-text)] sm:p-6">
           {children}
         </div>
       </div>

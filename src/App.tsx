@@ -30,8 +30,20 @@ const KanbanView = React.lazy(() => import('./components/kanban/KanbanView').the
 const AprovacoesView = React.lazy(() => import('./components/aprovacoes/AprovacoesView').then(module => ({ default: module.AprovacoesView })));
 const CalendarioView = React.lazy(() => import('./components/calendario/CalendarioView').then(module => ({ default: module.CalendarioView })));
 const ConfiguracoesView = React.lazy(() => import('./components/configuracoes/ConfiguracoesView').then(module => ({ default: module.ConfiguracoesView })));
-const NovaDemandaModal = React.lazy(() => import('./components/solicitacoes/NovaDemandaModal').then(module => ({ default: module.NovaDemandaModal })));
+const SolicitacaoFormPage = React.lazy(() => import('./components/solicitacoes/SolicitacaoFormPage').then(module => ({ default: module.SolicitacaoFormPage })));
 const DetalheDemandaModal = React.lazy(() => import('./components/solicitacoes/DetalheDemandaModal').then(module => ({ default: module.DetalheDemandaModal })));
+
+const newRequestRoute = 'nova';
+const requestFormParam = 'solicitacao';
+const requestIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+function getRequestFormRoute() {
+  return new URLSearchParams(location.search).get(requestFormParam) || null;
+}
+
+function requestOriginTab(): 'dashboard' | 'solicitacoes' {
+  return history.state?.requestOriginTab === 'dashboard' ? 'dashboard' : 'solicitacoes';
+}
 
 export default function App() {
   const [filters,setFilters]=useState<Record<string,string>>({});
@@ -40,6 +52,8 @@ export default function App() {
   const [nextCursor,setNextCursor]=useState<string|null>(null);
   const [selectedRequest,setSelectedRequest]=useState<CreativeRequest|null>(null);
   const [editingRequest,setEditingRequest]=useState<CreativeRequest|null>(null);
+  const [editLoadError, setEditLoadError] = useState<{ id: string; message: string } | null>(null);
+  const [editLoadAttempt, setEditLoadAttempt] = useState(0);
   const [initialApproval,setInitialApproval]=useState(false);
   const [listError,setListError]=useState('');
   const [requests, setRequests] = useState<CreativeRequest[]>([]);
@@ -57,7 +71,7 @@ export default function App() {
 
 
   // Navigation & Modals
-  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<NavTab>(() => getRequestFormRoute() ? requestOriginTab() : 'dashboard');
   const [showAccessForm] = useState(() => {
     const link = new URLSearchParams(location.hash.slice(1));
     return new URLSearchParams(location.search).has('acesso') || link.has('invitation') || link.has('confirmar');
@@ -65,8 +79,48 @@ export default function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const [isNewRequestOpen, setIsNewRequestOpen] = useState(false);
-  const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
+  const [requestFormRoute, setRequestFormRoute] = useState(getRequestFormRoute);
+  const formOpen = currentUser?.role === 'requester' && Boolean(requestFormRoute);
+  const editingRequestId = formOpen && requestFormRoute !== newRequestRoute ? requestFormRoute : null;
+
+  useEffect(() => {
+    const onPopState = () => {
+      const route = getRequestFormRoute();
+      setRequestFormRoute(route);
+      if (route) {
+        setActiveTab(requestOriginTab());
+        setSelectedRequestId(null);
+        setCreatedRequest(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function clearRequestFormRoute() {
+    if (!getRequestFormRoute()) return;
+    const url = new URL(location.href);
+    url.searchParams.delete(requestFormParam);
+    history.replaceState(null, '', url);
+    setRequestFormRoute(null);
+  }
+
+  function closeRequestForm() {
+    if (!requestFormRoute || getRequestFormRoute() !== requestFormRoute) return;
+    setActiveTab(requestOriginTab());
+    if (history.state?.requestOriginTab) history.back();
+    else clearRequestFormRoute();
+  }
+
+  function openRequestForm(route: string) {
+    if (currentUser?.role !== 'requester' || getRequestFormRoute() === route) return;
+    const url = new URL(location.href);
+    url.searchParams.set(requestFormParam, route);
+    if (getRequestFormRoute()) history.replaceState(history.state, '', url);
+    else history.pushState({ requestOriginTab: activeTab }, '', url);
+    setSelectedRequestId(null);
+    setRequestFormRoute(route);
+  }
 
   // Theme Management (Light / Dark)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -220,16 +274,30 @@ export default function App() {
     return()=>{active=false;};
   },[selectedRequestId]);
   useEffect(()=>{
-    let active=true;setEditingRequest(null);
-    if(editingRequestId) void apiClient.getRequest(editingRequestId).then(result=>{if(active)setEditingRequest(result.request);}).catch(error=>{if(active){setEditingRequestId(null);alert(error.message);}});
+    let active=true;setEditingRequest(null);setEditLoadError(null);
+    if (!editingRequestId) return;
+    if (!requestIdPattern.test(editingRequestId)) {
+      setEditLoadError({ id: editingRequestId, message: 'Solicitação não encontrada.' });
+      return;
+    }
+    void apiClient.getRequest(editingRequestId).then(({ request }) => {
+      if (!active) return;
+      if (request.requester_id !== currentUser?.id || request.status === 'approved' || request.archived_at) {
+        setEditLoadError({ id: editingRequestId, message: 'Esta solicitação não pode ser editada.' });
+        return;
+      }
+      setEditingRequest(request);
+    }).catch(error=>{
+      if (active) setEditLoadError({ id: editingRequestId, message: error instanceof Error ? error.message : 'Não foi possível carregar a solicitação.' });
+    });
     return()=>{active=false;};
-  },[editingRequestId]);
+  },[currentUser?.id, editingRequestId, editLoadAttempt]);
 
   const handleAuth = async (user: AuthUser) => {
     try {
       await loadData(user);
       setAuthError(null);
-      setActiveTab('dashboard');
+      setActiveTab(getRequestFormRoute() ? requestOriginTab() : 'dashboard');
       setAuthStatus((status) => status ? { ...status, adminSetupRequired: false } : status);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Não foi possível carregar os dados.');
@@ -271,9 +339,8 @@ export default function App() {
       setRequests([]);
       setUsers([]);
       setSelectedRequestId(null);
-      setIsNewRequestOpen(false);
+      clearRequestFormRoute();
       setCreatedRequest(null);
-      setEditingRequestId(null);
       setAuthError(null);
       setActiveTab('solicitacoes');
     } catch (error) {
@@ -294,7 +361,6 @@ export default function App() {
     const { request } = await apiClient.createRequest(newReqData);
     requestListRevision.current++;
     setRequests((current) => [request, ...current]);
-    setIsNewRequestOpen(false);
     setCreatedRequest({ id: request.id, code: request.code });
     void refreshList();
   };
@@ -302,13 +368,10 @@ export default function App() {
   const handleUpdateRequest = async (id: string, data: CreativeRequestEditableFields) => {
     const { request } = await apiClient.updateRequest(id, data);
     updateRequest(request);
-    setEditingRequestId(null);
   };
 
   const handleEditRequest = (id: string) => {
-    setSelectedRequestId(null);
-    setIsNewRequestOpen(false);
-    setEditingRequestId(id);
+    openRequestForm(id);
   };
 
   const handleDeleteRequest = async (id: string) => {
@@ -321,7 +384,7 @@ export default function App() {
       requestListRevision.current++;
       setRequests((current) => current.filter((request) => request.id !== id));
       setSelectedRequestId((current) => current === id ? null : current);
-      setEditingRequestId((current) => current === id ? null : current);
+      if (getRequestFormRoute() === id) closeRequestForm();
       void refreshList();
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Não foi possível excluir a solicitação.');
@@ -329,9 +392,7 @@ export default function App() {
   };
 
   const handleOpenNewRequest = () => {
-    if (currentUser?.role !== 'requester') return;
-    setEditingRequestId(null);
-    setIsNewRequestOpen(true);
+    openRequestForm(newRequestRoute);
   };
 
   const handleUpdateStatus = async (id: string, status: RequestStatus) => {
@@ -407,10 +468,10 @@ export default function App() {
 
   if (authLoading) return (
     <div role="status" aria-label="Carregando BV Creative Hub"
-      className={`grid min-h-dvh place-items-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#172F62]'}`}>
+      className="grid min-h-dvh place-items-center bg-[var(--bv-bg)]">
       <div aria-hidden="true" className="relative grid size-24 place-items-center">
         <span className="absolute inset-0 rounded-full border-2 border-[#172F62]/15 dark:border-white/20" />
-        <span className="hub-loading-ring absolute inset-0 rounded-full text-[#172F62] dark:text-white" />
+        <span className="hub-loading-ring absolute inset-0 rounded-full text-[var(--bv-link)]" />
         {theme === 'light' ? (
           <svg viewBox="0 0 144 144" className="size-12">
             <defs>
@@ -431,7 +492,7 @@ export default function App() {
     </div>
   );
   if (!currentUser) {
-    if (!showAccessForm) {
+    if (!showAccessForm && !requestFormRoute) {
       return <LandingPage theme={theme} onToggleTheme={toggleTheme} />;
     }
     return (
@@ -479,13 +540,14 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-dvh bg-[#EEF2F7] dark:bg-[#070c16] text-[#171A19] dark:text-[#F8FAFC] overflow-hidden transition-colors duration-200">
+    <div className="flex h-dvh overflow-hidden bg-[var(--bv-bg)] text-[var(--bv-text)]">
       {/* Sidebar Navigation */}
       <Sidebar
         isRootAdmin={isAdmin}
         canApprove={isAdmin || currentUser.role==='art_director'}
         activeTab={visibleTab}
         onSelectTab={(tab) => {
+          clearRequestFormRoute();
           setActiveTab(tab);
           setIsMobileMenuOpen(false);
         }}
@@ -502,6 +564,7 @@ export default function App() {
         <Header
           currentUser={currentUser}
           isAdmin={isAdmin}
+          requestFormOpen={formOpen}
           onLogout={handleLogout}
           onOpenProfile={() => setIsProfileOpen(true)}
           notifications={notifications}
@@ -510,8 +573,8 @@ export default function App() {
           onOpenNewRequest={handleOpenNewRequest}
           onSelectRequest={(id, item) => {setInitialApproval(item.type === 'approval');setSelectedRequestId(id);}}
           searchQuery={searchQuery}
-          onSearchChange={q=>{setSearchQuery(q);setActiveTab('solicitacoes');}}
-          activeTabTitle={getTabTitle(visibleTab)}
+          onSearchChange={q=>{clearRequestFormRoute();setSearchQuery(q);setActiveTab('solicitacoes');}}
+          activeTabTitle={formOpen ? 'Solicitações' : getTabTitle(visibleTab)}
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenMenu={() => setIsMobileMenuOpen(true)}
@@ -519,18 +582,48 @@ export default function App() {
         />
 
         {/* Scrollable View Container */}
-        <main data-view={visibleTab} className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto">
+        <main key={formOpen ? 'request-form' : 'workspace'} data-view={formOpen ? 'formulario-solicitacao' : visibleTab}
+          className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto">
+          {formOpen ? (
+            <React.Suspense fallback={<p role="status" className="mx-auto max-w-4xl p-5 text-[var(--bv-text-muted)]">Carregando formulário…</p>}>
+              {requestFormRoute === newRequestRoute || editingRequest?.id === editingRequestId ? (
+                <SolicitacaoFormPage
+                  key={requestFormRoute}
+                  onClose={closeRequestForm}
+                  departments={departments}
+                  currentUser={currentUser}
+                  request={requestFormRoute === newRequestRoute ? null : editingRequest}
+                  onCreate={handleCreateRequest}
+                  onUpdate={handleUpdateRequest}
+                />
+              ) : (
+                <div className="mx-auto max-w-4xl space-y-3 p-5">
+                  <Button type="button" variant="ghost" onClick={closeRequestForm}>Voltar</Button>
+                  {editLoadError?.id === editingRequestId ? (
+                    <div className="hub-panel space-y-3 p-5">
+                      <p role="alert">{editLoadError.message}</p>
+                      <Button type="button" variant="outline" onClick={() => setEditLoadAttempt(attempt => attempt + 1)}>Tentar novamente</Button>
+                    </div>
+                  ) : <p role="status" className="text-[var(--bv-text-muted)]">Carregando solicitação…</p>}
+                </div>
+              )}
+            </React.Suspense>
+          ) : (
+          <>
           <div className="hub-scroll-progress" aria-hidden="true"><span /></div>
           <div className="p-3 sm:p-5 md:p-8">
 
           <div className="hub-enter relative z-10 mx-auto max-w-7xl">
-            {activeTab !== 'solicitacoes' && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
+            {activeTab !== 'solicitacoes' && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border p-3 text-sm text-[var(--bv-text-muted)]">
               <label>Desde <input aria-label="Desde" type="date" value={filters.from ? new Date(filters.from).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,from:e.target.value?new Date(e.target.value+'T00:00:00').toISOString():''})}/></label>
               <label>Até <input aria-label="Até" type="date" value={filters.to ? new Date(filters.to).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,to:e.target.value?new Date(e.target.value+'T23:59:59.999').toISOString():''})}/></label>
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
               <span role="status">{total} demandas encontradas</span>
             </div>}
-            {listError && <p role="alert">{listError} <button onClick={()=>void refreshList()}>Tentar novamente</button></p>}
+            {listError && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 p-3 text-sm">
+              <p role="alert">{listError}</p>
+              <Button type="button" variant="outline" size="sm" onClick={()=>void refreshList()}>Tentar novamente</Button>
+            </div>}
             {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
               <MyPendingRequests
                 key={currentUser.id}
@@ -538,7 +631,7 @@ export default function App() {
                 onSelectRequest={(id, showApproval) => {setInitialApproval(showApproval);setSelectedRequestId(id);}}
               />
             )}
-            <React.Suspense fallback={<p role="status">Carregando painel…</p>}>
+            <React.Suspense fallback={<p role="status" className="text-sm text-[var(--bv-text-muted)]">Carregando painel…</p>}>
               {isStaff && activeTab === 'dashboard' && (
                 <DashboardView
                   metricsOverride={metrics}
@@ -571,7 +664,7 @@ export default function App() {
                 <>
                 {filters.attention && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
                   <span>Filtro: {filters.attention === 'approval' ? 'Aprovações pendentes' : filters.attention === 'critical' ? 'Prazos em risco' : 'Sem responsável'}</span>
-                  <button type="button" className="rounded-lg px-2 py-1 font-semibold text-blue-700 underline dark:text-blue-300"
+                  <button type="button" className="rounded-lg px-2 py-1 font-semibold text-[var(--bv-link)] underline"
                     onClick={() => setFilters(previous => ({ ...previous, attention: '' }))}>Limpar filtro</button>
                 </div>}
                 <SolicitacoesView
@@ -638,9 +731,11 @@ export default function App() {
                 />
               )}
             </React.Suspense>
-            {activeTab==='solicitacoes' && nextCursor && <button className="my-4 rounded border px-4 py-2" onClick={async()=>{const page=await apiClient.getRequests({...query,cursor:nextCursor});setRequests(previous=>[...previous,...page.requests.map(summary)]);setNextCursor(page.nextCursor);}}>Carregar mais demandas</button>}
+            {activeTab==='solicitacoes' && nextCursor && <Button type="button" variant="outline" className="my-4" onClick={async()=>{const page=await apiClient.getRequests({...query,cursor:nextCursor});setRequests(previous=>[...previous,...page.requests.map(summary)]);setNextCursor(page.nextCursor);}}>Carregar mais demandas</Button>}
           </div>
           </div>
+          </>
+          )}
         </main>
       </div>
 
@@ -660,20 +755,6 @@ export default function App() {
         onChange={avatar_url => setCurrentUser(user => user?.id === currentUser.id ? { ...user, avatar_url } : user)}
       />}
       <React.Suspense fallback={null}>
-      {currentUser.role === 'requester' && (isNewRequestOpen || editingRequest) && <NovaDemandaModal
-        key={editingRequest?.id ?? currentUser.id}
-        isOpen={currentUser.role === 'requester' && (isNewRequestOpen || Boolean(editingRequest))}
-        onClose={() => {
-          setIsNewRequestOpen(false);
-          setEditingRequestId(null);
-        }}
-        departments={departments}
-        currentUser={currentUser}
-        request={editingRequest}
-        onCreate={handleCreateRequest}
-        onUpdate={handleUpdateRequest}
-      />}
-
       {/* Demand Detail Modal */}
       {selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
         initialApproval={initialApproval}

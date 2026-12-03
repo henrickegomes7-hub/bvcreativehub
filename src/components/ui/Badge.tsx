@@ -16,21 +16,12 @@ export const Badge: React.FC<BadgeProps> = ({
   dot = false,
 }) => {
   const variantStyles = {
-    default: 'bg-[#172F62]/10 text-[#172F62] border-[#172F62]/25 dark:bg-[#172F62]/30 dark:text-[#F8FAFC] dark:border-[#172F62]/50',
-    success: 'bg-[#B4C70E]/15 text-[#5e6d00] dark:text-[#B4C70E] border-[#B4C70E]/30 dark:bg-[#B4C70E]/20 dark:border-[#B4C70E]/40',
-    warning: 'bg-[#D26C00]/15 text-[#9a4b18] dark:text-[#F8FAFC] border-[#D26C00]/30 dark:bg-[#D26C00]/25 dark:border-[#D26C00]/40',
-    danger: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-400 dark:border-rose-900/50',
-    info: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/30 dark:text-sky-400 dark:border-sky-900/50',
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-  };
-
-  const dotColors = {
-    default: 'bg-[#172F62] dark:bg-[#B4C70E]',
-    success: 'bg-[#B4C70E]',
-    warning: 'bg-[#D26C00]',
-    danger: 'bg-rose-600',
-    info: 'bg-sky-600',
-    neutral: 'bg-slate-500',
+    default: 'bg-[var(--bv-selection)] text-[var(--bv-selection-text)]',
+    success: 'bg-[var(--bv-success-surface)] text-[var(--bv-success)]',
+    warning: 'bg-[var(--bv-warning-surface)] text-[var(--bv-warning)]',
+    danger: 'bg-[var(--bv-danger-surface)] text-[var(--bv-danger)]',
+    info: 'bg-[var(--bv-info-surface)] text-[var(--bv-info)]',
+    neutral: 'bg-[var(--bv-card-subtle)] text-[var(--bv-text-muted)]',
   };
 
   const sizeStyles = {
@@ -40,9 +31,9 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border transition-colors ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
     >
-      {dot && <span className={`h-1.5 w-1.5 rounded-full ${dotColors[variant]}`} />}
+      {dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
       {children}
     </span>
   );

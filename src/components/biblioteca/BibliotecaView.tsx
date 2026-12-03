@@ -94,15 +94,15 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
           variant="accent"
           size="sm"
           onClick={() => setShowAddModal(true)}
-          icon={<Plus className="w-4 h-4 text-[#F8FAFC]" />}
-          className="relative z-10 bg-[#D26C00] text-[#111820] hover:bg-[#994B00] hover:text-white shadow-md border border-[#D26C00]"
+          icon={<Plus className="w-4 h-4" />}
+          className="relative z-10"
         >
           Novo Ativo de Marca
         </Button>
       </div>
 
       {/* Categories Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-[#1F3057]">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[var(--bv-border)]">
         {[
           { id: 'all', label: 'Todos os Ativos' },
           { id: 'logos', label: 'Logotipos Oficiais' },
@@ -116,7 +116,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all shrink-0 ${
               activeCategory === tab.id
                 ? 'bg-[#172F62] text-white shadow-xs'
-                : 'bg-white dark:bg-[#0E172E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-[#1F3057]'
+                : 'bg-[var(--bv-surface)] text-[var(--bv-text-muted)] hover:bg-slate-100 dark:hover:bg-slate-800 border border-[var(--bv-border)]'
             }`}
           >
             {tab.label}
@@ -132,7 +132,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
           return (
             <div
               key={asset.id}
-              className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs hover:border-[#172F62] dark:hover:border-blue-400 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
+              className="hub-panel bg-[var(--bv-surface)] rounded-xl border border-[var(--bv-border)] shadow-xs hover:border-[var(--bv-focus)] hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
             >
               {/* Asset Preview Header */}
               {isColor ? (
@@ -156,7 +156,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="h-28 w-full bg-slate-100 dark:bg-[#131F3D] flex items-center justify-center p-4 border-b border-slate-100 dark:border-[#1F3057] relative">
+                <div className="h-28 w-full bg-[var(--bv-card-subtle)] flex items-center justify-center p-4 border-b border-slate-100 dark:border-[var(--bv-border)] relative">
                   {asset.category === 'logos' ? (
                     <div className="w-16 h-16 rounded-xl bg-[#172F62] border border-white/20 flex items-center justify-center p-2 shadow-sm overflow-hidden">
                       <img
@@ -167,13 +167,13 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                     </div>
                   ) : asset.category === 'typography' ? (
                     <div className="text-center">
-                      <Type className="w-8 h-8 text-[#172F62] dark:text-[#B4C70E] mx-auto mb-1" />
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Inter & Plus Jakarta</span>
+                      <Type className="w-8 h-8 text-[var(--bv-link)] mx-auto mb-1" />
+                      <span className="text-xs font-bold text-[var(--bv-text-muted)]">Inter & Plus Jakarta</span>
                     </div>
                   ) : (
-                    <FileText className="w-10 h-10 text-[#172F62] dark:text-[#B4C70E]" />
+                    <FileText className="w-10 h-10 text-[var(--bv-link)]" />
                   )}
-                  <span className="absolute top-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 bg-white dark:bg-[#0E172E] text-slate-700 dark:text-slate-300 rounded shadow-2xs">
+                  <span className="absolute top-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 bg-[var(--bv-surface)] text-[var(--bv-text-muted)] rounded shadow-2xs">
                     {asset.format}
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
               <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#172F62] dark:text-blue-300 uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-[var(--bv-link)] uppercase tracking-wider">
                       {asset.category}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">
@@ -191,8 +191,8 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                     </span>
                   </div>
 
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">{asset.title}</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                  <h4 className="text-xs font-bold text-[var(--bv-text)] mt-0.5">{asset.title}</h4>
+                  <p className="text-[11px] text-[var(--bv-text-muted)] mt-1 line-clamp-2">
                     {asset.description}
                   </p>
                 </div>
@@ -202,9 +202,9 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                   <div className="pt-2 flex items-center justify-between text-xs font-mono">
                     <button
                       onClick={() => handleCopyColor(asset.hex_color!)}
-                      className="px-2 py-1 bg-slate-100 dark:bg-[#131F3D] hover:bg-slate-200 dark:hover:bg-[#1E293B] text-slate-800 dark:text-slate-200 rounded font-bold flex items-center gap-1"
+                      className="px-2 py-1 bg-[var(--bv-card-subtle)] hover:bg-slate-200 dark:hover:bg-[#1E293B] text-[var(--bv-text)] rounded font-bold flex items-center gap-1"
                     >
-                      {copiedHex === asset.hex_color ? <Check className="w-3 h-3 text-[#B4C70E]" /> : <Copy className="w-3 h-3 text-slate-400" />}
+                      {copiedHex === asset.hex_color ? <Check className="w-3 h-3 text-[var(--bv-success)]" /> : <Copy className="w-3 h-3 text-slate-400" />}
                       {asset.hex_color}
                     </button>
                     <span className="text-[10px] text-slate-400">{asset.rgb_color}</span>
@@ -212,13 +212,13 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                 )}
 
                 {/* Download Button */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="pt-3 border-t border-[var(--bv-border-subtle)] flex items-center justify-between">
                   <span className="text-[10px] text-slate-400">Rev: {asset.updated_at}</span>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => onDownloadAsset(asset.id)}
-                    icon={<Download className="w-3.5 h-3.5 text-[#172F62] dark:text-[#B4C70E]" />}
+                    icon={<Download className="w-3.5 h-3.5 text-[var(--bv-link)]" />}
                   >
                     Baixar
                   </Button>
@@ -232,11 +232,11 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
       {/* Modal Novo Ativo */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-2xl p-6 max-w-md w-full border border-slate-200 dark:border-[#1F3057] shadow-xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Cadastrar Ativo de Marca</h3>
+          <div className="hub-panel bg-[var(--bv-surface)] rounded-2xl p-6 max-w-md w-full border border-[var(--bv-border)] shadow-xl space-y-4">
+            <h3 className="text-base font-bold text-[var(--bv-text)]">Cadastrar Ativo de Marca</h3>
             <form onSubmit={handleSaveAsset} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Título do Ativo *</label>
+                <label className="block text-xs font-bold text-[var(--bv-text-muted)] mb-1">Título do Ativo *</label>
                 <input
                   type="text"
                   value={title}

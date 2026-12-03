@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
+import { Button } from './Button';
 
 interface DateTimePickerProps {
   id?: string;
@@ -11,6 +12,9 @@ interface DateTimePickerProps {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
+const dayKey = (date: Date) => formatLocalDateTime(date, 0, 0).slice(0, 10);
+const iconButton = 'grid size-10 shrink-0 place-items-center rounded-lg text-[var(--bv-text-muted)] hover:bg-[var(--bv-hover)] hover:text-[var(--bv-text)]';
+const timeField = 'rounded-lg border px-2 py-1.5 text-sm font-semibold disabled:opacity-60';
 
 function parseDateTime(value: string): Date | null {
   if (!value) return null;
@@ -26,6 +30,11 @@ function formatLocalDateTime(date: Date, hour: number, minute: number): string {
 }
 
 export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, error, ...fieldProps }) => {
+  const calendarId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const calendar = useRef<HTMLDivElement>(null);
+  const focusPending = useRef(false);
+  const [focusedDay, setFocusedDay] = useState('');
   const selectedDate = parseDateTime(value);
   const [isOpen, setIsOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => {
@@ -38,6 +47,12 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
     const date = parseDateTime(value);
     if (date) setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
   }, [value, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !focusPending.current) return;
+    focusPending.current = false;
+    calendar.current?.querySelector<HTMLButtonElement>('button[data-day][tabindex="0"]')?.focus();
+  }, [isOpen, focusedDay, visibleMonth]);
 
   const hour = selectedDate?.getHours() ?? 17;
   const minute = selectedDate?.getMinutes() ?? 0;
@@ -64,10 +79,39 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
     };
   });
 
-  const selectedDateKey = selectedDate
-    ? formatLocalDateTime(selectedDate, 0, 0).slice(0, 10)
-    : '';
-  const todayKey = formatLocalDateTime(new Date(), 0, 0).slice(0, 10);
+  const selectedDateKey = selectedDate ? dayKey(selectedDate) : '';
+  const todayKey = dayKey(new Date());
+  const focusableDay = [focusedDay, selectedDateKey, todayKey, dayKey(visibleMonth)]
+    .find(key => key.slice(0, 7) === dayKey(visibleMonth).slice(0, 7));
+
+  const close = () => {
+    setIsOpen(false);
+    trigger.current?.focus();
+  };
+
+  const show = () => {
+    const start = selectedDate ?? new Date();
+    setVisibleMonth(new Date(start.getFullYear(), start.getMonth(), 1));
+    setFocusedDay(dayKey(start));
+    focusPending.current = true;
+    setIsOpen(true);
+  };
+
+  const handleDayKey = (event: React.KeyboardEvent<HTMLButtonElement>, date: Date) => {
+    const offsets: Record<string, number> = {
+      ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+      Home: -date.getDay(), End: 6 - date.getDay(),
+    };
+    const offset = offsets[event.key];
+    if (offset === undefined) return;
+    event.preventDefault();
+    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+    focusPending.current = true;
+    setFocusedDay(dayKey(next));
+    if (next.getMonth() !== visibleMonth.getMonth() || next.getFullYear() !== visibleMonth.getFullYear()) {
+      setVisibleMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+    }
+  };
 
   const updateTime = (nextHour: number, nextMinute: number) => {
     if (selectedDate) onChange(formatLocalDateTime(selectedDate, nextHour, nextMinute));
@@ -76,59 +120,66 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
   const selectDate = (date: Date) => {
     onChange(formatLocalDateTime(date, hour, minute));
     setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    setFocusedDay(dayKey(date));
   };
 
   const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(visibleMonth);
 
   return (
-    <div className="relative">
+    <div onKeyDown={event => {
+      if (!isOpen || event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }}>
       <button
         {...fieldProps}
+        ref={trigger}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
-        className={`flex w-full items-center gap-3 rounded-lg border bg-slate-50 px-3.5 py-2.5 text-left transition-colors dark:bg-[#0A1329] ${
-          error || fieldProps['aria-invalid']
-            ? 'border-rose-400 focus:ring-2 focus:ring-rose-200'
-            : 'border-slate-300 hover:border-[#172F62] focus:border-[#172F62] focus:ring-2 focus:ring-[#172F62]/15 dark:border-slate-700 dark:hover:border-blue-400 dark:focus:border-blue-400 dark:focus:ring-blue-400/15'
-        }`}
+        aria-controls={isOpen ? calendarId : undefined}
+        aria-invalid={fieldProps['aria-invalid'] || Boolean(error)}
+        onClick={isOpen ? close : show}
+        className="hub-field flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left hover:border-[var(--bv-focus)]"
       >
-        <CalendarDays className="h-4 w-4 shrink-0 text-[#172F62] dark:text-blue-300" />
-        <span className={`min-w-0 flex-1 text-sm ${selectedDate ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'}`}>
+        <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[var(--bv-link)]" />
+        <span className={`min-w-0 flex-1 text-sm ${selectedDate ? 'text-[var(--bv-text)]' : 'text-[var(--bv-text-muted)]'}`}>
           {selectedDate
             ? selectedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
             : 'Selecione a data de entrega'}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 border-l border-slate-200 pl-3 text-sm font-semibold tabular-nums text-slate-700 dark:border-slate-700 dark:text-slate-200">
-          <Clock3 className="h-3.5 w-3.5 text-slate-400" />
+        <span className="flex shrink-0 items-center gap-1.5 border-l border-[var(--bv-border)] pl-3 text-sm font-semibold tabular-nums text-[var(--bv-text-muted)]">
+          <Clock3 aria-hidden="true" className="size-3.5" />
           {selectedDate ? `${pad(hour)}:${pad(minute)}` : '17:00'}
         </span>
       </button>
 
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-[var(--bv-danger)]">{error}</p>}
 
       {isOpen && (
         <div
+          id={calendarId}
+          ref={calendar}
           role="dialog"
           aria-label="Selecionar prazo de entrega"
-          className="mt-2 w-full max-w-[22rem] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5 dark:border-[#2A3B60] dark:bg-[#0E172E] dark:ring-white/5"
+          className="hub-popover mt-2 w-full max-w-[24rem] rounded-xl border"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div className="flex items-center justify-between border-b border-[var(--bv-border-subtle)] px-2 py-2">
             <button
               type="button"
               onClick={() => setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1))}
               aria-label="Mês anterior"
-              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#172F62] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
+              className={iconButton}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <h3 className="text-sm font-bold capitalize text-slate-800 dark:text-slate-100">{monthLabel}</h3>
+            <h3 aria-live="polite" className="text-sm font-bold capitalize">{monthLabel}</h3>
             <button
               type="button"
               onClick={() => setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1))}
               aria-label="Próximo mês"
-              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#172F62] dark:text-slate-400 dark:hover:bg-[#19274A] dark:hover:text-white"
+              className={iconButton}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -137,14 +188,14 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
           <div className="p-3">
             <div className="mb-1 grid grid-cols-7">
               {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((day, index) => (
-                <span key={`${day}-${index}`} className="py-2 text-center text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500">
+                <span key={`${day}-${index}`} className="py-2 text-center text-xs font-semibold text-[var(--bv-text-muted)]">
                   {day}
                 </span>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-y-1">
               {days.map(({ date, isCurrentMonth }, index) => {
-                const dateKey = formatLocalDateTime(date, 0, 0).slice(0, 10);
+                const dateKey = dayKey(date);
                 const isSelected = dateKey === selectedDateKey;
                 const isToday = dateKey === todayKey;
                 return (
@@ -153,15 +204,19 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                     type="button"
                     aria-label={date.toLocaleDateString('pt-BR', { dateStyle: 'full' })}
                     aria-pressed={isSelected}
+                    aria-current={isToday ? 'date' : undefined}
+                    data-day={dateKey}
+                    tabIndex={dateKey === focusableDay ? 0 : -1}
                     onClick={() => selectDate(date)}
-                    className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium transition-colors ${
+                    onKeyDown={event => handleDayKey(event, date)}
+                    className={`mx-auto flex h-9 w-full max-w-10 items-center justify-center rounded-lg text-sm transition-colors ${
                       isSelected
-                        ? 'bg-[#172F62] text-white shadow-sm dark:bg-blue-500'
+                        ? 'bg-[var(--bv-selection)] font-bold text-[var(--bv-selection-text)] ring-1 ring-inset ring-[var(--bv-focus)]'
                         : isToday
-                          ? 'border border-[#D26C00] text-[#D26C00] dark:text-orange-300'
+                          ? 'font-semibold text-[var(--bv-link)] underline decoration-2 underline-offset-4 hover:bg-[var(--bv-hover)]'
                           : isCurrentMonth
-                            ? 'text-slate-700 hover:bg-blue-50 hover:text-[#172F62] dark:text-slate-200 dark:hover:bg-[#19274A] dark:hover:text-white'
-                            : 'text-slate-300 hover:bg-slate-50 dark:text-slate-600 dark:hover:bg-[#131F3D]'
+                            ? 'text-[var(--bv-text)] hover:bg-[var(--bv-hover)]'
+                            : 'text-[var(--bv-text-muted)] hover:bg-[var(--bv-hover)]'
                     }`}
                   >
                     {date.getDate()}
@@ -171,49 +226,40 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-[#0A1329]">
-            <div className="flex items-center gap-2">
-              <Clock3 className="h-4 w-4 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Horário</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[var(--bv-border-subtle)] bg-[var(--bv-card-subtle)] p-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[var(--bv-text-muted)]">Horário</span>
               <select
                 aria-label="Hora"
                 value={hour}
                 onChange={(event) => updateTime(Number(event.target.value), minute)}
                 disabled={!selectedDate}
-                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#172F62] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
+                className={timeField}
               >
                 {Array.from({ length: 24 }, (_, item) => (
                   <option key={item} value={item}>{pad(item)}</option>
                 ))}
               </select>
-              <span className="font-bold text-slate-400">:</span>
+              <span aria-hidden="true" className="font-bold text-[var(--bv-text-muted)]">:</span>
               <select
                 aria-label="Minuto"
                 value={minute}
                 onChange={(event) => updateTime(hour, Number(event.target.value))}
                 disabled={!selectedDate}
-                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#172F62] disabled:opacity-50 dark:border-slate-700 dark:bg-[#131F3D] dark:text-slate-100"
+                className={timeField}
               >
                 {Array.from({ length: 60 }, (_, item) => (
                   <option key={item} value={item}>{pad(item)}</option>
                 ))}
               </select>
             </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => selectDate(new Date())}
-                className="text-xs font-semibold text-[#172F62] hover:underline dark:text-blue-300"
-              >
+            <div className="ml-auto flex items-center gap-1">
+              <Button type="button" size="sm" variant="ghost" onClick={() => selectDate(new Date())}>
                 Hoje
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="rounded-md bg-[#172F62] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#062666] dark:bg-blue-600 dark:hover:bg-blue-500"
-              >
+              </Button>
+              <Button type="button" size="sm" onClick={close}>
                 Concluir
-              </button>
+              </Button>
             </div>
           </div>
         </div>
