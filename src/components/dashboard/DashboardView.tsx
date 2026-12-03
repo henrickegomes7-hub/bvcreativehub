@@ -12,11 +12,26 @@ import {
   AlertCircle, 
   CheckCircle2, 
   Layers, 
+  TrendingUp, 
   ArrowUpRight, 
   ChevronRight,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  Tooltip, 
+  ResponsiveContainer, 
+  AreaChart, 
+  Area, 
+  CartesianGrid,
+  Cell,
+  PieChart,
+  Pie
+} from 'recharts';
 
 interface DashboardViewProps {
   metricsOverride?: import('../../types').DashboardMetrics;
@@ -52,32 +67,59 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     { id: 'critical', label: 'Prazos em risco', count: metrics.criticalDeadlineRequests, icon: AlertCircle, action: 'Ver prazos em risco' },
     { id: 'unassigned', label: 'Sem responsável', count: metrics.unassignedRequests, icon: UserRound, action: 'Ver demandas sem responsável' },
   ] as const;
-  const largestDepartmentVolume = Math.max(1, ...metrics.requestsByDepartment.map(item => item.count));
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-bold text-[var(--bv-text)] [overflow-wrap:anywhere]">
-            Olá, {currentUser.name.trim().split(/\s+/)[0]}!
-          </h2>
-          <p className="mt-1 text-sm text-[var(--bv-text-muted)]">Acompanhe a operação criativa e os prazos da equipe.</p>
+      {/* Welcome Banner - Azul #172F62 conforme identidade visual BV */}
+      <div className="bg-[#172F62] rounded-2xl p-4 text-white sm:p-6 shadow-xl relative overflow-hidden border border-[#172F62]">
+        {/* Decorative subtle brand accents in Laranja #D26C00 and Verde #B4C70E */}
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(circle_at_top_right,rgba(210,108,0,0.25),transparent_70%)] pointer-events-none" />
+        <div className="absolute -left-10 -bottom-10 w-44 h-44 bg-[#B4C70E]/15 rounded-full blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-2 shrink-0 flex items-center justify-center shadow-md backdrop-blur-xs">
+              <img
+                src="/assets/bv-mark.png"
+                alt="Logo Grupo BV"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-white">
+                Olá, {currentUser.name.trim().split(/\s+/)[0]}! 👋
+              </h2>
+              <p className="text-xs text-white/90 mt-1 max-w-xl">
+                Central de operações do departamento criativo. Existem <strong className="text-[#F8FAFC] font-semibold">{metrics.inReviewRequests} demandas</strong> aguardando aprovação e <strong className="text-[#F8FAFC] font-semibold">{criticalSlaRequests.length} com prazo crítico</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateToTab('kanban')}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/25 backdrop-blur-xs"
+            >
+              Ver Kanban
+            </Button>
+          </div>
         </div>
-        <Button type="button" variant="outline" onClick={() => onNavigateToTab('kanban')}>Ver Kanban</Button>
       </div>
 
       <section aria-labelledby="dashboard-attention" className="space-y-3">
-        <h3 id="dashboard-attention" className="text-base font-bold text-[var(--bv-text)]">Prioridades da equipe</h3>
+        <h3 id="dashboard-attention" className="text-base font-bold text-slate-900 dark:text-white">Prioridades da equipe</h3>
         <div className="grid gap-3 md:grid-cols-3">
           {attention.map(({ id, label, count, icon: Icon, action }) => (
             <button key={id} type="button" onClick={() => onOpenAttention(id)} aria-label={action + ', ' + count}
-              className="hub-panel group rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-[var(--bv-focus)] dark:border-[var(--bv-border)] dark:bg-[var(--bv-surface)]">
+              className="hub-panel group rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-[#1F3057] dark:bg-[#0E172E]">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-[var(--bv-text)]">{label}</span>
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-[var(--bv-link)]" />
+                <span className="font-semibold text-slate-800 dark:text-slate-100">{label}</span>
+                <Icon aria-hidden="true" className="size-5 shrink-0 text-[#172F62] dark:text-blue-300" />
               </div>
               <div className="mt-2 flex items-end justify-between gap-3">
-                <span className="text-3xl font-bold tabular-nums text-[var(--bv-text)]">{count}</span>
+                <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white">{count}</span>
                 <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-slate-500 group-hover:text-blue-600 dark:text-slate-300" />
               </div>
             </button>
@@ -87,34 +129,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Card 1: Total Demandas */}
-        <div className="hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
+        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--bv-text-muted)] uppercase tracking-wider">Demandas Ativas</span>
-            <div className="p-2 bg-[var(--bv-selection)] rounded-lg text-[var(--bv-link)]">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Demandas Ativas</span>
+            <div className="p-2 bg-blue-50 dark:bg-[#172F62]/20 rounded-lg text-[#172F62] dark:text-blue-300">
               <Layers className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-[var(--bv-text)]">{metrics.totalRequests - metrics.completedRequests}</span>
+            <span className="text-3xl font-bold text-slate-900 dark:text-white">{metrics.totalRequests - metrics.completedRequests}</span>
           </div>
-          <p className="text-[11px] text-[var(--bv-text-muted)] mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             {metrics.completedRequests} concluídas no total
           </p>
         </div>
 
         {/* Card 4: Taxa de Aprovação de Primeira */}
-        <div className="hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
+        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--bv-text-muted)] uppercase tracking-wider">Aprovação 1ª Versão</span>
-            <div className="p-2 bg-emerald-50 dark:bg-[#B4C70E]/20 rounded-lg text-[var(--bv-success)]">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprovação 1ª Versão</span>
+            <div className="p-2 bg-emerald-50 dark:bg-[#B4C70E]/20 rounded-lg text-[#6b7b00] dark:text-[#B4C70E]">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-[var(--bv-text)]">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
-            <span className="text-xs font-medium text-[var(--bv-success)]">Meta: 80%</span>
+            <span className="text-3xl font-bold text-slate-900 dark:text-white">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
+            <span className="text-xs font-medium text-[#6b7b00] dark:text-[#B4C70E]">Meta: 80%</span>
           </div>
-          <p className="text-[11px] text-[var(--bv-text-muted)] mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Tempo médio de entrega: {formatMetric(metrics.avgTurnaroundHours, 'h')}
           </p>
         </div>
@@ -123,59 +165,62 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Chart: Demandas por Departamento */}
-        <div className="lg:col-span-2 hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm">
+        <div className="lg:col-span-2 hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-[var(--bv-text)]">Volume por Departamento Solicitante</h3>
-              <p className="text-xs text-[var(--bv-text-muted)]">Distribuição das demandas do Grupo BV</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Volume por Departamento Solicitante</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Distribuição das demandas do Grupo BV</p>
             </div>
-            <span className="shrink-0 text-xs tabular-nums text-[var(--bv-text-muted)]">{metrics.totalRequests} no total</span>
+            <span className="text-xs text-slate-400 font-mono">Total: {requests.length}</span>
           </div>
 
-          {metrics.requestsByDepartment.length > 0 ? (
-            <ul className="divide-y divide-[var(--bv-border-subtle)]">
-              {metrics.requestsByDepartment.map(({ department, count, color }, index) => (
-                <li key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 text-sm sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]">
-                  <span className="font-medium [overflow-wrap:anywhere]">{department}</span>
-                  <div aria-hidden="true" className="col-span-2 row-start-2 h-1.5 overflow-hidden rounded-full bg-[var(--bv-card-subtle)] sm:col-span-1 sm:row-auto">
-                    <div className="h-full rounded-full" style={{ width: `${100 * count / largestDepartmentVolume}%`, backgroundColor: color || 'var(--bv-link)' }} />
-                  </div>
-                  <span className="col-start-2 row-start-1 font-semibold tabular-nums sm:col-start-3">{count}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-4 text-sm text-[var(--bv-text-muted)]">Nenhuma demanda no período.</p>
-          )}
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={metrics.requestsByDepartment} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
+                <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 11, fill: '#64748B' }} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
+                  cursor={{ fill: 'rgba(23,47,98, 0.08)' }}
+                />
+                <Bar dataKey="count" name="Demandas" radius={[0, 4, 4, 0]}>
+                  {metrics.requestsByDepartment.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color || '#172F62'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* Right Chart: Pipeline por Status */}
-        <div className="hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-slate-300/80 dark:border-[var(--bv-border)] shadow-sm flex flex-col justify-between">
+        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-[var(--bv-text)]">Funil de Produção</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Funil de Produção</h3>
               <button 
                 onClick={() => onNavigateToTab('kanban')} 
-                className="text-xs text-[var(--bv-link)] hover:underline font-semibold"
+                className="text-xs text-[#172F62] dark:text-blue-300 hover:underline font-semibold"
               >
                 Abrir Kanban
               </button>
             </div>
-            <p className="text-xs text-[var(--bv-text-muted)] mb-4">Etapas da esteira de design</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Etapas da esteira de design</p>
 
             <div className="space-y-3">
               {metrics.requestsByStatus.map((item) => {
-                const percentage = metrics.totalRequests > 0 ? Math.round((item.count / metrics.totalRequests) * 100) : 0;
+                const percentage = requests.length > 0 ? Math.round((item.count / requests.length) * 100) : 0;
                 return (
                   <div key={item.status} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="font-medium text-[var(--bv-text-muted)] flex items-center gap-1.5">
+                      <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
                         {item.label}
                       </span>
-                      <span className="font-semibold text-[var(--bv-text)]">{item.count} ({percentage}%)</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{item.count} ({percentage}%)</span>
                     </div>
-                    <div className="w-full bg-[var(--bv-card-subtle)] h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-100 dark:bg-[#19274A] h-2 rounded-full overflow-hidden">
                       <div 
                         className="h-full rounded-full transition-all duration-500" 
                         style={{ width: `${percentage}%`, backgroundColor: item.color }} 
@@ -187,39 +232,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[var(--bv-border-subtle)] mt-4 flex items-center justify-between text-xs text-[var(--bv-text-muted)]">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Taxa de SLA Cumprido</span>
-            <span className="font-bold text-[var(--bv-success)]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
+            <span className="font-bold text-[#6b7b00] dark:text-[#B4C70E]">{formatMetric(metrics.onTimeDeliveryRate, '%')}</span>
           </div>
         </div>
       </div>
 
       {/* Critical SLA & Urgent Demands Banner */}
       {criticalSlaRequests.length > 0 && (
-        <div className="hub-panel bg-[var(--bv-surface)] rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-xs overflow-hidden">
+        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-900/50 flex items-center justify-between">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
-              <AlertCircle className="w-4 h-4 text-[var(--bv-warning)]" />
+              <AlertCircle className="w-4 h-4 text-[#D26C00]" />
               <h3 className="text-xs font-bold uppercase tracking-wider">Demandas com SLA em Atenção / Crítico</h3>
             </div>
             <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">{criticalSlaRequests.length} solicitações</span>
           </div>
 
-          <div className="divide-y divide-[var(--bv-border-subtle)]">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {criticalSlaRequests.slice(0, 4).map(({ request, sla }) => (
               <div 
                 key={request.id} 
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                onClick={() => onSelectRequest(request.id)}
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors"
               >
                 <div className="flex items-start gap-3">
-                  <span className="font-mono text-xs font-bold px-2 py-1 bg-[var(--bv-card-subtle)] text-[var(--bv-text-muted)] rounded-md">
+                  <span className="font-mono text-xs font-bold px-2 py-1 bg-slate-100 dark:bg-[#131F3D] text-slate-700 dark:text-slate-300 rounded-md">
                     {request.code}
                   </span>
                   <div>
-                    <h4 className="text-sm font-bold text-[var(--bv-text)] [overflow-wrap:anywhere]">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white hover:text-[#172F62] dark:hover:text-blue-300 transition-colors">
                       {request.title}
                     </h4>
-                    <p className="text-[11px] text-[var(--bv-text-muted)] mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       Solicitante: {request.requester_name} • Responsável pela execução: {request.assignee_name || 'Aguardando alocação'}
                     </p>
                   </div>
@@ -229,7 +275,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <Badge variant={sla.status === 'overdue' ? 'danger' : 'warning'} dot>
                     {sla.label}
                   </Badge>
-                  <Button variant="ghost" size="sm" onClick={() => onSelectRequest(request.id)} icon={<ChevronRight className="w-4 h-4" />}>
+                  <Button variant="ghost" size="sm" icon={<ChevronRight className="w-4 h-4" />}>
                     Detalhes
                   </Button>
                 </div>

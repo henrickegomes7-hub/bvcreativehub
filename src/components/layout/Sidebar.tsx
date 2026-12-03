@@ -8,7 +8,7 @@ import {
   BarChart3, 
   Settings, 
   ShieldCheck,
-  X,
+  ExternalLink
 } from 'lucide-react';
 
 export type NavTab = 
@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'dashboard' as NavTab, label: 'Dashboard', icon: LayoutDashboard },
         { id: 'solicitacoes' as NavTab, label: 'Demandas', icon: Layers, badge: totalActiveCount > 0 ? totalActiveCount : undefined },
         { id: 'kanban' as NavTab, label: 'Kanban Criativo', icon: KanbanSquare },
-        ...(canApprove ? [{ id: 'aprovacoes' as NavTab, label: 'Portal de Aprovações', icon: CheckCircle2, badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined }] : []),
+        ...(canApprove ? [{ id: 'aprovacoes' as NavTab, label: 'Portal de Aprovações', icon: CheckCircle2, badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined, highlight: true }] : []),
         { id: 'calendario' as NavTab, label: 'Calendário Editorial', icon: CalendarDays },
       ],
     },
@@ -107,16 +107,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <div className={`fixed inset-0 z-40 md:relative md:inset-auto md:z-auto ${isOpen ? 'flex' : 'hidden'} md:flex`}>
       <div
-        className="hub-overlay absolute inset-0 md:hidden"
+        className="absolute inset-0 bg-slate-950/60 md:hidden"
         onClick={onClose}
         aria-hidden="true"
       />
       <aside id="hub-sidebar" ref={panel} role={isOpen ? 'dialog' : undefined}
         aria-modal={isOpen || undefined} aria-label="Menu do BV Creative Hub" onKeyDown={handleMenuKey}
-        className="hub-nav relative z-10 flex h-full w-[min(18rem,85vw)] shrink-0 flex-col border-r md:h-dvh md:w-64">
+        className="hub-nav relative z-10 flex h-full w-[min(18rem,85vw)] shrink-0 flex-col border-r border-[#082463] text-slate-300 select-none md:h-screen md:w-64">
       {/* Brand Header */}
-      <div className="flex min-h-[4.5rem] shrink-0 items-center gap-3 border-b border-white/20 px-4 py-3">
-        <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/10 p-1">
+      <div className="flex h-20 items-center gap-3 border-b border-white/10 px-4">
+        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-xs hover:border-white/30 transition-all">
           <img
             src="/assets/bv-mark.png"
             alt="Grupo BV"
@@ -124,25 +124,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </div>
         <div className="min-w-0">
-          <p className="text-base font-bold tracking-tight text-white">Creative Hub</p>
-          <p className="text-xs font-medium text-[var(--bv-sidebar-muted)]">Departamento Criativo BV</p>
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-bold text-white tracking-tight">Creative Hub</span>
+            <span className="h-2 w-2 rounded-full bg-[#B4C70E] shrink-0" title="Grupo BV" />
+          </div>
+          <p className="text-[10px] text-slate-400 font-medium truncate">Departamento Criativo BV</p>
         </div>
         <button
           ref={closeButton}
           type="button"
           onClick={onClose}
-          className="ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-[var(--bv-sidebar-text)] hover:bg-[var(--bv-sidebar-hover)] md:hidden"
+          className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-xl text-slate-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300 md:hidden"
           aria-label="Fechar menu"
         >
-          <X aria-hidden="true" className="size-5" />
+          <span aria-hidden="true">×</span>
         </button>
       </div>
 
       {/* Navigation Links */}
-      <nav aria-label="Navegação principal" className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-5">
+      <div className="flex-1 overflow-y-auto py-5 px-3 space-y-6">
         {navSections.map((section) => (
           <div key={section.title}>
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--bv-sidebar-muted)]">
+            <p className="px-3 text-[10px] font-semibold text-slate-400/80 uppercase tracking-wider mb-2">
               {section.title}
             </p>
             <div className="space-y-1">
@@ -152,19 +155,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 return (
                   <button
                     key={item.id}
-                    type="button"
                     onClick={() => onSelectTab(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`hub-nav-item flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${isActive ? 'font-semibold' : 'font-medium'}`}
+                    className={`hub-nav-item flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-sky-300 md:text-xs ${
+                      isActive
+                        ? 'bg-[#172F62] text-white shadow-sm font-semibold border-l-2 border-[#B4C70E]'
+                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <div className="flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#F8FAFC]' : 'text-slate-400'}`} />
                       <span>{item.label}</span>
                     </div>
 
                     {item.badge !== undefined && (
                       <span
-                        className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-white"
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          isActive
+                            ? 'bg-white/20 text-[#F8FAFC]'
+                            : item.highlight
+                            ? 'bg-[#D26C00] text-[#111820] shadow-xs'
+                            : 'bg-white/10 text-slate-300'
+                        }`}
                       >
                         {item.badge}
                       </span>
@@ -175,12 +187,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         ))}
-      </nav>
+      </div>
 
       {/* Access scope */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-white/20 px-5 py-4 text-[var(--bv-sidebar-text)]">
-        <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-[var(--bv-green)]" />
-        <p className="text-xs font-medium">{isAdmin ? 'Área administrativa' : 'Área do funcionário'}</p>
+      <div className="p-3 border-t border-white/10 bg-black/20">
+        <div className="p-2.5 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#B4C70E]" />
+            <div className="leading-tight">
+              <p className="text-[11px] font-medium text-slate-200">
+                {isAdmin ? 'Área administrativa' : 'Área do funcionário'}
+              </p>
+              <p className="text-[10px] text-slate-400">{isAdmin ? 'Acesso exclusivo' : 'Somente seus pedidos'}</p>
+            </div>
+          </div>
+          <span className="w-2 h-2 rounded-full bg-[#B4C70E]" />
+        </div>
       </div>
       </aside>
     </div>

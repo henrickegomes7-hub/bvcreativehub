@@ -34,17 +34,17 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="hub-panel bg-[var(--bv-surface)] rounded-xl p-5 border border-[var(--bv-border)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-[var(--bv-selection)] text-[var(--bv-link)] rounded-md">
+            <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
               <LayoutTemplate className="w-4 h-4" />
             </span>
-            <h2 className="text-lg font-bold text-[var(--bv-text)] tracking-tight">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
               Banco de Templates Gráficos Padronizados
             </h2>
           </div>
-          <p className="text-xs text-[var(--bv-text-muted)]">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Arquivos base homologados em Figma, Photoshop e PowerPoint para acelerar o desenvolvimento de campanhas BV.
           </p>
         </div>
@@ -54,7 +54,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           <select
             value={selectedSoftware}
             onChange={(e) => setSelectedSoftware(e.target.value)}
-            className="text-xs px-3 py-1.5 hub-field bg-[var(--bv-card-subtle)] border border-[var(--bv-border)] rounded-lg text-[var(--bv-text)] focus:outline-none focus:ring-2 focus:ring-[var(--bv-focus)]/30 focus:border-[var(--bv-focus)]"
+            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62]"
           >
             <option value="all">Todos os Softwares</option>
             <option value="Figma">Figma</option>
@@ -65,7 +65,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="text-xs px-3 py-1.5 hub-field bg-[var(--bv-card-subtle)] border border-[var(--bv-border)] rounded-lg text-[var(--bv-text)] focus:outline-none focus:ring-2 focus:ring-[var(--bv-focus)]/30 focus:border-[var(--bv-focus)]"
+            className="text-xs px-3 py-1.5 hub-field bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#172F62]/30 focus:border-[#172F62]"
           >
             <option value="all">Todas as Categorias</option>
             <option value="social">Social Media</option>
@@ -81,10 +81,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         {filtered.map((tmpl) => (
           <div
             key={tmpl.id}
-            className="hub-panel bg-[var(--bv-surface)] rounded-xl border border-[var(--bv-border)] shadow-xs hover:border-[var(--bv-focus)] hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
+            className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs hover:border-[#172F62] dark:hover:border-blue-400 hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
           >
             {/* Visual Thumbnail */}
-            <div className="relative aspect-video bg-[var(--bv-card-subtle)] overflow-hidden">
+            <div className="relative aspect-video bg-slate-100 dark:bg-[#131F3D] overflow-hidden">
               <img
                 src={tmpl.preview_url}
                 alt={tmpl.title}
@@ -105,14 +105,14 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
             {/* Template Body */}
             <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
               <div>
-                <h3 className="text-xs font-bold text-[var(--bv-text)] line-clamp-1">{tmpl.title}</h3>
-                <p className="text-[11px] text-[var(--bv-text-muted)] mt-1 line-clamp-2">
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{tmpl.title}</h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                   {tmpl.description}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[var(--bv-border-subtle)] flex items-center justify-between">
-                <span className="text-[11px] font-mono text-[var(--bv-text-muted)]">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                   {tmpl.file_size} • {tmpl.downloads} downloads
                 </span>
                 <Button

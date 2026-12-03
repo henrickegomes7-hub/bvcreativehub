@@ -74,8 +74,8 @@ export function RequestTimeline({ request }: { request: CreativeRequest }) {
 
   return (
     <section aria-label="Histórico da solicitação">
-      <h3 className="mb-4 text-base font-bold text-[var(--bv-text)]">Histórico da solicitação</h3>
-      <ol className="ml-3 border-l border-[var(--bv-border)]">
+      <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-white">Histórico da solicitação</h3>
+      <ol className="ml-3 border-l border-slate-200 dark:border-slate-700">
         {entries.map(entry => {
           const date = Date.parse(entry.date);
           return (
@@ -83,17 +83,17 @@ export function RequestTimeline({ request }: { request: CreativeRequest }) {
               <span className="absolute top-3 -left-3 grid size-6 place-items-center rounded-full bg-blue-100 text-[#172F62] dark:bg-slate-800 dark:text-blue-300">
                 <Activity aria-hidden="true" className="size-3.5" />
               </span>
-              <div className="rounded-xl border border-slate-200 p-3 dark:border-[var(--bv-border)]">
+              <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h4 className="text-sm font-semibold text-[var(--bv-text)]">{entry.title}</h4>
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{entry.title}</h4>
                   {Number.isFinite(date) && (
-                    <time dateTime={new Date(date).toISOString()} className="text-xs text-[var(--bv-text-muted)]">
+                    <time dateTime={new Date(date).toISOString()} className="text-xs text-slate-600 dark:text-slate-300">
                       {dateFormat.format(date)}
                     </time>
                   )}
                 </div>
-                <p className="mt-1 break-words text-xs text-[var(--bv-text-muted)]">{entry.actor || 'Autor não registrado'}</p>
-                {entry.detail && <p className="mt-2 break-words whitespace-pre-wrap text-sm text-[var(--bv-text)]">{entry.detail}</p>}
+                <p className="mt-1 break-words text-xs text-slate-600 dark:text-slate-300">{entry.actor || 'Autor não registrado'}</p>
+                {entry.detail && <p className="mt-2 break-words whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200">{entry.detail}</p>}
               </div>
             </li>
           );
