@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Check, ChevronDown, Save, Search, Send } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ClipboardList, FileText, Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
 import { ApiError } from '../../services/apiClient';
 import type { AssetFormat, CreativeRequest, CreativeRequestEditableFields, Department, RequestPriority, UserProfile } from '../../types';
@@ -72,8 +72,10 @@ function readDraft(key: string): Partial<Fields> | null {
 }
 
 const fieldClass = 'hub-field min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 aria-invalid:border-rose-500 dark:border-[#1F3057] dark:bg-[#0A1329] dark:text-slate-100 sm:text-sm';
-const sectionClass = 'space-y-3 border-b border-slate-200 pb-5 dark:border-slate-700';
-const headingClass = 'text-base font-bold text-slate-900 dark:text-white';
+const sectionClass = 'request-section space-y-4 rounded-2xl border p-3.5 sm:p-5';
+const headingClass = 'flex items-center gap-3 border-b border-[var(--bv-border-subtle)] pb-3 text-base font-bold text-[var(--bv-text)]';
+const sectionIconClass = 'request-section-icon grid size-8 shrink-0 place-items-center rounded-lg';
+const insetClass = 'request-inset rounded-xl border border-[var(--bv-border)]';
 const printUnitLabels = { m: 'Metros', cm: 'Centímetros', mm: 'Milímetros' } as const;
 
 export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, onCreate, onUpdate }: NovaDemandaModalProps) {
@@ -238,9 +240,9 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
 
   return (
     <Modal isOpen={isOpen} onClose={() => { if (!sending.current) onClose(); }}
-      title={request ? 'Editar Solicitação Criativa' : 'Nova Solicitação Criativa'} maxWidth="2xl">
-      <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-5">
-        <p className="text-xs text-slate-600 dark:text-slate-300">Os campos com * são obrigatórios.</p>
+      title={request ? 'Editar Solicitação Criativa' : 'Nova Solicitação Criativa'} maxWidth="2xl" className="request-dialog">
+      <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
+        <p className="px-1 text-xs text-[var(--bv-text-muted)]">Os campos com <span className="font-bold text-[var(--bv-text)]">*</span> são obrigatórios.</p>
         {(errors.form || otherErrors.length > 0) && (
           <div role="alert" tabIndex={-1} data-form-error className="space-y-1 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
             {errors.form && <p>{errors.form}</p>}
@@ -249,7 +251,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         )}
 
         <section aria-labelledby={prefix + 'details'} className={sectionClass}>
-          <h4 id={prefix + 'details'} className={headingClass}>Dados da demanda</h4>
+          <h4 id={prefix + 'details'} className={headingClass}>
+            <span className={sectionIconClass}><ClipboardList aria-hidden="true" className="size-4" /></span>
+            Dados da demanda
+          </h4>
           <div>
             {label('title', 'Título da demanda *')}
             <input {...fieldProps('title')} required data-initial-focus value={fields.title} maxLength={255}
@@ -284,7 +289,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
                 <ChevronDown aria-hidden="true" className={formatPickerOpen ? 'size-4 shrink-0 rotate-180' : 'size-4 shrink-0'} />
               </button>
               <div id={prefix + 'format-picker'} hidden={!formatPickerOpen}
-                className="mt-1 rounded-lg border border-slate-300 p-2 dark:border-[#1F3057] dark:bg-[#0A1329]">
+                className={insetClass + ' mt-1 p-2'}>
                 {formatPickerOpen && <>
                   <div className="relative">
                     <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
@@ -315,8 +320,8 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
                   </div>
                 </>}
               </div>
-              <label className="mt-2 flex min-h-8 items-center gap-2 text-sm">
-                <input type="checkbox" checked={printOnly} onChange={event => {
+              <label className="mt-2 flex min-h-8 cursor-pointer items-center gap-2 text-sm text-[var(--bv-text-muted)]">
+                <input type="checkbox" className="size-4 accent-[#2154a2]" checked={printOnly} onChange={event => {
                   const checked = event.target.checked;
                   setPrintOnly(checked);
                   if (checked && !requiresPrintDimensions(fields.format)) changeFormat(PRINT_ASSET_FORMATS[0]);
@@ -327,7 +332,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
             </div>
           </div>
           {requiresPrintDimensions(fields.format) && (
-            <fieldset className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <fieldset className={insetClass + ' px-3 pb-3 pt-2'}>
               <legend className="px-1 text-sm font-semibold">Dimensões finais da peça</legend>
               <div className="grid gap-3 sm:grid-cols-3">
                 {input('briefing.print_width', 'Largura *', 'Ex: 21', 'text', 18, true, 'decimal')}
@@ -359,7 +364,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         <section aria-labelledby={prefix + 'briefing'} className={sectionClass}>
-          <h4 id={prefix + 'briefing'} className={headingClass}>Briefing</h4>
+          <h4 id={prefix + 'briefing'} className={headingClass}>
+            <span className={sectionIconClass}><FileText aria-hidden="true" className="size-4" /></span>
+            Briefing
+          </h4>
           <div>
             {label('description', 'Objetivo e contexto *')}
             <textarea {...fieldProps('description')} required rows={4} maxLength={10000} value={fields.description}
@@ -374,8 +382,11 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
               onChange={event => update('briefing.specs', event.target.value)} className={fieldClass} />
             {errorFor('briefing.specs')}
           </div>
-          <details open={request ? true : undefined} className="rounded-lg border border-slate-200 px-3 dark:border-slate-700">
-            <summary className="cursor-pointer rounded py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-500">Detalhes opcionais do briefing</summary>
+          <details open={request ? true : undefined} className={insetClass + ' group px-3'}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-500 [&::-webkit-details-marker]:hidden">
+              Detalhes opcionais do briefing
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-[var(--bv-text-muted)] group-open:rotate-180" />
+            </summary>
             <div className="grid gap-3 pb-3 sm:grid-cols-2">
               {input('briefing.target_audience', 'Público-alvo', 'Ex: Clientes do Grupo BV', 'text', 2000)}
               {input('briefing.key_message', 'Mensagem principal', 'Ex: Conheça os benefícios da campanha', 'text', 2000)}
@@ -387,7 +398,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         <section aria-labelledby={prefix + 'delivery'} className={sectionClass}>
-          <h4 id={prefix + 'delivery'} className={headingClass}>Entrega</h4>
+          <h4 id={prefix + 'delivery'} className={headingClass}>
+            <span className={sectionIconClass}><CalendarDays aria-hidden="true" className="size-4" /></span>
+            Entrega
+          </h4>
           <div>
             {label('deadline', 'Prazo de entrega *')}
             <DateTimePicker {...fieldProps('deadline')} value={fields.deadline}
@@ -401,11 +415,11 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         {draftMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
-        <div className="grid gap-2 sm:flex sm:flex-wrap sm:justify-end">
+        <div className="request-actions grid gap-2 rounded-2xl border border-[var(--bv-border)] p-3 sm:flex sm:flex-wrap sm:justify-end">
           <Button type="button" variant="ghost" disabled={busy} onClick={onClose} className="min-h-11">Cancelar</Button>
           {!request && <Button type="button" variant="outline" disabled={busy} onClick={saveDraft}
             icon={<Save aria-hidden="true" className="size-4" />} className="min-h-11">Salvar rascunho</Button>}
-          <Button type="submit" loading={busy} icon={<Send aria-hidden="true" className="size-4" />} className="min-h-11">
+          <Button type="submit" loading={busy} icon={<Send aria-hidden="true" className="size-4" />} className="request-submit min-h-11">
             {request ? 'Salvar alterações' : 'Cadastrar Solicitação'}
           </Button>
         </div>

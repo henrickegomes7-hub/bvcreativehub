@@ -6,6 +6,7 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  className?: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl';
 }
@@ -15,6 +16,7 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   subtitle,
+  className = '',
   children,
   maxWidth = '2xl',
 }) => {
@@ -66,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Card */}
       <div 
-        className={`hub-dialog hub-enter relative z-10 my-2 flex max-h-[calc(100dvh-1rem)] w-full ${widthClasses[maxWidth]} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:my-8 sm:max-h-[calc(100dvh-4rem)]`}
+        className={`hub-dialog hub-enter relative z-10 my-2 flex max-h-[calc(100dvh-1rem)] w-full ${widthClasses[maxWidth]} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:my-8 sm:max-h-[calc(100dvh-4rem)] ${className}`}
         ref={dialog}
         tabIndex={-1}
         aria-labelledby={title ? heading : undefined}
