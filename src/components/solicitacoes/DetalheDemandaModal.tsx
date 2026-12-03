@@ -196,7 +196,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 <option value="in_progress">2. Em Produção</option>
                 <option value="review">3. Revisão Criativa / QA</option>
                 <option value="client_approval">4. Aprovação do Solicitante</option>
-                {canReview(currentUser,request) && ['review','client_approval'].includes(request.status) && <option value="approved">Registrar aprovação</option>}
+                {canReview(currentUser,request) && ['review','client_approval'].includes(request.status) && <option value="approved">5. Concluído e aprovado</option>}
               </select>
             )}
           </div>
