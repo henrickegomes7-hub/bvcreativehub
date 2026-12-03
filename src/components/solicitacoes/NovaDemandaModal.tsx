@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Save, Send } from 'lucide-react';
+import { Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
 import { ApiError } from '../../services/apiClient';
 import type { AssetFormat, CreativeRequest, CreativeRequestEditableFields, Department, RequestPriority, UserProfile } from '../../types';
@@ -54,6 +54,11 @@ function printMeasurement(value: string) {
   return /^\d+(?:[.,]\d+)?$/.test(text) ? Number(text.replace(',', '.')) : NaN;
 }
 
+function normalizeFormatSearch(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1x').trim();
+}
+
 function readDraft(key: string): Partial<Fields> | null {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -82,6 +87,22 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   const category = FORMAT_CATEGORIES.find(item => (item.options as readonly string[]).includes(normalizeAssetFormat(fields.format)));
   const template = (category ?? FORMAT_CATEGORIES[15]).briefing;
   const [printOnly, setPrintOnly] = useState(false);
+  const [formatSearch, setFormatSearch] = useState('');
+  const formatSearchTerms = normalizeFormatSearch(formatSearch).split(/\s+/).filter(Boolean);
+  const formatGroups = [
+    { label: 'Impressos e grandes formatos', options: PRINT_ASSET_FORMATS },
+    ...(!printOnly ? FORMAT_CATEGORIES.map(({ label, options }) => ({
+      label,
+      options: options.filter(option => !requiresPrintDimensions(option)),
+    })) : []),
+  ].map(({ label, options }) => ({
+    label,
+    options: options.filter(option => {
+      const searchable = normalizeFormatSearch(option + ' ' + label);
+      return formatSearchTerms.every(term => searchable.includes(term));
+    }),
+  })).filter(group => group.options.length > 0);
+  const selectedFormatMatches = formatGroups.some(group => group.options.includes(fields.format));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [draftMessage, setDraftMessage] = useState(draft ? 'Rascunho deste navegador recuperado.' : '');
@@ -235,19 +256,29 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
             </div>
             <div>
               {label('format', 'Formato do material *')}
+              <div className="relative mb-2">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+                <input type="search" aria-label="Pesquisar formato do material" aria-controls={prefix + 'format'}
+                  autoComplete="off" placeholder="Pesquisar formato" value={formatSearch}
+                  onChange={event => setFormatSearch(event.target.value)}
+                  onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+                  className={fieldClass + ' pl-9'} />
+              </div>
               <select {...fieldProps('format')} required value={fields.format}
                 onChange={event => changeFormat(event.target.value as AssetFormat)}
                 className={fieldClass}>
-                <optgroup label="Impressos e grandes formatos">
-                  {PRINT_ASSET_FORMATS.map(option => <option key={option} value={option}>{option}</option>)}
-                </optgroup>
-                {!printOnly && FORMAT_CATEGORIES.map(category => {
-                  const options = category.options.filter(option => !requiresPrintDimensions(option));
-                  return options.length > 0 && <optgroup key={category.label} label={category.label}>
+                {!selectedFormatMatches && <optgroup label="Formato selecionado">
+                  <option value={fields.format}>{fields.format}</option>
+                </optgroup>}
+                {formatGroups.map(({ label, options }) => (
+                  <optgroup key={label} label={label}>
                     {options.map(option => <option key={option} value={option}>{option}</option>)}
-                  </optgroup>;
-                })}
+                  </optgroup>
+                ))}
               </select>
+              <div role="status" className="text-xs text-slate-600 dark:text-slate-300">
+                {formatGroups.length === 0 && <p className="mt-1">Nenhum formato encontrado.</p>}
+              </div>
               <label className="mt-2 flex min-h-8 items-center gap-2 text-sm">
                 <input type="checkbox" checked={printOnly} onChange={event => {
                   const checked = event.target.checked;
