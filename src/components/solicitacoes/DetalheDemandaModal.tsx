@@ -122,18 +122,28 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
     setIsAdjustment(false);
   };
 
-  const handleApprovalSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveApproval = async (decision: ApprovalDecision, confirmedChecklist = checklist, feedback = approvalFeedback) => {
     if (submitting) return;
     setSubmitting(true);
     const saved = await onSubmitApproval(request.id, {
-      decision: approvalDecision,
-      feedback: approvalFeedback.trim() || APPROVAL_LABELS[approvalDecision],
-      checklist,
+      decision,
+      feedback: feedback.trim() || APPROVAL_LABELS[decision],
+      checklist: confirmedChecklist,
       delivery_reference:reference.trim(),
     });
     setSubmitting(false);
     if (saved) {setApprovalFeedback('');setReference('');}
+  };
+
+  const handleApprovalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveApproval(approvalDecision);
+  };
+
+  const confirmCompletion = () => {
+    const items = REQUIRED_CHECKLIST.map(item => '• ' + item).join('\n');
+    if (!window.confirm('Aprovar sem ressalvas e concluir a demanda? Ao confirmar, você declara que conferiu:\n\n' + items)) return;
+    void saveApproval('approved', REQUIRED_CHECKLIST.map(item => ({ item, checked: true })), '');
   };
 
   return (
@@ -178,7 +188,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           <div className="flex items-center gap-2">
             {canProduce && !request.archived_at && request.status !== 'approved' && (
               <select
-                disabled={advancing}
+                disabled={advancing || submitting}
                 value={request.status}
                 onChange={(e) => {
                   const target = e.target.value as RequestStatus;
@@ -187,7 +197,10 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                     alert(check.reason);
                     return;
                   }
-                  if(target==='approved'){setActiveTab('approval');return;}
+                  if (target === 'approved') {
+                    confirmCompletion();
+                    return;
+                  }
                   onUpdateStatus(request.id, target);
                 }}
                 className="text-xs font-semibold px-3 py-1.5 bg-white dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none"
