@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Save, Search, Send } from 'lucide-react';
+import { Check, ChevronDown, Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
 import { ApiError } from '../../services/apiClient';
 import type { AssetFormat, CreativeRequest, CreativeRequestEditableFields, Department, RequestPriority, UserProfile } from '../../types';
@@ -87,6 +87,9 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   const category = FORMAT_CATEGORIES.find(item => (item.options as readonly string[]).includes(normalizeAssetFormat(fields.format)));
   const template = (category ?? FORMAT_CATEGORIES[15]).briefing;
   const [printOnly, setPrintOnly] = useState(false);
+  const [formatPickerOpen, setFormatPickerOpen] = useState(false);
+  const formatTrigger = useRef<HTMLButtonElement>(null);
+  const formatSearchInput = useRef<HTMLInputElement>(null);
   const [formatSearch, setFormatSearch] = useState('');
   const formatSearchTerms = normalizeFormatSearch(formatSearch).split(/\s+/).filter(Boolean);
   const formatGroups = [
@@ -102,11 +105,20 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
       return formatSearchTerms.every(term => searchable.includes(term));
     }),
   })).filter(group => group.options.length > 0);
-  const selectedFormatMatches = formatGroups.some(group => group.options.includes(fields.format));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [draftMessage, setDraftMessage] = useState(draft ? 'Rascunho deste navegador recuperado.' : '');
   const departmentId = fields.department_id || departments.find(dept => dept.id === currentUser.department_id)?.id || departments[0]?.id || '';
+
+  useEffect(() => {
+    if (isOpen && formatPickerOpen) formatSearchInput.current?.focus();
+  }, [isOpen, formatPickerOpen]);
+
+  function closeFormatPicker() {
+    setFormatPickerOpen(false);
+    setFormatSearch('');
+    formatTrigger.current?.focus();
+  }
 
   function update<Key extends keyof Fields>(key: Key, value: Fields[Key]) {
     setFields(previous => ({ ...previous, [key]: value }));
@@ -254,30 +266,54 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
               </select>
               {errorFor('department_id')}
             </div>
-            <div>
-              {label('format', 'Formato do material *')}
-              <div className="relative mb-2">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
-                <input type="search" aria-label="Pesquisar formato do material" aria-controls={prefix + 'format'}
-                  autoComplete="off" placeholder="Pesquisar formato" value={formatSearch}
-                  onChange={event => setFormatSearch(event.target.value)}
-                  onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
-                  className={fieldClass + ' pl-9'} />
-              </div>
-              <select {...fieldProps('format')} required value={fields.format}
-                onChange={event => changeFormat(event.target.value as AssetFormat)}
-                className={fieldClass}>
-                {!selectedFormatMatches && <optgroup label="Formato selecionado">
-                  <option value={fields.format}>{fields.format}</option>
-                </optgroup>}
-                {formatGroups.map(({ label, options }) => (
-                  <optgroup key={label} label={label}>
-                    {options.map(option => <option key={option} value={option}>{option}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <div role="status" className="text-xs text-slate-600 dark:text-slate-300">
-                {formatGroups.length === 0 && <p className="mt-1">Nenhum formato encontrado.</p>}
+            <div className="min-w-0" onKeyDown={event => {
+              if (event.key !== 'Escape' || !formatPickerOpen) return;
+              event.preventDefault();
+              event.stopPropagation();
+              closeFormatPicker();
+            }}>
+              <label id={prefix + 'format-label'} htmlFor={prefix + 'format'} className="mb-1 block text-sm font-semibold">
+                Formato do material *
+              </label>
+              <button {...fieldProps('format')} ref={formatTrigger} type="button"
+                aria-labelledby={prefix + 'format-label ' + prefix + 'format-value'}
+                aria-expanded={formatPickerOpen} aria-controls={prefix + 'format-picker'}
+                onClick={() => formatPickerOpen ? closeFormatPicker() : setFormatPickerOpen(true)}
+                className={fieldClass + ' flex items-center justify-between gap-2 text-left'}>
+                <span id={prefix + 'format-value'} className="min-w-0 truncate">{fields.format}</span>
+                <ChevronDown aria-hidden="true" className={formatPickerOpen ? 'size-4 shrink-0 rotate-180' : 'size-4 shrink-0'} />
+              </button>
+              <div id={prefix + 'format-picker'} hidden={!formatPickerOpen}
+                className="mt-1 rounded-lg border border-slate-300 p-2 dark:border-[#1F3057] dark:bg-[#0A1329]">
+                {formatPickerOpen && <>
+                  <div className="relative">
+                    <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+                    <input ref={formatSearchInput} type="search" aria-label="Pesquisar formato do material"
+                      aria-controls={prefix + 'format-options'} autoComplete="off"
+                      placeholder="Pesquisar formato" value={formatSearch}
+                      onChange={event => setFormatSearch(event.target.value)}
+                      onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+                      className={fieldClass + ' pl-9'} />
+                  </div>
+                  <div id={prefix + 'format-options'} className="mt-2 max-h-56 overflow-y-auto">
+                    {formatGroups.map(({ label, options }) => (
+                      <div key={label} role="group" aria-label={label}>
+                        <p className="px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</p>
+                        {options.map(option => (
+                          <button key={option} type="button" aria-pressed={option === fields.format}
+                            onClick={() => { changeFormat(option); closeFormatPicker(); }}
+                            className="flex w-full items-center justify-between gap-2 rounded px-2 py-2 text-left text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-950">
+                            {option}
+                            {option === fields.format && <Check aria-hidden="true" className="size-4 shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                    <div role="status" className="text-xs text-slate-600 dark:text-slate-300">
+                      {formatGroups.length === 0 && <p className="p-2">Nenhum formato encontrado.</p>}
+                    </div>
+                  </div>
+                </>}
               </div>
               <label className="mt-2 flex min-h-8 items-center gap-2 text-sm">
                 <input type="checkbox" checked={printOnly} onChange={event => {
