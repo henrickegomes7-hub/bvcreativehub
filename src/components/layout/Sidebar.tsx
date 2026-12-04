@@ -199,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ShieldCheck className="w-3.5 h-3.5 text-[#B4C70E]" />
             <div className="leading-tight">
               <p className="text-[11px] font-medium text-slate-200">
-                {isAdmin ? 'Área administrativa' : 'Área do funcionário'}
+                {isAdmin ? 'Área administrativa' : 'Área do Solicitante'}
               </p>
               <p className="text-[10px] text-slate-400">{isAdmin ? 'Acesso exclusivo' : 'Somente seus pedidos'}</p>
             </div>
