@@ -505,10 +505,13 @@ export default function App() {
   };
 
   const handleUserUpdated = (user: AuthUser) => {
-    const departmentId = departments[0]?.id || '';
-    setUsers(current => current.map(item => item.id === user.id
-      ? toUserProfile(user, departmentId)
-      : item));
+    setUsers(current => current.map(item => {
+      if (item.id !== user.id) return item;
+      return {
+        ...toUserProfile(user, item.department_id),
+        avatar_url: user.avatar_url ?? item.avatar_url,
+      };
+    }));
   };
 
   if (authLoading) return (
