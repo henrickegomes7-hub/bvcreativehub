@@ -335,7 +335,6 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       data.status=body.status;
     } else if(action==='approvals'){
       if(!mayReview(req,data)){await reject(403,'Você não tem permissão para aprovar esta demanda.');return;}
-      if(!['review','client_approval'].includes(data.status)){await reject(409,'Esta demanda saiu da fila de aprovação. Atualize a fila para continuar.');return;}
       if(!['approved','approved_with_notes','changes_requested'].includes(body.decision) ||
          typeof body.feedback!=='string' || body.feedback.length>5000 ||
          !Array.isArray(body.checklist) || body.checklist.length>50 ||

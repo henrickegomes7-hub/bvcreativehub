@@ -186,7 +186,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
           {/* Quick Status Advance Button */}
           <div className="flex items-center gap-2">
-            {canProduce && !request.archived_at && request.status !== 'approved' && (
+            {(canProduce || canReview(currentUser, request)) && !request.archived_at && request.status !== 'approved' && (
               <select
                 disabled={advancing || submitting}
                 value={request.status}
@@ -209,7 +209,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 <option value="in_progress">2. Em Produção</option>
                 <option value="review">3. Revisão Criativa / QA</option>
                 <option value="client_approval">4. Aprovação do Solicitante</option>
-                {canReview(currentUser,request) && ['review','client_approval'].includes(request.status) && <option value="approved">5. Concluído e aprovado</option>}
+                {canReview(currentUser,request) && <option value="approved">5. Concluído e aprovado</option>}
               </select>
             )}
           </div>

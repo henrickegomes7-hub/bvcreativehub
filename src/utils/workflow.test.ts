@@ -18,6 +18,11 @@ test('requester is forbidden from moving backlog to in_progress directly', () =>
   assert.equal(result.allowed, false);
 });
 
+test('art director can conclude a demand from production', () => {
+  const result = canTransition('in_progress', 'approved', 'art_director');
+  assert.equal(result.allowed, true);
+});
+
 test('productivity metrics calculates approval rate and department count accurately', () => {
   const mockRequests: Partial<CreativeRequest>[] = [
     {
