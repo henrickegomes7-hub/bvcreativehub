@@ -392,7 +392,9 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
               {input('briefing.key_message', 'Mensagem principal', 'Ex: Conheça os benefícios da campanha', 'text', 2000)}
               {input('briefing.cta_text', 'Chamada para ação', 'Ex: Saiba mais', 'text', 500)}
               {input('briefing.mandatory_elements', 'Elementos obrigatórios da peça', 'Separe por vírgulas')}
-              {input('tags', 'Tags', 'Separe por vírgulas')}
+              <div className="sm:col-span-2 sm:mx-auto sm:w-1/2 [&>div>label]:text-center [&>div>input]:text-center">
+                {input('tags', 'Tags', 'Separe por vírgulas')}
+              </div>
             </div>
           </details>
         </section>
