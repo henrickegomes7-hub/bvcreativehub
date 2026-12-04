@@ -58,6 +58,7 @@ export default function App() {
   const [pushEnabled,setPushEnabled]=useState(false);
   const [pushLoading,setPushLoading]=useState(false);
   const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);
+  const [isOffline,setIsOffline]=useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
   const readNotifications = React.useRef(new Set<string>());
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -159,12 +160,39 @@ export default function App() {
   }, [currentUser?.id,currentUser?.role]);
 
   useEffect(() => {
+    if (!currentUser) return;
+    const requestId = new URLSearchParams(location.search).get('request');
+    if (!requestId) return;
+    void apiClient.getRequest(requestId).then(({ request }) => {
+      setSelectedRequest(summary(request));
+      setSelectedRequestId(request.id);
+      setInitialApproval(false);
+      const url = new URL(location.href);
+      url.searchParams.delete('request');
+      window.history.replaceState({}, '', url);
+    }).catch(() => {
+      alert('Não foi possível abrir a demanda vinculada à notificação.');
+    });
+  }, [currentUser?.id]);
+
+  useEffect(() => {
     const captureInstallPrompt=(event:Event)=>{
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
     };
     window.addEventListener('beforeinstallprompt',captureInstallPrompt);
     return()=>window.removeEventListener('beforeinstallprompt',captureInstallPrompt);
+  }, []);
+
+  useEffect(() => {
+    const updateConnection = () => setIsOffline(navigator.onLine === false);
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+    updateConnection();
+    return () => {
+      window.removeEventListener('online', updateConnection);
+      window.removeEventListener('offline', updateConnection);
+    };
   }, []);
 
   useEffect(() => {
@@ -538,6 +566,11 @@ export default function App() {
 
   return (
     <div className="flex h-dvh bg-[#EEF2F7] dark:bg-[#070c16] text-[#171A19] dark:text-[#F8FAFC] overflow-hidden transition-colors duration-200">
+      {isOffline && (
+        <div role="status" className="fixed inset-x-3 top-3 z-[100] rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 shadow-lg dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          Você está offline. Os dados exibidos podem estar desatualizados.
+        </div>
+      )}
       {/* Sidebar Navigation */}
       <Sidebar
         isRootAdmin={isAdmin}

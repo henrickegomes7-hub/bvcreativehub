@@ -34,10 +34,20 @@ async function sendStatusPush(requesterId:string,requestId:string,code:string,ti
       message:`A demanda "${title}" mudou de etapa.`,
       requestId,
     });
-    await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
+    const results = await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
       endpoint:subscription.endpoint,
       keys:{p256dh:subscription.p256dh,auth:subscription.auth},
     },payload)));
+    await Promise.all(results.map(async (result, index) => {
+      if (result.status !== 'rejected') return;
+      const statusCode = (result.reason as { statusCode?: number } | null)?.statusCode;
+      if (statusCode === 404 || statusCode === 410) {
+        await pool.query(
+          'DELETE FROM app_push_subscriptions WHERE user_id=$1 AND endpoint=$2',
+          [requesterId, subscriptions[index].endpoint],
+        );
+      }
+    }));
   } catch (error) {
     console.warn('Falha ao enviar notificação push:', databaseErrorName(error));
   }
@@ -60,10 +70,20 @@ async function sendNewRequestPush(requestId:string,code:string,title:string,requ
       message:`${requesterName} enviou "${title}".`,
       requestId,
     });
-    await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
+    const results = await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
       endpoint:subscription.endpoint,
       keys:{p256dh:subscription.p256dh,auth:subscription.auth},
     },payload)));
+    await Promise.all(results.map(async (result, index) => {
+      if (result.status !== 'rejected') return;
+      const statusCode = (result.reason as { statusCode?: number } | null)?.statusCode;
+      if (statusCode === 404 || statusCode === 410) {
+        await pool.query(
+          'DELETE FROM app_push_subscriptions WHERE endpoint=$1',
+          [subscriptions[index].endpoint],
+        );
+      }
+    }));
   } catch (error) {
     console.warn('Falha ao enviar notificação de nova demanda:', databaseErrorName(error));
   }
