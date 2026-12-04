@@ -17,7 +17,7 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4C70E] disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
+  const baseStyles = 'inline-flex touch-manipulation items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4C70E] disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
 
   const variantStyles = {
     primary: 'bg-[#172F62] hover:bg-[#213F78] text-white shadow-[0_8px_20px_-12px_#172F62] dark:bg-[#2154a2] dark:hover:bg-[#2b65ba]',

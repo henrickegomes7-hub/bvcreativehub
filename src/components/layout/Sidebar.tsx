@@ -155,7 +155,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 return (
                   <button
                     key={item.id}
-                    onClick={() => onSelectTab(item.id)}
+                    onClick={() => {
+                      onSelectTab(item.id);
+                      if (isOpen) onClose();
+                    }}
                     aria-current={isActive ? 'page' : undefined}
                     className={`hub-nav-item flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-sky-300 md:text-xs ${
                       isActive

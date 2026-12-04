@@ -75,6 +75,8 @@ export default function App() {
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchQueryDebounced, setSearchQueryDebounced] = useState('');
+  const workspaceRef = React.useRef<HTMLElement>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [isNewRequestOpen, setIsNewRequestOpen] = useState(false);
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
@@ -185,6 +187,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setSearchQueryDebounced(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     const updateConnection = () => setIsOffline(navigator.onLine === false);
     window.addEventListener('online', updateConnection);
     window.addEventListener('offline', updateConnection);
@@ -226,7 +233,7 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const query = {...filters, attention: activeTab === 'solicitacoes' ? filters.attention ?? '' : '', q: searchQuery};
+  const query = {...filters, attention: activeTab === 'solicitacoes' ? filters.attention ?? '' : '', q: searchQueryDebounced};
   const listController=React.useRef<AbortController>(null);
   const refreshList = async (signal?: AbortSignal) => {
     listController.current?.abort();
@@ -273,7 +280,10 @@ export default function App() {
     timer=setTimeout(refresh,250);
     document.addEventListener('visibilitychange',refresh);
     return()=>{controller.abort();listController.current?.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);requestListRevision.current++;};
-  },[currentUser?.id,activeTab,searchQuery,JSON.stringify(filters)]);
+  },[currentUser?.id,activeTab,searchQueryDebounced,JSON.stringify(filters)]);
+  useEffect(() => {
+    workspaceRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeTab]);
   useEffect(()=>{
     let active=true;setSelectedRequest(null);
     if(selectedRequestId) void apiClient.getRequest(selectedRequestId).then(result=>{if(active)setSelectedRequest(result.request);}).catch(error=>{if(active)alert(error.message);});
@@ -616,7 +626,7 @@ export default function App() {
         />
 
         {/* Scrollable View Container */}
-        <main data-view={visibleTab} className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto">
+        <main ref={workspaceRef} data-view={visibleTab} className="hub-workspace relative isolate min-h-0 flex-1 overflow-y-auto">
           <div className="hub-scroll-progress" aria-hidden="true"><span /></div>
           <div className="p-3 sm:p-5 md:p-8">
 

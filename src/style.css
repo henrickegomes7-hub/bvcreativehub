@@ -44,10 +44,12 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bv-bg);
     color: var(--bv-text);
+    overscroll-behavior-y: none;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   button, input, select, textarea { font: inherit; }
+  button, [role="button"], a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid var(--bv-green); outline-offset: 3px; }
   ::selection { background: #D26C0066; color: white; }
 
@@ -70,6 +72,10 @@
   background: radial-gradient(ellipse 46rem 30rem at 86% -12%, #D26C0016, transparent 72%),
     radial-gradient(ellipse 48rem 34rem at -12% 62%, #172F6216, transparent 72%),
     linear-gradient(145deg, #f7f9fc, #e9eef6 58%, #f4f6fa);
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  contain: layout;
 }
 .dark .hub-auth { background: radial-gradient(ellipse 38rem 30rem at 20% 5%, #172F6269, transparent 75%), radial-gradient(ellipse 30rem 28rem at 90% 95%, #D26C0029, transparent 75%), #070c16; }
 .hub-auth-light {
@@ -217,11 +223,6 @@
       animation: hub-scroll-distance linear both;
       animation-timeline: --workspace-scroll;
     }
-    .hub-workspace:is([data-view="dashboard"], [data-view="solicitacoes"], [data-view="relatorios"]) .hub-panel:not(:focus-within) {
-      animation: hub-scroll-entry linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 65%;
-    }
   }
 }
 @keyframes hub-scroll-distance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -237,11 +238,31 @@
   animation: hub-loading-spin 1.25s linear infinite;
 }
 
+.hub-dialog [class*="overflow-y-auto"],
+.hub-workspace [class*="overflow-y-auto"],
+.hub-workspace [class*="overflow-auto"] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+.hub-panel,
+.hub-inset,
+.hub-kanban-column {
+  contain: layout style;
+}
+
 @keyframes hub-loading-spin { to { transform: rotate(1turn); } }
 
 @media (prefers-reduced-motion: reduce) {
   .hub-loading-ring { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+@media (max-width: 767px) {
+  .hub-modal-backdrop { backdrop-filter: none; }
+  .hub-panel, .hub-header, .hub-dialog { backdrop-filter: none; }
+  .hub-enter { animation-duration: .18s; }
 }
 
 /* Custom scrollbars */

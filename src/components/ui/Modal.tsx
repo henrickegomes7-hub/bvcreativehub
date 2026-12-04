@@ -61,13 +61,13 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-2 sm:items-center sm:p-4">
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity"
+        className="hub-modal-backdrop fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal Card */}
-      <div 
+      <div
         className={`hub-dialog hub-enter relative z-10 my-2 flex max-h-[calc(100dvh-1rem)] w-full ${widthClasses[maxWidth]} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:my-8 sm:max-h-[calc(100dvh-4rem)] ${className}`}
         ref={dialog}
         tabIndex={-1}
