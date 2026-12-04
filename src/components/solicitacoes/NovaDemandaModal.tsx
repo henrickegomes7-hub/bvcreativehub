@@ -415,11 +415,11 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         {draftMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
-        <div className="request-actions grid gap-2 rounded-2xl border border-[var(--bv-border)] p-3 sm:flex sm:flex-wrap sm:justify-end">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose} className="min-h-11">Cancelar</Button>
+        <div className="request-actions grid grid-cols-1 gap-2 rounded-2xl border border-[var(--bv-border)] p-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+          <Button type="button" variant="ghost" disabled={busy} onClick={onClose} className="min-h-11 sm:justify-self-start">Cancelar</Button>
           {!request && <Button type="button" variant="outline" disabled={busy} onClick={saveDraft}
-            icon={<Save aria-hidden="true" className="size-4" />} className="min-h-11">Salvar rascunho</Button>}
-          <Button type="submit" loading={busy} icon={<Send aria-hidden="true" className="size-4" />} className="request-submit min-h-11">
+            icon={<Save aria-hidden="true" className="size-4" />} className="min-h-11 sm:justify-self-center">Salvar rascunho</Button>}
+          <Button type="submit" loading={busy} icon={<Send aria-hidden="true" className="size-4" />} className="request-submit min-h-11 sm:justify-self-end">
             {request ? 'Salvar alterações' : 'Cadastrar Solicitação'}
           </Button>
         </div>
