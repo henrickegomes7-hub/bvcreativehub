@@ -112,7 +112,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
         <div
           role="dialog"
           aria-label="Selecionar prazo de entrega"
-          className="mt-2 w-full max-w-[22rem] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5 dark:border-[#2A3B60] dark:bg-[#0E172E] dark:ring-white/5"
+          className="mx-auto mt-2 w-full max-w-[22rem] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5 dark:border-[#2A3B60] dark:bg-[#0E172E] dark:ring-white/5"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
             <button
