@@ -11,11 +11,11 @@ Aplicação do Grupo BV para solicitar materiais criativos e acompanhar briefing
 ## Funcionalidades
 
 - **Acesso e perfil** — cadastro de colaborador com e-mail e confirmação de senha, login, recuperação por código enviado por e-mail e foto de perfil por upload.
-- **Solicitações** — briefing estruturado, rascunho salvo no navegador, validação de prazo e contatos de entrega e confirmação com código após o envio. Para materiais impressos, o formulário exige largura, altura e unidade.
+- **Solicitações** — briefing estruturado, rascunho salvo no navegador, validação de prazo e contatos de entrega e confirmação com código após o envio. Para materiais impressos, o formulário exige largura, altura e unidade. Cada demanda aceita até 10 anexos PDF, JPEG, PNG, WebP ou ZIP de até 4 MB.
 - **Acompanhamento** — dashboards por perfil, pesquisa, filtros, cards no celular, detalhes da demanda e atalhos para as pendências da equipe.
 - **Produção e aprovação** — Kanban, atribuição de responsável e aprovador, comentários, checklist e parecer formal. Reabertura e arquivamento registram motivo.
-- **Histórico e avisos** — linha do tempo com mudanças de etapa, atribuições, comentários e pareceres. O sino avisa o solicitante sobre ajustes e conclusão. As marcações de leitura ficam salvas no navegador.
-- **Gestão** — calendário, relatórios com indicadores de produtividade e SLA, exportação de demandas em CSV, gestão de departamentos e acessos e convites para perfis da equipe.
+- **Histórico e avisos** — linha do tempo com mudanças de etapa, atribuições, comentários, anexos e pareceres. Notificações e marcações de leitura são persistidas no banco e sincronizadas entre dispositivos; avisos push são opcionais.
+- **Gestão** — calendário, relatórios com indicadores de produtividade e SLA, exportação de demandas em CSV, gestão de departamentos, convites, permissões e ativação de contas.
 
 ## Perfis
 

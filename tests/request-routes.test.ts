@@ -98,19 +98,22 @@ test('admin notifications persist new requests in the notification list', async 
     else process.env.ADMIN_EMAIL = previousEmail;
   });
   const admin = { id: '00000000-0000-4000-8000-000000000001', role: 'admin', name: 'Admin', email: 'admin@example.invalid' };
-  const request = {
+  const notification = {
     id: '00000000-0000-4000-8000-000000000002',
-    request_id: '00000000-0000-4000-8000-000000000002',
+    request_id: '00000000-0000-4000-8000-000000000003',
     request_code: 'BV-2026-101',
     created_at: '2026-12-03T14:00:00.000Z',
-    message: 'Campanha de Natal',
-    requester_name: 'Mariana',
+    message: 'Mariana enviou: Campanha de Natal',
+    type: 'new_request',
+    title: 'Nova solicitação recebida',
+    read: false,
   };
   const query = t.mock.method(getPool(), 'query', async (sql: string) => {
     if (sql.includes('FROM app_sessions')) return { rows: [admin] };
-    assert.match(sql, /FROM creative_requests/);
-    assert.match(sql, /ORDER BY created_at DESC/);
-    return { rows: [request] };
+    if (sql.startsWith('UPDATE app_notifications')) return { rowCount: 1 };
+    assert.match(sql, /FROM app_notifications/);
+    assert.match(sql, /ORDER BY n\.created_at DESC/);
+    return { rows: [notification] };
   });
   const response = await fetch(origin + '/requests/notifications', {
     headers: { cookie: 'bv_hub_session=admin-notifications-session' },
@@ -118,17 +121,69 @@ test('admin notifications persist new requests in the notification list', async 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     notifications: [{
-      id: request.id,
-      created_at: request.created_at,
-      request_id: request.request_id,
-      request_code: request.request_code,
-      message: 'Mariana enviou: Campanha de Natal',
-      type: 'new_request',
-      title: 'Nova solicitação recebida',
-      read: false,
+      ...notification,
     }],
   });
-  assert.equal(query.mock.callCount(), 2);
+  const markedRead = await fetch(`${origin}/requests/notifications/${notification.id}/read`, {
+    method: 'POST',
+    headers: { cookie: 'bv_hub_session=admin-notifications-session' },
+  });
+  assert.equal(markedRead.status, 204);
+  assert.match(String(query.mock.calls.at(-1)?.arguments[0]), /WHERE id=\$1 AND user_id=\$2/);
+  assert.equal(query.mock.callCount(), 4);
+});
+
+test('admin account updates reject role escalation and revoke sessions after a valid change', async t => {
+  const previousEmail = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = 'admin@example.invalid';
+  t.after(() => {
+    if (previousEmail === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = previousEmail;
+  });
+  const admin = { id: '00000000-0000-4000-8000-000000000001', role: 'admin', name: 'Admin', email: 'admin@example.invalid' };
+  const userId = '00000000-0000-4000-8000-000000000002';
+  t.mock.method(getPool(), 'query', async (sql: string) => {
+    assert.match(sql, /FROM app_sessions/);
+    return { rows: [admin] };
+  });
+  const statements: string[] = [];
+  const connect = t.mock.method(getPool(), 'connect', async () => ({
+    query: async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith('UPDATE app_users')) {
+        return { rows: [{ id: userId, name: 'Mariana', email: 'mariana@example.invalid', role: 'designer', active: false }] };
+      }
+      return { rows: [] };
+    },
+    release: () => {},
+  }));
+  const headers = { cookie: 'bv_hub_session=admin-update-session', 'content-type': 'application/json' };
+  const url = `${origin}/users/${userId}`;
+  assert.equal((await fetch(url, { method: 'PATCH', headers, body: JSON.stringify({ role: 'admin', active: true }) })).status, 400);
+  assert.equal(connect.mock.callCount(), 0);
+  const updated = await fetch(url, { method: 'PATCH', headers, body: JSON.stringify({ role: 'designer', active: false }) });
+  assert.equal(updated.status, 200);
+  assert.deepEqual((await updated.json()).user, {
+    id: userId, name: 'Mariana', email: 'mariana@example.invalid', role: 'designer', active: false,
+  });
+  assert.ok(statements.some(sql => sql.includes('DELETE FROM app_sessions')));
+  assert.ok(statements.some(sql => sql.includes('DELETE FROM app_password_resets')));
+});
+
+test('file uploads reject a mismatched declared media type before storage', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', name: 'Ana', email: 'ana@example.invalid' };
+  t.mock.method(getPool(), 'query', async () => ({ rows: [user] }));
+  const response = await fetch(`${origin}/requests/00000000-0000-4000-8000-000000000002/files`, {
+    method: 'POST',
+    headers: {
+      cookie: 'bv_hub_session=file-upload-session',
+      'content-type': 'application/octet-stream',
+      'x-file-name': encodeURIComponent('brief.pdf'),
+      'x-file-type': 'image/png',
+    },
+    body: Buffer.from('%PDF-1.7 test'),
+  });
+  assert.equal(response.status, 400);
 });
 
 test('password reset separates a rejected Gmail token from a storage failure', async t => {

@@ -1,4 +1,4 @@
-import { ApprovalInput, CreativeRequest, CreativeRequestEditableFields, NotificationItem, UserProfile } from '../types';
+import { ApprovalInput, CreativeRequest, CreativeRequestEditableFields, NotificationItem, RequestFile, UserProfile } from '../types';
 import { Department } from '../types';
 
 export interface AuthUser {
@@ -81,11 +81,31 @@ export const apiClient = {
   invite: (email:string,role:string) => request('/api/invitations',{method:'POST',body:JSON.stringify({email,role})}),
   invitations: () => request<{invitations:any[]}>('/api/invitations'),
   revokeInvitation: (id:string) => request('/api/invitations/'+id,{method:'DELETE'}),
-  updateUser: (id:string,role:string,active:boolean) => request('/api/users/'+id,{method:'PATCH',body:JSON.stringify({role,active})}),
+  updateUser: (id:string,role:string,active:boolean) => request<{user:AuthUser}>('/api/users/'+id,{method:'PATCH',body:JSON.stringify({role,active})}),
   assignApprover: (id:string, approverId:string|null) => request<{request:CreativeRequest}>('/api/requests/'+id+'/approver',{method:'PATCH',body:JSON.stringify({approverId})}),
   lifecycle: (id:string,action:'reopen'|'archive',reason:string) => request<{request:CreativeRequest}>('/api/requests/'+id+'/'+action,{method:'POST',body:JSON.stringify({reason})}),
   getDepartments: () => request<{ departments: Department[] }>('/api/departments'),
+  getRequestFiles: (requestId: string) => request<{ files: RequestFile[] }>(`/api/requests/${encodeURIComponent(requestId)}/files`),
+  uploadRequestFile: async (requestId: string, file: File) => {
+    const response = await fetch(`/api/requests/${encodeURIComponent(requestId)}/files`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+        'X-File-Type': file.type,
+      },
+      body: file,
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { error?: string } | null;
+      throw new ApiError(response.status, body?.error || `Falha ao enviar o arquivo (${response.status}).`);
+    }
+    return response.json() as Promise<{ file: RequestFile; history: NonNullable<CreativeRequest['history']> }>;
+  },
   getNotifications: (signal?: AbortSignal) => request<{ notifications: NotificationItem[] }>('/api/requests/notifications', { signal }),
+  markNotificationRead: (id: string) => request<void>('/api/requests/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
+  markAllNotificationsRead: () => request<void>('/api/requests/notifications/read-all', { method: 'POST' }),
   getPushPublicKey: () => request<{ publicKey: string | null }>('/api/push/vapid-public-key'),
   subscribePush: (subscription: PushSubscription) =>
     request<{ enabled: boolean }>('/api/push/subscribe', {

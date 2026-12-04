@@ -54,12 +54,12 @@ export default function App() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationError, setNotificationError] = useState('');
   const [pushSupported,setPushSupported]=useState(pushNotificationsSupported);
   const [pushEnabled,setPushEnabled]=useState(false);
   const [pushLoading,setPushLoading]=useState(false);
   const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);
   const [isOffline,setIsOffline]=useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
-  const readNotifications = React.useRef(new Set<string>());
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -123,20 +123,19 @@ export default function App() {
   useEffect(() => {
     if (!currentUser || !['requester','admin'].includes(currentUser.role)) return;
     const controller = new AbortController();
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem('bv_notification_reads:' + currentUser.id) ?? '[]');
-      readNotifications.current = new Set(Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : []);
-    } catch {
-      readNotifications.current = new Set();
-    }
     const refresh = async () => {
       if (document.hidden || controller.signal.aborted) return;
       try {
         const result = await apiClient.getNotifications(controller.signal);
         if (!controller.signal.aborted) {
-          setNotifications(result.notifications.map(item => ({ ...item, read: readNotifications.current.has(item.id) })));
+          setNotifications(result.notifications);
+          setNotificationError('');
         }
-      } catch { /* Keep existing notices available if a refresh fails. */ }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setNotificationError(error instanceof Error ? error.message : 'Não foi possível carregar as notificações.');
+        }
+      }
     };
     void refresh();
     const timer = window.setInterval(refresh, 30_000);
@@ -452,22 +451,26 @@ export default function App() {
     }
   };
 
-  const markNotificationsRead = (ids: string[]) => {
-    for (const id of ids) {
-      readNotifications.current.delete(id);
-      readNotifications.current.add(id);
-    }
-    const recent = [...readNotifications.current].slice(-200);
-    readNotifications.current = new Set(recent);
-    if (currentUser) {
-      try { localStorage.setItem('bv_notification_reads:' + currentUser.id, JSON.stringify(recent)); } catch { /* Storage is optional. */ }
-    }
-    setNotifications(items => items.map(item => readNotifications.current.has(item.id) ? { ...item, read: true } : item));
+  const markNotificationsRead = (ids: string[], markAll = false) => {
+    const selected = new Set(ids);
+    const previousReadState = new Map(notifications.map(item => [item.id, item.read]));
+    setNotifications(items => items.map(item => selected.has(item.id) ? { ...item, read: true } : item));
+    const save = markAll
+      ? apiClient.markAllNotificationsRead()
+      : Promise.all(ids.map(id => apiClient.markNotificationRead(id))).then(() => undefined);
+    void save.then(() => setNotificationError('')).catch(error => {
+      setNotifications(items => items.map(item => previousReadState.has(item.id)
+        ? { ...item, read: previousReadState.get(item.id)! }
+        : item));
+      const message = error instanceof Error ? error.message : 'Não foi possível atualizar as notificações.';
+      setNotificationError(message);
+      alert(message);
+    });
   };
 
   const handleMarkNotificationRead = (id: string) => markNotificationsRead([id]);
   const handleMarkAllNotificationsRead = () => {
-    markNotificationsRead(notifications.map(item => item.id));
+    markNotificationsRead(notifications.map(item => item.id), true);
   };
 
   const handleTogglePushNotifications=async()=>{
@@ -499,6 +502,13 @@ export default function App() {
   const handleSaveDepartment = async (dept: Department) => {
     const { department } = await apiClient.createDepartment(dept);
     setDepartments((current) => [...current, department]);
+  };
+
+  const handleUserUpdated = (user: AuthUser) => {
+    const departmentId = departments[0]?.id || '';
+    setUsers(current => current.map(item => item.id === user.id
+      ? toUserProfile(user, departmentId)
+      : item));
   };
 
   if (authLoading) return (
@@ -606,6 +616,7 @@ export default function App() {
           onLogout={handleLogout}
           onOpenProfile={() => setIsProfileOpen(true)}
           notifications={notifications}
+          notificationError={notificationError}
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           pushSupported={pushSupported}
@@ -742,6 +753,7 @@ export default function App() {
                   users={users}
                   databaseConfigured={authStatus?.configured ?? false}
                   onSaveDepartment={handleSaveDepartment}
+                  onUserUpdated={handleUserUpdated}
                 />
               )}
             </React.Suspense>

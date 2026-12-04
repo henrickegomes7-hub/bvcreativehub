@@ -126,84 +126,48 @@ requestQueries.get('/requests/export',requireUser,async(req:AuthenticatedRequest
   }catch{res.status(503).json({error:'Não foi possível exportar as demandas.'});}
 });
 requestQueries.get('/requests/notifications', requireUser, async (req: AuthenticatedRequest, res) => {
-  if (req.user?.role === 'admin') {
-    try {
-      const { rows } = await getPool().query(
-        `SELECT id::text AS id, data->>'created_at' AS created_at,
-                id AS request_id, code AS request_code,
-                data->>'title' AS message, data->>'requester_name' AS requester_name
-         FROM creative_requests
-         ORDER BY created_at DESC NULLS LAST, id DESC`,
-      );
-      res.json({ notifications: rows.map(({requester_name,...row})=>({
-        ...row,
-        type:'new_request',
-        title:'Nova solicitação recebida',
-        message:`${requester_name || 'Um solicitante'} enviou: ${row.message}`,
-        read:false,
-      })) });
-    } catch {
-      res.status(503).json({ error: 'Não foi possível carregar os avisos.' });
-    }
-    return;
-  }
-  if (req.user?.role !== 'requester') { res.json({ notifications: [] }); return; }
   try {
     const { rows } = await getPool().query(
-      `SELECT * FROM (
-         SELECT approval->>'id' AS id,
-                approval->>'created_at' AS created_at,
-                r.id AS request_id,
-                r.code AS request_code,
-                r.data->>'title' AS message,
-                'approval' AS kind,
-                approval->>'decision' AS detail
-         FROM creative_requests r
-         CROSS JOIN LATERAL jsonb_array_elements(
-           CASE WHEN jsonb_typeof(r.data->'approvals') = 'array' THEN r.data->'approvals' ELSE '[]'::jsonb END
-         ) AS items(approval)
-         WHERE r.requester_id=$1
-           AND approval->>'decision' IN ('changes_requested', 'approved', 'approved_with_notes')
-         UNION ALL
-         SELECT e.id::text AS id,
-                e.created_at::text AS created_at,
-                r.id AS request_id,
-                r.code AS request_code,
-                r.data->>'title' AS message,
-                'status' AS kind,
-                e.snapshot->'after'->>'status' AS detail
-         FROM request_events e
-         JOIN creative_requests r ON r.id=e.request_id
-         WHERE r.requester_id=$1 AND e.action='status'
-       ) notices
-       ORDER BY created_at DESC NULLS LAST, id DESC`,
-      [req.user.id],
+      `SELECT n.id::text AS id,n.created_at::text AS created_at,
+              n.request_id::text AS request_id,r.code AS request_code,
+              n.message,n.type,n.title,(n.read_at IS NOT NULL) AS read
+       FROM app_notifications n
+       JOIN creative_requests r ON r.id=n.request_id
+       WHERE n.user_id=$1
+       ORDER BY n.created_at DESC,n.id DESC
+       LIMIT 100`,
+      [req.user!.id],
     );
-    const statusLabels:Record<string,string> = {
-      backlog:'Triagem / Backlog',
-      in_progress:'Em Produção',
-      review:'Revisão Criativa / QA',
-      client_approval:'Aprovação do Solicitante',
-      approved:'Concluído e aprovado',
-    };
-    res.json({ notifications: rows.map(({kind,detail,...row}) => {
-      if(kind==='approval'){
-        return {
-          ...row,
-          type:'approval',
-          title:detail==='changes_requested'?'Ajustes solicitados':'Demanda concluída',
-          read:false,
-        };
-      }
-      return {
-        ...row,
-        type:'status',
-        title:`Demanda em ${statusLabels[detail] || detail}`,
-        read:false,
-      };
-    }) });
+    res.json({ notifications: rows });
   } catch {
     res.status(503).json({ error: 'Não foi possível carregar os avisos.' });
+  }
+});
+requestQueries.post('/requests/notifications/read-all', requireUser, async (req: AuthenticatedRequest, res) => {
+  try {
+    await getPool().query(
+      'UPDATE app_notifications SET read_at=NOW() WHERE user_id=$1 AND read_at IS NULL',
+      [req.user!.id],
+    );
+    res.status(204).end();
+  } catch {
+    res.status(503).json({ error: 'Não foi possível atualizar as notificações.' });
+  }
+});
+requestQueries.post('/requests/notifications/:id/read', requireUser, async (req: AuthenticatedRequest, res) => {
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(req.params.id)) {
+    res.status(400).json({ error: 'Notificação inválida.' });
+    return;
+  }
+  try {
+    const result = await getPool().query(
+      'UPDATE app_notifications SET read_at=NOW() WHERE id=$1 AND user_id=$2',
+      [req.params.id, req.user!.id],
+    );
+    if (!result.rowCount) { res.sendStatus(404); return; }
+    res.status(204).end();
+  } catch {
+    res.status(503).json({ error: 'Não foi possível atualizar a notificação.' });
   }
 });
 requestQueries.get('/requests/:id',requireUser,async(req:AuthenticatedRequest,res)=>{

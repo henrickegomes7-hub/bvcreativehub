@@ -79,6 +79,73 @@ export function ensureDatabaseSchema(): Promise<void> {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (user_id, endpoint)
       )`);
+      await client.query(`CREATE TABLE IF NOT EXISTS app_notifications (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+        request_id UUID NOT NULL REFERENCES creative_requests(id) ON DELETE CASCADE,
+        source_key TEXT NOT NULL,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        read_at TIMESTAMPTZ,
+        UNIQUE (user_id, source_key)
+      )`);
+      await client.query('CREATE INDEX IF NOT EXISTS app_notifications_user_order ON app_notifications(user_id,created_at DESC,id DESC)');
+      await client.query(`CREATE TABLE IF NOT EXISTS app_request_files (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        request_id UUID NOT NULL REFERENCES creative_requests(id) ON DELETE CASCADE,
+        file_name VARCHAR(255) NOT NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 4194304),
+        content BYTEA NOT NULL,
+        uploaded_by UUID NOT NULL REFERENCES app_users(id),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await client.query('CREATE INDEX IF NOT EXISTS app_request_files_order ON app_request_files(request_id,created_at,id)');
+      await client.query(`CREATE TABLE IF NOT EXISTS request_events (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        request_id UUID NOT NULL REFERENCES creative_requests(id) ON DELETE RESTRICT,
+        actor_id UUID NOT NULL REFERENCES app_users(id),
+        action TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        snapshot JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await client.query('CREATE INDEX IF NOT EXISTS request_events_timeline ON request_events(request_id,created_at,id)');
+      await client.query('ALTER TABLE app_users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true');
+      await client.query(`INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message,created_at)
+        SELECT u.id,r.id,'request:'||r.id||':created','new_request','Nova solicitação recebida',
+               COALESCE(r.data->>'requester_name','Um solicitante')||' enviou: '||COALESCE(r.data->>'title','Nova demanda'),
+               r.created_at
+        FROM app_users u CROSS JOIN creative_requests r
+        WHERE u.role='admin' AND u.active
+        ON CONFLICT(user_id,source_key) DO NOTHING`);
+      await client.query(`INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message,created_at)
+        SELECT r.requester_id,r.id,'event:'||e.id,'status',
+               'Demanda em '||CASE e.snapshot->'after'->>'status'
+                 WHEN 'backlog' THEN 'Triagem / Backlog'
+                 WHEN 'in_progress' THEN 'Em Produção'
+                 WHEN 'review' THEN 'Revisão Criativa / QA'
+                 WHEN 'client_approval' THEN 'Aprovação do Solicitante'
+                 WHEN 'approved' THEN 'Concluído e aprovado'
+                 ELSE COALESCE(e.snapshot->'after'->>'status','etapa atual') END,
+               COALESCE(r.data->>'title','Demanda atualizada'),e.created_at
+        FROM request_events e JOIN creative_requests r ON r.id=e.request_id
+        WHERE e.action='status'
+        ON CONFLICT(user_id,source_key) DO NOTHING`);
+      await client.query(`INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message,created_at)
+        SELECT r.requester_id,r.id,'approval:'||(approval->>'id'),'approval',
+               CASE WHEN approval->>'decision'='changes_requested' THEN 'Ajustes solicitados' ELSE 'Demanda concluída' END,
+               COALESCE(r.data->>'title','Demanda atualizada'),(approval->>'created_at')::timestamptz
+        FROM creative_requests r
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(r.data->'approvals')='array' THEN r.data->'approvals' ELSE '[]'::jsonb END
+        ) AS approvals(approval)
+        WHERE approval->>'id' IS NOT NULL
+          AND approval->>'created_at' ~ '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}([.]\\d{3})?Z$'
+          AND approval->>'decision' IN ('changes_requested','approved','approved_with_notes')
+        ON CONFLICT(user_id,source_key) DO NOTHING`);
       const pushConfig = await client.query('SELECT public_key, private_key FROM app_push_config WHERE id = 1');
       if (!pushConfig.rowCount) {
         const keys = webpush.generateVAPIDKeys();

@@ -23,6 +23,7 @@ interface HeaderProps {
   onLogout: () => void;
   onOpenProfile: () => void;
   notifications: NotificationItem[];
+  notificationError: string;
   onMarkNotificationRead: (id: string) => void;
   onMarkAllNotificationsRead: () => void;
   pushSupported: boolean;
@@ -48,6 +49,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   onOpenProfile,
   notifications,
+  notificationError,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   pushSupported,
@@ -98,6 +100,12 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="min-w-0">
           <h1 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
         </div>
+
+        {notificationError && (
+          <p role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+            {notificationError}
+          </p>
+        )}
 
         {/* Global Search Input */}
         {<div className="relative hidden w-72 lg:block lg:w-80">

@@ -1,4 +1,4 @@
-import { apiClient } from '../../services/apiClient';
+import { apiClient, type AuthUser } from '../../services/apiClient';
 import { ROLES } from '../../utils/requestRules';
 import React, { useState } from 'react';
 import { Department, UserProfile } from '../../types';
@@ -19,6 +19,7 @@ interface ConfiguracoesViewProps {
   users: UserProfile[];
   databaseConfigured: boolean;
   onSaveDepartment: (dept: Department) => Promise<void>;
+  onUserUpdated: (user: AuthUser) => void;
 }
 
 export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
@@ -26,6 +27,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
   users,
   databaseConfigured,
   onSaveDepartment,
+  onUserUpdated,
 }) => {
   const [activeTab, setActiveTab] = useState<'departments' | 'users' | 'database'>('departments');
 
@@ -169,71 +171,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
       )}
 
       {/* Tab: Users */}
-      {activeTab === 'users' && <AccessManagement users={users} />}
-      {activeTab === 'users' && (
-        <div className="space-y-4">
-          <div className="hidden overflow-hidden hub-panel rounded-xl border border-slate-200 bg-white shadow-xs dark:border-[#1F3057] dark:bg-[#0E172E] md:block">
-            <table className="w-full text-left text-xs">
-              <thead className="hub-field bg-slate-50 dark:bg-[#131F3D] border-b border-slate-200 dark:border-[#1F3057] text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
-                <tr>
-                  <th className="py-3 px-4">Usuário</th>
-                  <th className="py-3 px-4">E-mail Corporativo</th>
-                  <th className="py-3 px-4">Cargo / Função</th>
-                  <th className="py-3 px-4">Nível de Permissão (RBAC)</th>
-                  <th className="py-3 px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                    <td className="py-3 px-4 flex items-center gap-2.5">
-                      <img
-                        src={user.avatar_url}
-                        alt={user.name}
-                        className="w-7 h-7 rounded-full object-cover"
-                      />
-                      <span className="font-bold text-slate-900 dark:text-white">{user.name}</span>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400">{user.email}</td>
-                    <td className="py-3 px-4 text-slate-800 dark:text-slate-200">{user.title}</td>
-                    <td className="py-3 px-4">
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#131F3D] text-slate-700 dark:text-slate-300 font-semibold">
-                        {user.role}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <Badge variant="success" size="sm" dot>Ativo</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="space-y-3 md:hidden">
-            {users.map((user) => (
-              <article
-                key={user.id}
-                className="hub-panel rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#1F3057] dark:bg-[#0E172E]"
-              >
-                <div className="flex items-center gap-3">
-                  <img src={user.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">{user.name}</h3>
-                    <p className="break-all text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
-                  </div>
-                  <Badge variant="success" size="sm" dot>Ativo</Badge>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-300">{user.title}</span>
-                  <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-700 dark:bg-[#131F3D] dark:text-slate-300">
-                    {user.role}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === 'users' && <AccessManagement users={users} onUserUpdated={onUserUpdated} />}
 
       {/* Tab: PostgreSQL & Infra */}
       {activeTab === 'database' && (
@@ -365,14 +303,19 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
   );
 };
 
-function AccessManagement({users}:{users:UserProfile[]}) {
+function AccessManagement({users,onUserUpdated}:{users:UserProfile[];onUserUpdated:(user:AuthUser)=>void}) {
   const [accounts,setAccounts]=useState(users);
   const [invites,setInvites]=useState<{id:string;email:string;expires_at:string;used_at?:string;revoked_at?:string}[]>([]);
   const [notice,setNotice]=useState('');
   const reload=()=>apiClient.invitations().then(result=>setInvites(result.invitations));
+  React.useEffect(()=>setAccounts(users),[users]);
   React.useEffect(()=>{void reload().catch(()=>setNotice('Não foi possível consultar os convites.'));},[]);
   const run=async(action:()=>Promise<void>)=>{try{await action();setNotice('Alteração registrada.');}catch(e){setNotice(e instanceof Error?e.message:'Não foi possível salvar.');}};
-  const roles=Object.entries(ROLES).filter(([role])=>role!=='admin');
+  const roles=[
+    ['requester',ROLES.requester],
+    ['designer',ROLES.designer],
+    ['art_director',ROLES.art_director],
+  ] as const;
   return <section className="space-y-3 rounded-xl border border-slate-300 p-4">
     <h3 className="font-semibold">Convites e acesso</h3>
     <form className="flex flex-wrap gap-3" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);void run(async()=>{await apiClient.invite(String(data.get('email')),String(data.get('role')));form.reset();await reload();});}}>
@@ -385,7 +328,7 @@ function AccessManagement({users}:{users:UserProfile[]}) {
       {i.email} · {i.used_at?'Aceito':i.revoked_at?'Revogado':Date.parse(i.expires_at)<=Date.now()?'Expirado':'Pendente'}
       {!i.used_at&&!i.revoked_at&&<Button size="sm" onClick={()=>void run(async()=>{await apiClient.revokeInvitation(i.id);await reload();})}>Revogar</Button>}
     </div>)}
-    {accounts.filter(u=>u.role!=='admin').map(u=><form key={u.id} className="flex flex-wrap items-center gap-2 text-sm" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const role=String(data.get('role')) as UserProfile['role'];const active=data.has('active');void run(async()=>{await apiClient.updateUser(u.id,role,active);setAccounts(items=>items.map(item=>item.id===u.id?{...item,role,active}:item));});}}>
+    {accounts.filter(u=>u.role!=='admin').map(u=><form key={u.id} className="flex flex-wrap items-center gap-2 text-sm" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const role=roles.find(([value])=>value===String(data.get('role')))?.[0];const active=data.has('active');if(!role)return;void run(async()=>{const result=await apiClient.updateUser(u.id,role,active);setAccounts(items=>items.map(item=>item.id===u.id?{...item,role:result.user.role,active:result.user.active}:item));onUserUpdated(result.user);});}}>
       <span>{u.name} · {u.email}</span>
       <select aria-label={'Responsabilidade de '+u.name} name="role" defaultValue={u.role}>{roles.map(([role,label])=><option key={role} value={role}>{label}</option>)}</select>
       <label><input name="active" type="checkbox" defaultChecked={u.active!==false}/> Ativa</label>

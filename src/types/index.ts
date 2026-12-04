@@ -71,6 +71,17 @@ export interface RequestVersion {
   color_profile?: 'RGB' | 'CMYK';
 }
 
+export interface RequestFile {
+  id: string;
+  request_id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  uploader_id: string;
+  uploader_name: string;
+  created_at: string;
+}
+
 export interface RequestComment {
   id: string;
   request_id: string;
@@ -120,6 +131,7 @@ export interface CreativeRequest {
   first_time_approved?: boolean;
   adjustments_requested?: boolean;
   history?: { id: string; action: string; reason: string; actor_id: string; actor_name?: string; created_at: string; snapshot: Record<string, unknown> }[];
+  files?: RequestFile[];
   priority: RequestPriority;
   status: RequestStatus;
   format: AssetFormat;

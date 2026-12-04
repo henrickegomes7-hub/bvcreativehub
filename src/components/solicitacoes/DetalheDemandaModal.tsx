@@ -6,7 +6,8 @@ import {
   UserProfile, 
   RequestStatus, 
   ApprovalInput,
-  ApprovalDecision 
+  ApprovalDecision,
+  RequestFile,
 } from '../../types';
 import { Modal } from '../ui/Modal';
 import { Badge } from '../ui/Badge';
@@ -21,7 +22,10 @@ import {
   FileText,
   History,
   Send,
-  ShieldCheck
+  ShieldCheck,
+  Paperclip,
+  Download,
+  FilePlus2
 } from 'lucide-react';
 
 interface DetalheDemandaModalProps {
@@ -62,7 +66,12 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   onAddComment,
   onSubmitApproval,
 }) => {
-  const [activeTab, setActiveTab] = useState<'briefing' | 'comments' | 'approval' | 'history'>(initialApproval?'approval':'briefing');
+  const [activeTab, setActiveTab] = useState<'briefing' | 'comments' | 'approval' | 'history' | 'files'>(initialApproval?'approval':'briefing');
+  const [files, setFiles] = useState<RequestFile[]>(request?.files ?? []);
+  const [filesLoading, setFilesLoading] = useState(false);
+  const [fileUploading, setFileUploading] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const fileInput = React.useRef<HTMLInputElement>(null);
 
   // New Comment Form State
   const [commentText, setCommentText] = useState('');
@@ -81,6 +90,21 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
       setFocusAssignee(false);
     }
   }, [activeTab, focusAssignee]);
+  React.useEffect(() => {
+    if (!request) { setFiles([]); return; }
+    let active = true;
+    setFiles(request.files ?? []);
+    setFileError('');
+    setFilesLoading(true);
+    void apiClient.getRequestFiles(request.id).then(result => {
+      if (active) setFiles(result.files);
+    }).catch(error => {
+      if (active) setFileError(error instanceof Error ? error.message : 'Não foi possível carregar os arquivos.');
+    }).finally(() => {
+      if (active) setFilesLoading(false);
+    });
+    return () => { active = false; };
+  }, [request?.id]);
   const [reference,setReference]=useState('');
   const [approvalFeedback, setApprovalFeedback] = useState('');
   const [checklist, setChecklist] = useState(() => REQUIRED_CHECKLIST.map(item=>({item,checked:false})));
@@ -92,7 +116,29 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   const deadline = new Date(request.deadline);
   const canProduce = isAdmin || (currentUser.role === 'designer' && request.assignee_id === currentUser.id);
   const canApprove = isAdmin || (currentUser.role === 'art_director' && canReview(currentUser, request));
+  const canUploadFiles = !request.archived_at && (isAdmin
+    || (currentUser.role === 'requester' && request.requester_id === currentUser.id)
+    || (currentUser.role === 'designer' && request.assignee_id === currentUser.id)
+    || (currentUser.role === 'art_director' && request.approver_id === currentUser.id));
   const showAdjustments = !request.archived_at && needsProductionAdjustments(request);
+
+  const handleUploadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setFileError('');
+    setFileUploading(true);
+    try {
+      const result = await apiClient.uploadRequestFile(request.id, file);
+      const nextFiles = [...files, result.file];
+      setFiles(nextFiles);
+      onRefresh({ ...request, files: nextFiles, history: result.history });
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : 'Não foi possível enviar o arquivo.');
+    } finally {
+      setFileUploading(false);
+    }
+  };
 
   const advanceProduction = async (status: RequestStatus) => {
     setAdvancing(true);
@@ -294,9 +340,60 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
             <History aria-hidden="true" className="size-3.5" />
             Histórico
           </button>
+          <button type="button" onClick={() => setActiveTab('files')} aria-pressed={activeTab === 'files'}
+            className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-500 ${
+              activeTab === 'files'
+                ? 'border-[#172F62] text-[#172F62] dark:border-[#B4C70E] dark:text-[#F8FAFC]'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}>
+            <Paperclip aria-hidden="true" className="size-3.5" />
+            Arquivos ({files.length})
+          </button>
         </div>
 
         {activeTab === 'history' && <RequestTimeline request={request} />}
+        {activeTab === 'files' && (
+          <section aria-label="Arquivos da demanda" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Arquivos da demanda</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">PDF, JPEG, PNG, WebP ou ZIP; até 4 MB por arquivo e 10 arquivos por demanda.</p>
+              </div>
+              {canUploadFiles && (
+                <>
+                  <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.zip" className="sr-only"
+                    aria-label="Selecionar arquivo para anexar" onChange={event => void handleUploadFile(event)} />
+                  <Button type="button" size="sm" loading={fileUploading} disabled={files.length >= 10}
+                    icon={<FilePlus2 aria-hidden="true" className="size-4" />}
+                    onClick={() => fileInput.current?.click()}>
+                    Adicionar arquivo
+                  </Button>
+                </>
+              )}
+            </div>
+            {files.length >= 10 && <p className="text-xs text-slate-500">Limite de 10 arquivos por demanda atingido.</p>}
+            {fileError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{fileError}</p>}
+            {filesLoading ? <p role="status" className="text-sm text-slate-500">Carregando arquivos…</p>
+              : files.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Nenhum arquivo anexado.</p>
+                : <ul className="space-y-2">
+                  {files.map(file => (
+                    <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div className="min-w-0">
+                        <p className="break-all text-sm font-semibold text-slate-800 dark:text-slate-100">{file.file_name}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {file.uploader_name} · {(file.size_bytes / 1024).toFixed(0)} KB · {new Date(file.created_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                      <a href={`/api/requests/${encodeURIComponent(request.id)}/files/${encodeURIComponent(file.id)}`}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-[#172F62] hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:bg-slate-800">
+                        <Download aria-hidden="true" className="size-4" />
+                        Baixar
+                      </a>
+                    </li>
+                  ))}
+                </ul>}
+          </section>
+        )}
 
         {/* Tab 1: Briefing & Specs */}
         {activeTab === 'briefing' && (

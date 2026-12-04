@@ -3,9 +3,10 @@ import { Router } from 'express';
 import * as webpush from 'web-push';
 import { canAccessAdmin, requireAdmin, requireUser, type AuthenticatedRequest } from './auth.js';
 import { getPool } from './database.js';
-import { validateRequest, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
+import { parseRequestInput, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
 import { getRequestHistory, requestQueries } from './requestQueries.js';
 import { ACCESS_SQL, scope, mayReview, mayProduce } from './permissions.js';
+import { notifyAdminsOfNewRequest, notifyRequestParticipants } from './notifications.js';
 
 export const requestsRouter = Router();
 requestsRouter.use(requestQueries);
@@ -151,9 +152,9 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
     res.status(403).json({ error: 'Somente colaboradores podem abrir solicitações.' });
     return;
   }
-  const body = req.body ?? {};
-  const errors=validateRequest(body);
-  if(Object.keys(errors).length){res.status(400).json({error:'Confira os campos indicados.',fields:errors});return;}
+  const parsed = parseRequestInput(req.body);
+  if(!parsed.valid){res.status(400).json({error:'Confira os campos indicados.',fields:parsed.errors});return;}
+  const body = parsed.data;
   try {
     const pool = getPool();
     const client = await pool.connect();
@@ -202,6 +203,7 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
         'INSERT INTO creative_requests (id, requester_id, code, data) VALUES ($1, $2, $3, $4)',
         [requestId, req.user.id, data.code, data],
       );
+      await notifyAdminsOfNewRequest(client, requestId, `${req.user.name} enviou: ${data.title}`, req.user.id);
       await client.query('COMMIT');
       await sendNewRequestPush(requestId,data.code,data.title,req.user.name);
       res.status(201).json({ request: data });
@@ -219,21 +221,40 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
 
 requestsRouter.patch('/requests/:id', requireUser, async (req: AuthenticatedRequest, res) => {
   const { id } = req.params;
-  const body = req.body ?? {};
   if (!req.user || req.user.role !== 'requester') {
     res.status(403).json({ error: 'Somente colaboradores podem editar suas próprias solicitações.' });
     return;
   }
-  const errors=validateRequest(body);
-  if(!validId(id) || Object.keys(errors).length){res.status(400).json({error:'Confira os campos indicados.',fields:errors});return;}
+  const parsed = parseRequestInput(req.body);
+  if(!validId(id) || !parsed.valid){res.status(400).json({error:'Confira os campos indicados.',fields:parsed.valid ? {} : parsed.errors});return;}
+  const body = parsed.data;
+  let client: import('pg').PoolClient | undefined;
+  let failed = false;
   try {
-    const pool = getPool();
-    const department = await pool.query('SELECT 1 FROM app_departments WHERE id = $1', [body.department_id]);
+    client = await getPool().connect();
+    await client.query('BEGIN');
+    const department = await client.query('SELECT 1 FROM app_departments WHERE id = $1', [body.department_id]);
     if (department.rowCount === 0) {
+      await client.query('ROLLBACK');
       res.status(400).json({ error: 'Selecione um departamento válido.' });
       return;
     }
-    const result = await pool.query(
+    const existing = (await client.query(
+      `SELECT data FROM creative_requests
+       WHERE id=$1 AND requester_id=$2 AND data->>'status'<>'approved' AND data->>'archived_at' IS NULL
+       FOR UPDATE`,
+      [id, req.user.id],
+    )).rows[0];
+    if (!existing) {
+      await client.query('ROLLBACK');
+      res.status(404).json({ error: 'Solicitação não encontrada ou sem permissão.' });
+      return;
+    }
+    const before = Object.fromEntries(
+      ['title', 'description', 'department_id', 'priority', 'format', 'deadline', 'estimated_hours', 'tags', 'briefing']
+        .map(key => [key, existing.data[key]]),
+    );
+    const result = await client.query(
       `UPDATE creative_requests
        SET data = data || jsonb_build_object(
          'title', $3::text,
@@ -263,14 +284,24 @@ requestsRouter.patch('/requests/:id', requireUser, async (req: AuthenticatedRequ
         JSON.stringify(body.briefing),
       ],
     );
-    if (!result.rows[0]) {
-      res.status(404).json({ error: 'Solicitação não encontrada ou sem permissão.' });
-      return;
-    }
+    const after = Object.fromEntries(
+      ['title', 'description', 'department_id', 'priority', 'format', 'deadline', 'estimated_hours', 'tags', 'briefing']
+        .map(key => [key, result.rows[0].data[key]]),
+    );
+    await client.query(
+      `INSERT INTO request_events(id,request_id,actor_id,action,reason,snapshot)
+       VALUES($1,$2,$3,'edit','Solicitação atualizada',$4)`,
+      [randomUUID(), id, req.user.id, { before, after }],
+    );
+    await client.query('COMMIT');
     res.json({ request: result.rows[0].data });
   } catch (error) {
+    failed = true;
+    await client?.query('ROLLBACK').catch(() => undefined);
     console.error('Erro ao editar demanda:');
     res.status(503).json({ error: 'Não foi possível editar a solicitação.' });
+  } finally {
+    client?.release(failed);
   }
 });
 
@@ -314,10 +345,13 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
     const data=row.data, original={status:data.status,deadline:data.deadline,completed_at:data.completed_at,completion_deadline:data.completion_deadline,approval:data.approvals?.at(-1)};
     const now=new Date().toISOString();
     const reject = async (code:number,error:string) => {await client!.query('ROLLBACK');res.status(code).json({error});};
+    let notificationSource: string | undefined;
     if(data.archived_at){await reject(409,'Esta demanda está arquivada.');return;}
     if(action==='comments'){
       if(typeof body.content!=='string' || !body.content.trim() || body.content.length>5000){await reject(400,'Use um comentário de 1 a 5000 caracteres.');return;}
-      data.comments=[...(data.comments??[]),{id:randomUUID(),request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),created_at:now}];
+      const commentId=randomUUID();
+      notificationSource=`comment:${commentId}`;
+      data.comments=[...(data.comments??[]),{id:commentId,request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),created_at:now}];
     } else if(action==='assignee' || action==='approver'){
       if(!canAccessAdmin(req)){await reject(403,'Somente a administração pode delegar responsabilidades.');return;}
       const field=action==='assignee'?'assigneeId':'approverId';
@@ -362,10 +396,40 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
     if (action !== 'comments') {
       const snapshot = { ...original, after: { status: data.status, assignee_name: data.assignee_name, approver_name: data.approver_name } };
       const reason = action === 'reopen' || action === 'archive' ? body.reason.trim() : '';
+      const eventId=randomUUID();
+      notificationSource=`event:${eventId}`;
       await client.query(
-        'INSERT INTO request_events(request_id,actor_id,action,reason,snapshot) VALUES($1,$2,$3,$4,$5)',
-        [id, req.user.id, action, reason, snapshot],
+        'INSERT INTO request_events(id,request_id,actor_id,action,reason,snapshot) VALUES($1,$2,$3,$4,$5,$6)',
+        [eventId, id, req.user.id, action, reason, snapshot],
       );
+    }
+    if(notificationSource){
+      const notificationType=action==='approvals'?'approval':action==='comments'?'comment':action==='assignee'||action==='approver'?'assignment':'status';
+      const notificationTitle=action==='comments'?'Novo comentário na demanda'
+        :action==='approvals'?'Parecer registrado'
+        :action==='assignee'?'Responsável pela execução atualizado'
+        :action==='approver'?'Aprovador atualizado'
+        :action==='reopen'?'Demanda reaberta'
+        :action==='archive'?'Demanda arquivada'
+        :`Demanda em ${STATUS_LABELS[data.status] || data.status}`;
+      const notificationMessage=action==='comments'
+        ? `${req.user.name} comentou em "${data.title}".`
+        : action==='approvals'
+          ? `${req.user.name} registrou um parecer para "${data.title}".`
+          : action==='assignee'||action==='approver'
+            ? `${req.user.name} atualizou as responsabilidades de "${data.title}".`
+            : `${req.user.name} atualizou "${data.title}".`;
+      await notifyRequestParticipants(client,{
+        requestId:id,
+        requesterId:data.requester_id,
+        assigneeId:data.assignee_id,
+        approverId:data.approver_id,
+        actorId:req.user.id,
+        sourceKey:notificationSource,
+        type:notificationType,
+        title:notificationTitle,
+        message:notificationMessage,
+      });
     }
     const history = await getRequestHistory(id, client);
     await client.query('COMMIT');
