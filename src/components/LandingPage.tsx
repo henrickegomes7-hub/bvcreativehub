@@ -106,7 +106,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
       <header className="bv-nav">
-        <a href="#inicio" className="bv-brand"><img src={light ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark.png'} alt="BV" />Creative Hub</a>
+        <a href="#inicio" className="bv-brand"><img src={light ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="BV" />Creative Hub</a>
         <nav aria-label="Navegação principal">
           <a className="bv-nav-guide" href="#como-funciona">Como funciona</a>
           <button type="button" onClick={onToggleTheme} aria-label={light ? 'Ativar modo escuro' : 'Ativar modo claro'}>{light ? <Moon size={19}/> : <Sun size={19}/>}</button>

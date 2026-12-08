@@ -1,11 +1,40 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./assets/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
     /* Paleta Oficial Requisitada */
     --bv-blue: #172F62;
+    --bv-chart-blue: #172F62;
     --bv-blue-hover: #062666;
     --bv-orange: #D26C00;
     --bv-orange-hover: #994B00;
@@ -29,6 +58,7 @@
   .dark {
     /* Tema Escuro */
     --bv-bg: #070c16;
+    --bv-chart-blue: #83a9ef;
     --bv-surface: #111b2c;
     --bv-card: #17243a;
     --bv-card-subtle: #1b2a42;
@@ -97,7 +127,7 @@
   border-color: #ffffffd9;
   box-shadow: 0 18px 42px -30px #152b4a55, inset 0 1px #ffffff, inset 0 -1px #ffffff8c;
   backdrop-filter: blur(12px) saturate(1.2);
-  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+  transition: border-color .22s ease, box-shadow .22s ease;
 }
 .dark .hub-panel {
   background: linear-gradient(145deg, #ffffff0c, #ffffff03 45%), #111b2ce8;
@@ -109,14 +139,14 @@
 .dark .hub-panel:hover { border-color: #ffffff32; box-shadow: 0 22px 48px -28px #000c, inset 0 1px #ffffff20; }
 .hub-inset { border-radius: 1rem; }
 .hub-inset { background: linear-gradient(145deg,#ffffffb8,#f1f4f9b8); border-color: #ffffffb8; box-shadow: inset 0 1px #ffffffcc; }
-.dark .hub-inset { background-color: #0b1424e6; border-color: #ffffff16; }
+.dark .hub-inset { background: #0b1424e6; border-color: #ffffff16; }
 .hub-kanban-column { background:linear-gradient(155deg,#e4eaf3 0%,#dbe4f0 46%,#e8edf5 100%); border-color:#c0cee0; box-shadow:inset 0 1px #ffffffec,0 12px 30px -24px #18315466; }
 .dark .hub-kanban-column { background:linear-gradient(155deg,#1b2c45 0%,#14243a 48%,#1a2a42 100%); border-color:#3b506d; box-shadow:inset 0 1px #ffffff20,0 14px 32px -24px #000c; }
 .hub-kanban-column > div:first-child { border-color:#bbc9dc; }
 .dark .hub-kanban-column > div:first-child { border-color:#3a4d68; }
 .hub-kanban-column > div:last-child > div[role], .hub-kanban-column > div:last-child > div:has(> button) { color:#536681; }
 .dark .hub-kanban-column > div:last-child > div:has(> button) { color:#b5c4d9; }
-.hub-kanban-column .hub-panel { background:linear-gradient(150deg,#ffffff,#f8faff); border-color:#cbd6e5; box-shadow:0 8px 20px -16px #142b4e70,inset 0 1px #fff; }
+.hub-kanban-column .hub-panel { backdrop-filter:none; background:linear-gradient(150deg,#ffffff,#f8faff); border-color:#cbd6e5; box-shadow:0 8px 20px -16px #142b4e70,inset 0 1px #fff; }
 .dark .hub-kanban-column .hub-panel { background:linear-gradient(150deg,#233650,#1b2b42); border-color:#3b506b; box-shadow:0 12px 25px -18px #000c,inset 0 1px #ffffff19; }
 .dark .hub-field { background: #0b1525; border-color: #ffffff29; color: #f5f8fd; }
 .hub-field { min-height: 2.25rem; transition: border-color .2s ease, box-shadow .2s ease; }
@@ -145,6 +175,7 @@
 .hub-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--bv-orange); box-shadow: 0 0 0 3px #D26C0033; }
 
 .hub-dialog.request-dialog {
+  backdrop-filter: none;
   --request-highlight: #ffffff;
   --request-shadow: #172f6226;
   background: linear-gradient(150deg, #f7faff, var(--bv-bg));
@@ -200,7 +231,7 @@
 .dark table thead { background: #18263b; }
 .dark table tbody tr { border-color: #ffffff15; }
 .dark table tbody tr:hover { background: #ffffff09; }
-.hub-enter { animation: hub-enter .38s cubic-bezier(.2,.8,.2,1) both; }
+.hub-enter { animation: hub-enter .38s cubic-bezier(.2,.8,.2,1); }
 .hub-scroll-progress { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -230,7 +261,7 @@
   from { opacity: .72; translate: 0 14px; }
   to { opacity: 1; translate: 0 0; }
 }
-@keyframes hub-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hub-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 
 .hub-loading-ring {
   background: conic-gradient(from 0deg, transparent 20%, currentColor 100%);

@@ -458,9 +458,6 @@
     }
     .bv-disc svg { animation: bv-arrow-sway 4s ease-in-out infinite var(--bv-loop); }
 
-    .bv-stage--brief .bv-stage-example,
-    .bv-stage--production .bv-stage-visual,
-    .bv-stage--review .bv-stage-example,
     .bv-closing-art {
       translate: 0 calc(-1 * var(--bv-scroll-distance) * var(--bv-scroll-offset));
     }
@@ -561,7 +558,7 @@
   from { opacity: .45; transform: translate(var(--bv-panel-distance), 4px) scale(.98); }
 }
 @keyframes bv-reveal-brief-sheet {
-  from { opacity: .84; transform: translate(0, var(--bv-reveal-distance)) scale(.988); }
+  from { opacity: .84; transform: translateY(var(--bv-reveal-distance)); }
 }
 @keyframes bv-reveal-board {
   from { opacity: .86; transform: translate(var(--bv-panel-distance), 5px); clip-path: inset(-5px -5px 6px); }

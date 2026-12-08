@@ -520,22 +520,7 @@ export default function App() {
       <div aria-hidden="true" className="relative grid size-24 place-items-center">
         <span className="absolute inset-0 rounded-full border-2 border-[#172F62]/15 dark:border-white/20" />
         <span className="hub-loading-ring absolute inset-0 rounded-full text-[#172F62] dark:text-white" />
-        {theme === 'light' ? (
-          <svg viewBox="0 0 144 144" className="size-12">
-            <defs>
-              <filter id="hub-navy-mark" colorInterpolationFilters="sRGB">
-                <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.25 0.25 0.5 0 0" />
-                <feComponentTransfer result="mark-alpha">
-                  <feFuncA type="linear" slope={8} intercept={-0.24} />
-                </feComponentTransfer>
-                <feComposite in="SourceGraphic" operator="in" in2="mark-alpha" />
-              </filter>
-            </defs>
-            <image href="/assets/bv-mark-navy.png" width={144} height={144} filter="url(#hub-navy-mark)" />
-          </svg>
-        ) : (
-          <img src="/assets/bv-mark.png" alt="" width={48} height={48} className="size-12 object-contain" />
-        )}
+        <img src={theme === 'light' ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="" width={48} height={48} className="size-12 object-contain" />
       </div>
     </div>
   );

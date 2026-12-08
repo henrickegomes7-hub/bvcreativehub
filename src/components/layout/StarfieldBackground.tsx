@@ -34,14 +34,14 @@ export const StarfieldBackground: React.FC<StarfieldBackgroundProps> = ({ theme 
     const stars: Star[] = [];
 
     const resize = () => {
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const pixelRatio = window.devicePixelRatio || 1;
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       depth = Math.max(width, height) * 0.9;
       focalLength = width * 0.65;
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      context.setTransform(canvas.width / (width || 1), 0, 0, canvas.height / (height || 1), 0, 0);
     };
 
     const createStar = (): Star => {
@@ -110,11 +110,21 @@ export const StarfieldBackground: React.FC<StarfieldBackgroundProps> = ({ theme 
       if (reducedMotion) drawFrame(0);
     };
 
-    window.addEventListener('resize', handleResize);
+    const densityQuery = () => window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    let density = densityQuery();
+    const handleDensityChange = () => {
+      handleResize();
+      density = densityQuery();
+      density.addEventListener('change', handleDensityChange, { once: true });
+    };
+    density.addEventListener('change', handleDensityChange, { once: true });
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(canvas);
     animationFrame = window.requestAnimationFrame(drawFrame);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
+      density.removeEventListener('change', handleDensityChange);
       window.cancelAnimationFrame(animationFrame);
     };
   }, [theme]);

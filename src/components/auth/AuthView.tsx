@@ -201,11 +201,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   height: mark.size,
                   backgroundColor: theme === 'light' ? '#172F62' : '#FFFFFF',
                   opacity: theme === 'light' ? 0.12 : 0.2,
-                  maskImage: 'url("/assets/bv-mark.png")',
+                  maskImage: 'url("/assets/bv-mark-hd.png")',
                   maskPosition: 'center',
                   maskRepeat: 'no-repeat',
                   maskSize: 'contain',
-                  WebkitMaskImage: 'url("/assets/bv-mark.png")',
+                  WebkitMaskImage: 'url("/assets/bv-mark-hd.png")',
                   WebkitMaskPosition: 'center',
                   WebkitMaskRepeat: 'no-repeat',
                   WebkitMaskSize: 'contain',
@@ -246,7 +246,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             : <Moon className="h-4 w-4" />}
         </button>
         <div aria-hidden="true" className={`mb-4 grid size-12 place-items-center ${mode === 'login' ? 'mx-auto' : 'rounded-xl bg-[#172F62] text-white'}`}>
-          {mode === 'login' ? <img src="/assets/bv-mark.png" alt="" width="48" height="48" className="size-12 object-contain" />
+          {mode === 'login' ? <img src="/assets/bv-mark-hd.png" alt="" width="48" height="48" className="size-12 object-contain" />
             : isRecovery ? <KeyRound /> : mode === 'admin' ? <LockKeyhole /> : <UserPlus />}
         </div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>

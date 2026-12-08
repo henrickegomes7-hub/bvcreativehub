@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex h-20 items-center gap-3 border-b border-white/10 px-4">
         <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-xs hover:border-white/30 transition-all">
           <img
-            src="/assets/bv-mark.png"
+            src="/assets/bv-mark-hd.png"
             alt="Grupo BV"
             className="w-full h-full object-contain"
           />

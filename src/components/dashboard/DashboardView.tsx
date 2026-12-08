@@ -80,7 +80,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-start gap-4">
             <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-2 shrink-0 flex items-center justify-center shadow-md backdrop-blur-xs">
               <img
-                src="/assets/bv-mark.png"
+                src="/assets/bv-mark-hd.png"
                 alt="Logo Grupo BV"
                 className="w-full h-full object-contain"
               />
@@ -177,9 +177,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.requestsByDepartment} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
-                <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 11, fill: '#64748B' }} />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--bv-border)" />
+                <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
+                <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
                   cursor={{ fill: 'rgba(23,47,98, 0.08)' }}
