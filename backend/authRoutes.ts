@@ -1,7 +1,7 @@
 import { randomBytes, randomInt, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import type { PoolClient, QueryResultRow } from 'pg';
+import type { QueryResultRow } from 'pg';
 import {
   publicUser,
   normalizeEmail,
@@ -19,7 +19,7 @@ import {
 import { sendMail } from './mail.js';
 import { PASSWORD_RESET_EXPIRY_MINUTES, passwordResetEmail } from './passwordResetEmail.js';
 import { logAuthEvent } from './audit.js';
-import { databaseErrorCode, ensureDatabaseSchema, getPool, isDatabaseConfigured } from './database.js';
+import { type DatabaseClient, databaseErrorCode, ensureDatabaseSchema, getPool, isDatabaseConfigured } from './database.js';
 
 interface UserRow extends QueryResultRow {
   id: string;
@@ -178,7 +178,7 @@ authRouter.post('/auth/register', authLimiter, async (req, res) => {
     res.status(400).json({ error: 'Convite inválido, expirado ou já utilizado.' });
     return;
   }
-  let client: PoolClient | undefined;
+  let client: DatabaseClient | undefined;
   let failed = false;
   try {
     await ensureDatabaseSchema();
@@ -368,7 +368,7 @@ authRouter.post('/auth/password-reset/verify', authLimiter, async (req, res) => 
     return;
   }
 
-  let client: PoolClient | undefined;
+  let client: DatabaseClient | undefined;
   let discardClient = false;
   try {
     client = await getPool().connect();
@@ -437,7 +437,7 @@ authRouter.post('/auth/password-reset/complete', authLimiter, async (req, res) =
     return;
   }
 
-  let client: PoolClient | undefined;
+  let client: DatabaseClient | undefined;
   let discardClient = false;
   try {
     client = await getPool().connect();

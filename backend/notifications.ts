@@ -1,9 +1,9 @@
-import type { PoolClient } from 'pg';
+import type { DatabaseClient } from './database.js';
 
 export type RequestNotificationType = 'new_request' | 'approval' | 'comment' | 'assignment' | 'status';
 
 export async function notifyRequestParticipants(
-  client: Pick<PoolClient, 'query'>,
+  client: Pick<DatabaseClient, 'query'>,
   input: {
     requestId: string;
     requesterId: string;
@@ -38,7 +38,7 @@ export async function notifyRequestParticipants(
 }
 
 export async function notifyAdminsOfNewRequest(
-  client: Pick<PoolClient, 'query'>,
+  client: Pick<DatabaseClient, 'query'>,
   requestId: string,
   title: string,
   requesterId: string,

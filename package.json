@@ -19,6 +19,7 @@
     "package:source": "node scripts/package.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/jszip": "^3.4.0",

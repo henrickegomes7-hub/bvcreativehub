@@ -1,48 +1,76 @@
+const CACHE_NAME = 'bv-hub-v4';
+const navigationPaths = new Set(['/', '/politica-de-privacidade', '/termos-de-servico']);
+const publicFiles = ['/', '/404.html', '/manifest.webmanifest', '/assets/bv-icon.png', '/assets/bv-app-192.png', '/assets/bv-app-512.png'];
+
+function canCache(response) {
+  return response.ok && !response.redirected
+    && !/\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') ?? '');
+}
+
+function fetchPublic(path) {
+  return fetch(path, { credentials: 'omit', cache: 'no-cache' });
+}
+
+async function refreshPublicFile(cache, path) {
+  const response = await fetchPublic(path);
+  if (canCache(response)) await cache.put(path, response);
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open('bv-hub-v3').then(cache =>
-      cache.addAll(['/', '/manifest.webmanifest', '/assets/bv-icon.png', '/assets/bv-app-192.png', '/assets/bv-app-512.png']),
-    ).then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(publicFiles.map(path => refreshPublicFile(cache, path)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key === 'bv-hub-v2').map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3'].includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || request.headers.has('Authorization')) return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open('bv-hub-v3').then(cache => cache.put('/', copy));
+    const isPublicPage = navigationPaths.has(url.pathname);
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        // Keep the public fallback current using a separate request without cookies.
+        if (isPublicPage && !url.search && canCache(response)) {
+          event.waitUntil(caches.open(CACHE_NAME)
+            .then(cache => refreshPublicFile(cache, url.pathname))
+            .catch(() => undefined));
+        }
         return response;
-      }).catch(async () => {
-        const cached = await caches.match('/');
-        return cached || Response.redirect('/404.html', 302);
-      }),
-    );
+      } catch {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = isPublicPage && await cache.match(url.pathname);
+        return cached || await cache.match('/404.html') || Response.error();
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok && url.pathname.startsWith('/assets/')) {
-        const copy = response.clone();
-        caches.open('bv-hub-v3').then(cache => cache.put(request, copy));
-      }
+  if (url.search || !url.pathname.startsWith('/assets/')) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetchPublic(url.pathname).catch(() => null);
+    if (response && canCache(response)) {
+      event.waitUntil(cache.put(url.pathname, response.clone()));
       return response;
-    })),
-  );
+    }
+    return fetch(request);
+  })());
 });
 
 self.addEventListener('push', event => {

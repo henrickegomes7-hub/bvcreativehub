@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import * as webpush from 'web-push';
 import { canAccessAdmin, requireAdmin, requireUser, type AuthenticatedRequest } from './auth.js';
-import { getPool } from './database.js';
+import { type DatabaseClient, getPool } from './database.js';
 import { parseRequestInput, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
 import { getRequestHistory, requestQueries } from './requestQueries.js';
 import { ACCESS_SQL, scope, mayReview, mayProduce } from './permissions.js';
@@ -228,7 +228,7 @@ requestsRouter.patch('/requests/:id', requireUser, async (req: AuthenticatedRequ
   const parsed = parseRequestInput(req.body);
   if(!validId(id) || !parsed.valid){res.status(400).json({error:'Confira os campos indicados.',fields:parsed.valid ? {} : parsed.errors});return;}
   const body = parsed.data;
-  let client: import('pg').PoolClient | undefined;
+  let client: DatabaseClient | undefined;
   let failed = false;
   try {
     client = await getPool().connect();
@@ -336,7 +336,7 @@ type WorkflowAction = 'status' | 'assignee' | 'approver' | 'comments' | 'approva
 async function changeRequest(req: AuthenticatedRequest, res: import('express').Response, action: WorkflowAction) {
   const {id}=req.params, body=req.body??{};
   if(!req.user || !validId(id)){res.status(400).json({error:'Demanda inválida.'});return;}
-  let client: import('pg').PoolClient | undefined;
+  let client: DatabaseClient | undefined;
   let failed=false;
   try {
     client=await getPool().connect();await client.query('BEGIN');

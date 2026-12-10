@@ -1,7 +1,18 @@
-import { Pool, type PoolClient } from 'pg';
+import type { EventEmitter } from 'node:events';
+import { Pool, type QueryResult, type QueryResultRow } from 'pg';
+import { Pool as NeonPool } from '@neondatabase/serverless';
 import * as webpush from 'web-push';
 
-let pool: Pool | null = null;
+export interface DatabaseClient {
+  query<Row extends QueryResultRow = any>(sql: string, values?: unknown[]): Promise<QueryResult<Row>>;
+  release(error?: Error | boolean): void;
+}
+
+interface DatabasePool extends Pick<DatabaseClient, 'query'>, Pick<Pool, 'end' | 'emit'> {
+  connect(): Promise<DatabaseClient>;
+}
+
+let pool: DatabasePool | null = null;
 let schemaReady: Promise<void> | null = null;
 
 export function databaseErrorCode(error: unknown): string {
@@ -16,23 +27,25 @@ function logConnectionError(error: Error): void {
   console.warn('Conexão PostgreSQL interrompida:', { code: databaseErrorCode(error) });
 }
 
-export function getPool(): Pool {
+export function getPool() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL não foi configurada.');
   }
 
   if (!pool) {
-    pool = new Pool({
+    const PoolDriver = process.env.DATABASE_TRANSPORT === 'neon-websocket' ? NeonPool : Pool;
+    const selectedPool = new PoolDriver({
       connectionString,
       max: 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
     });
-    pool.on('error', logConnectionError);
+    selectedPool.on('error', logConnectionError);
     // The pool handles idle clients itself. A checked-out client can also fail between queries.
-    pool.on('acquire', (client) => client.on('error', logConnectionError));
-    pool.on('release', (_error, client) => client.removeListener('error', logConnectionError));
+    selectedPool.on('acquire', (client: EventEmitter) => client.on('error', logConnectionError));
+    selectedPool.on('release', (_error: Error | null, client: EventEmitter) => client.removeListener('error', logConnectionError));
+    pool = selectedPool;
   }
 
   return pool;
@@ -41,7 +54,7 @@ export function getPool(): Pool {
 export function ensureDatabaseSchema(): Promise<void> {
   if (schemaReady) return schemaReady;
   schemaReady = (async () => {
-    let client: PoolClient | undefined;
+    let client: DatabaseClient | undefined;
     try {
       client = await getPool().connect();
       await client.query('BEGIN');

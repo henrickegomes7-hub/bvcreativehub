@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import type { PoolClient } from 'pg';
-import { getPool } from './database.js';
+import { getPool, type DatabaseClient } from './database.js';
 import { requireUser, type AuthenticatedRequest } from './auth.js';
 import { ACCESS_SQL, scope } from './permissions.js';
 import { calculateProductivityMetrics } from '../src/utils/workflow.js';
 import { toCsv } from '../src/utils/csv.js';
 
 export const requestQueries = Router();
-export async function getRequestHistory(requestId: string, client: Pick<PoolClient, 'query'> = getPool()) {
+export async function getRequestHistory(requestId: string, client: Pick<DatabaseClient, 'query'> = getPool()) {
   const { rows } = await client.query(
     `SELECT e.id, e.actor_id, u.name AS actor_name, e.action, e.reason, e.snapshot, e.created_at
      FROM request_events e LEFT JOIN app_users u ON u.id=e.actor_id
