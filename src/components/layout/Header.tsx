@@ -123,6 +123,18 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right Actions */}
       <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-2.5">
+        {installSupported && (
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+            aria-label="Instalar BV Creative Hub no celular"
+            title="Instalar BV Creative Hub no celular"
+          >
+            <Download className="h-4 w-4" />
+          </button>
+        )}
+
         {/* Dark / Light Mode Switcher */}
         <button
           onClick={onToggleTheme}
@@ -196,31 +208,19 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
 
-              {(pushSupported || installSupported) && (
+              {pushSupported && (
                 <div className="border-b border-slate-100 p-3 dark:border-slate-800">
-                  {pushSupported && (
-                    <button
-                      type="button"
-                      onClick={onTogglePushNotifications}
-                      disabled={pushLoading}
-                      className="flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <span>{pushEnabled ? 'Notificações do celular ativadas' : 'Ativar notificações do celular'}</span>
-                      <span className={`relative h-5 w-9 rounded-full transition-colors ${pushEnabled ? 'bg-[#B4C70E]' : 'bg-slate-300 dark:bg-slate-600'}`}>
-                        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left,right] ${pushEnabled ? 'right-0.5' : 'left-0.5'}`} />
-                      </span>
-                    </button>
-                  )}
-                  {installSupported && (
-                    <button
-                      type="button"
-                      onClick={onInstallApp}
-                      className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#172F62] hover:bg-slate-50 dark:text-blue-300 dark:hover:bg-slate-800/60"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Instalar BV Creative Hub no celular
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={onTogglePushNotifications}
+                    disabled={pushLoading}
+                    className="flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <span>{pushEnabled ? 'Notificações do celular ativadas' : 'Ativar notificações do celular'}</span>
+                    <span className={`relative h-5 w-9 rounded-full transition-colors ${pushEnabled ? 'bg-[#B4C70E]' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                      <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left,right] ${pushEnabled ? 'right-0.5' : 'left-0.5'}`} />
+                    </span>
+                  </button>
                 </div>
               )}
 
