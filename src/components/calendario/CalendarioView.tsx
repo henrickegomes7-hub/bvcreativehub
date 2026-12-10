@@ -139,7 +139,7 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
                     {day}
                   </span>
                   {dayRequests.length > 0 && (
-                    <span className="text-[10px] font-bold text-[#172F62] dark:text-[#B4C70E]">
+                    <span className="text-xs font-bold text-[#172F62] dark:text-[#B4C70E]">
                       {dayRequests.length} {dayRequests.length === 1 ? 'entrega' : 'entregas'}
                     </span>
                   )}
@@ -150,11 +150,11 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
                     <div
                       key={req.id}
                       onClick={() => onSelectRequest(req.id)}
-                      className="p-1 rounded text-[10px] font-medium border cursor-pointer hover:opacity-90 transition-opacity truncate"
+                      className="p-1 rounded text-xs font-medium border cursor-pointer hover:underline truncate"
                       style={{
                         backgroundColor: `${STATUS_COLORS[req.status]}15`,
                         borderColor: `${STATUS_COLORS[req.status]}40`,
-                        color: STATUS_COLORS[req.status],
+                        color: 'var(--bv-text)',
                       }}
                       title={`${req.code}: ${req.title}`}
                     >
@@ -195,12 +195,12 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
                   style={{
                     backgroundColor: `${STATUS_COLORS[request.status]}15`,
                     borderColor: `${STATUS_COLORS[request.status]}40`,
-                    color: STATUS_COLORS[request.status],
+                    color: 'var(--bv-text)',
                   }}
                 >
-                  <span className="block text-[10px] font-bold">{request.code}</span>
+                  <span className="block text-xs font-bold">{request.code}</span>
                   <span className="mt-0.5 block text-xs font-semibold">{request.title}</span>
-                  <span className="mt-1 block text-[10px] opacity-80">{STATUS_LABELS[request.status]}</span>
+                  <span className="mt-1 block text-xs">{STATUS_LABELS[request.status]}</span>
                 </button>
               ))}
             </div>

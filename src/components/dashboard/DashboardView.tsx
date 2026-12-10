@@ -178,9 +178,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.requestsByDepartment} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--bv-border)" />
-                <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
                 <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <Tooltip 
+                <Tooltip
+                  itemStyle={{ color: "#fff" }}
                   contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
                   cursor={{ fill: 'rgba(23,47,98, 0.08)' }}
                 />

@@ -135,8 +135,8 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
               <BarChart data={metrics.weeklyThroughput} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--bv-border)" />
                 <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <YAxis tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <Tooltip contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
+                <Tooltip itemStyle={{ color: "#fff" }} contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
                 <Legend formatter={(label) => <span style={{ color: 'var(--bv-text)' }}>{label}</span>} wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 <Bar dataKey="criadas" name="Novas Demandas" fill="#D26C00" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="concluidas" name="Demandas Concluídas" fill="#B4C70E" radius={[4, 4, 0, 0]} />
@@ -156,9 +156,9 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={designerStats} layout="vertical" margin={{ top: 10, right: 20, left: 20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--bv-border)" />
-                <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
                 <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <Tooltip contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
+                <Tooltip itemStyle={{ color: "#fff" }} contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }} />
                 <Legend formatter={(label) => <span style={{ color: 'var(--bv-text)' }}>{label}</span>} wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 <Bar dataKey="concluidas" name="Concluídas" fill="#B4C70E" stackId="a" />
                 <Bar dataKey="emAndamento" name="Em Andamento" fill="var(--bv-chart-blue)" stackId="a" radius={[0, 4, 4, 0]} />

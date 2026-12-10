@@ -128,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="text-sm font-bold text-white tracking-tight">Creative Hub</span>
             <span className="h-2 w-2 rounded-full bg-[#B4C70E] shrink-0" title="Grupo BV" />
           </div>
-          <p className="text-[10px] text-slate-400 font-medium truncate">Departamento Criativo BV</p>
+          <p className="text-xs text-slate-300 font-medium truncate">Departamento Criativo BV</p>
         </div>
         <button
           ref={closeButton}
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex-1 overflow-y-auto py-5 px-3 space-y-6">
         {navSections.map((section) => (
           <div key={section.title}>
-            <p className="px-3 text-[10px] font-semibold text-slate-400/80 uppercase tracking-wider mb-2">
+            <p className="px-3 text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
               {section.title}
             </p>
             <div className="space-y-1">
@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="text-[11px] font-medium text-slate-200">
                 {isAdmin ? 'Área administrativa' : 'Área do Solicitante'}
               </p>
-              <p className="text-[10px] text-slate-400">{isAdmin ? 'Acesso exclusivo' : 'Somente seus pedidos'}</p>
+              <p className="text-xs text-slate-300">{isAdmin ? 'Acesso exclusivo' : 'Somente seus pedidos'}</p>
             </div>
           </div>
           <span className="w-2 h-2 rounded-full bg-[#B4C70E]" />

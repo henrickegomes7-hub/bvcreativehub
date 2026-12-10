@@ -1,7 +1,7 @@
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open('bv-hub-v2').then(cache =>
-      cache.addAll(['/', '/manifest.webmanifest', '/assets/bv-icon.png']),
+    caches.open('bv-hub-v3').then(cache =>
+      cache.addAll(['/', '/manifest.webmanifest', '/assets/bv-icon.png', '/assets/bv-app-192.png', '/assets/bv-app-512.png']),
     ).then(() => self.skipWaiting()),
   );
 });
@@ -9,7 +9,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== 'bv-hub-v2').map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key === 'bv-hub-v2').map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -24,7 +24,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request).then(response => {
         const copy = response.clone();
-        caches.open('bv-hub-v2').then(cache => cache.put('/', copy));
+        caches.open('bv-hub-v3').then(cache => cache.put('/', copy));
         return response;
       }).catch(async () => {
         const cached = await caches.match('/');
@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
     caches.match(request).then(cached => cached || fetch(request).then(response => {
       if (response.ok && url.pathname.startsWith('/assets/')) {
         const copy = response.clone();
-        caches.open('bv-hub-v2').then(cache => cache.put(request, copy));
+        caches.open('bv-hub-v3').then(cache => cache.put(request, copy));
       }
       return response;
     })),
@@ -68,8 +68,8 @@ self.addEventListener('push', event => {
   };
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.message,
-    icon: '/assets/bv-icon.png',
-    badge: '/assets/bv-icon.png',
+    icon: '/assets/bv-app-192.png',
+    badge: '/assets/bv-mark-hd.png',
     data: notificationData,
     tag: notificationData.requestId ? `request-${notificationData.requestId}` : 'bv-hub',
   }));

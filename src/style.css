@@ -124,19 +124,19 @@
 .hub-panel {
   border-radius: 1.25rem;
   background: linear-gradient(145deg, #ffffffd9, #ffffffa8 48%, #ffffffc9);
-  border-color: #ffffffd9;
+  border-color: #cbd6e4;
   box-shadow: 0 18px 42px -30px #152b4a55, inset 0 1px #ffffff, inset 0 -1px #ffffff8c;
   backdrop-filter: blur(12px) saturate(1.2);
   transition: border-color .22s ease, box-shadow .22s ease;
 }
 .dark .hub-panel {
   background: linear-gradient(145deg, #ffffff0c, #ffffff03 45%), #111b2ce8;
-  border-color: #ffffff1c;
+  border-color: #35455a;
   box-shadow: 0 20px 45px -30px #000b, inset 0 1px #ffffff17;
   backdrop-filter: blur(10px);
 }
-.hub-panel:hover { border-color: #ffffff; box-shadow: 0 22px 46px -28px #152b4a66, inset 0 1px #ffffff; }
-.dark .hub-panel:hover { border-color: #ffffff32; box-shadow: 0 22px 48px -28px #000c, inset 0 1px #ffffff20; }
+.hub-panel:hover { border-color: #afc0d5; box-shadow: 0 22px 46px -28px #152b4a66, inset 0 1px #ffffff; }
+.dark .hub-panel:hover { border-color: #4a607b; box-shadow: 0 22px 48px -28px #000c, inset 0 1px #ffffff20; }
 .hub-inset { border-radius: 1rem; }
 .hub-inset { background: linear-gradient(145deg,#ffffffb8,#f1f4f9b8); border-color: #ffffffb8; box-shadow: inset 0 1px #ffffffcc; }
 .dark .hub-inset { background: #0b1424e6; border-color: #ffffff16; }
@@ -157,7 +157,7 @@
 .dark .hub-nav { background: linear-gradient(165deg, #0b1b3b, #060e20 58%, #0c1526); border-color: #ffffff14; }
 .hub-nav-item[aria-current="page"] { background: linear-gradient(90deg, #213F78, #10316d); box-shadow: inset 3px 0 var(--bv-green), 0 8px 22px -14px #000; }
 .hub-dialog { box-shadow: 0 35px 90px -30px #0009; }
-.dark .hub-dialog { background: #101a2beF; border-color: #ffffff27; backdrop-filter: blur(18px); }
+.dark .hub-dialog { background: #101a2beF; border-color: #ffffff27; }
 .dark :is(input, select, textarea).hub-field::placeholder { color: #9aaac0; }
 .hub-workspace :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
 .hub-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
@@ -292,7 +292,7 @@
 
 @media (max-width: 767px) {
   .hub-modal-backdrop { backdrop-filter: none; }
-  .hub-panel, .hub-header, .hub-dialog { backdrop-filter: none; }
+  :is(.hub-panel, .hub-header), .dark :is(.hub-panel, .hub-header) { backdrop-filter: none; }
   .hub-enter { animation-duration: .18s; }
 }
 

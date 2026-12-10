@@ -36,7 +36,7 @@
 .bv-portrait { position:relative; isolation:isolate; min-height:clamp(360px,37vw,540px); }
 .bv-portrait::before { content:""; position:absolute; inset:14% 2% 0 4%; background:var(--green); border-radius:52% 52% 0 0; }
 .bv-portrait img { position:absolute; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
-.bv-disc { position:absolute; right:-3%; top:10%; border-radius:50%; background:#172F62; color:white; width:90px; height:90px; display:grid; place-content:center; line-height:1.05; font-size:13px; font-weight:700; gap:4px; transform:rotate(7deg); }
+.bv-disc { position:absolute; right:-3%; top:10%; border-radius:50%; background:#172F62; color:white; width:90px; height:90px; display:grid; place-content:center; line-height:1.05; font-size:13px; font-weight:700; gap:4px; }
 .bv-landing[data-theme="dark"] .bv-disc { background:#D26C00; color:#111820; }
 .bv-landing footer { flex-wrap:wrap; font-size:13px; color:var(--sub); }
 .bv-landing a:hover { text-decoration:underline; text-underline-offset:4px; }
@@ -445,17 +445,12 @@
     }
     .bv-in-view { --bv-loop: running; }
 
-    .bv-portrait {
-      translate: 0 calc(-1 * var(--bv-scroll-distance) * var(--bv-scroll-offset));
-    }
     .bv-portrait::before {
+      translate: 0 calc(-1 * var(--bv-scroll-distance) * var(--bv-scroll-offset));
       animation: bv-cover-breathe 7s ease-in-out infinite var(--bv-loop);
       transform-origin: bottom;
     }
     .bv-portrait img { animation: bv-portrait-drift 7s ease-in-out infinite var(--bv-loop); }
-    .bv-disc {
-      translate: 0 calc(var(--bv-scroll-distance) * var(--bv-scroll-offset) * .65);
-    }
     .bv-disc svg { animation: bv-arrow-sway 4s ease-in-out infinite var(--bv-loop); }
 
     .bv-closing-art {
