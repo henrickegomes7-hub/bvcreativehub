@@ -147,10 +147,23 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
 
       <div className="space-y-3">
         {filteredRequests.length === 0 ? (
-          <div className="hub-panel rounded-xl border border-slate-300/80 bg-white p-8 text-center text-slate-700 shadow-sm dark:text-slate-300 dark:border-[#1F3057] dark:bg-[#0E172E]">
-            <Layers className="mx-auto mb-2 h-8 w-8 opacity-50" />
-            <p className="font-semibold text-slate-700 dark:text-slate-300">Nenhuma demanda encontrada.</p>
-            <p className="mt-1 text-xs">Ajuste os filtros ou cadastre uma nova solicitação.</p>
+          <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white px-5 py-10 text-center text-slate-700 shadow-sm dark:text-slate-300 dark:border-[#1F3057] dark:bg-[#0E172E]">
+            <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+              <Layers aria-hidden="true" className="size-6" />
+            </div>
+            <p className="mt-3 font-bold text-slate-800 dark:text-slate-100">Nenhuma demanda encontrada</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {filterCount > 0 || searchQuery ? 'Limpe os filtros ou tente uma nova busca.' : 'Cadastre uma nova solicitação para iniciar o fluxo.'}
+            </p>
+            {(filterCount > 0 || searchQuery) ? (
+              <Button type="button" variant="outline" className="mt-4" onClick={() => { onFiltersChange({}); onSearchChange(''); }}>
+                Limpar filtros
+              </Button>
+            ) : canCreate ? (
+              <Button type="button" variant="primary" className="mt-4" onClick={onOpenNewRequest}>
+                Nova solicitação
+              </Button>
+            ) : null}
           </div>
         ) : filteredRequests.map((req) => {
           const priority = PRIORITY_COLORS[req.priority];

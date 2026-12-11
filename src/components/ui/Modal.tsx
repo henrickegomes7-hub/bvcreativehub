@@ -60,8 +60,8 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-2 sm:items-center sm:p-4">
       {/* Backdrop */}
-      <div 
-        className="hub-modal-backdrop fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity"
+      <div
+        className="hub-modal-backdrop fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -78,7 +78,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Header */}
         {(title || subtitle) && (
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-[#1F3057] dark:bg-[#131F3D]/50 sm:px-6 sm:py-4.5">
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/95 px-4 py-3 backdrop-blur-md dark:border-[#1F3057] dark:bg-[#131F3D]/95 sm:px-6 sm:py-4.5">
             <div className="min-w-0">
               {title && <h3 id={heading} className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>}
               {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}

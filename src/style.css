@@ -233,6 +233,7 @@
 .dark table tbody tr:hover { background: #ffffff09; }
 .hub-enter { animation: hub-enter .38s cubic-bezier(.2,.8,.2,1); }
 .hub-popover { animation: hub-popover-enter .16s cubic-bezier(.2,.8,.2,1); transform-origin: top right; }
+.hub-modal-backdrop { animation: hub-backdrop-enter .18s ease-out; }
 .hub-scroll-progress { display: none; }
 
 .hub-panel {
@@ -335,6 +336,7 @@
 }
 @keyframes hub-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 @keyframes hub-popover-enter { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes hub-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
 
 .hub-loading-ring {
   background: conic-gradient(from 0deg, transparent 20%, currentColor 100%);

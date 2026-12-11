@@ -11,7 +11,8 @@ import {
   MessageSquare, 
   Clock,
   CheckCircle2, 
-  AlertTriangle 
+  AlertTriangle,
+  Layers
 } from 'lucide-react';
 
 interface KanbanViewProps {
@@ -19,7 +20,7 @@ interface KanbanViewProps {
   departments: Department[];
   currentUser: UserProfile;
   onSelectRequest: (id: string) => void;
-  onUpdateStatus: (id: string, status: RequestStatus) => void;
+  onUpdateStatus: (id: string, status: RequestStatus) => void | Promise<void>;
 }
 
 export const KanbanView: React.FC<KanbanViewProps> = ({
@@ -31,6 +32,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
 }) => {
   const [filterDept, setFilterDept] = useState<string>('all');
   const [filterPriority, setFilterPriority] = useState<string>('all');
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const filteredRequests = requests.filter(r => {
     if (filterDept !== 'all' && r.department_id !== filterDept) return false;
@@ -38,7 +40,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
     return true;
   });
 
-  const handleMove = (req: CreativeRequest, direction: 'forward' | 'backward', e: React.MouseEvent) => {
+  const handleMove = async (req: CreativeRequest, direction: 'forward' | 'backward', e: React.MouseEvent) => {
     e.stopPropagation();
     const currentIndex = STATUS_SEQUENCE.indexOf(req.status);
     const targetIndex = direction === 'forward' ? currentIndex + 1 : currentIndex - 1;
@@ -53,7 +55,12 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
       return;
     }
 
-    onUpdateStatus(req.id, targetStatus);
+    setMovingId(req.id);
+    try {
+      await onUpdateStatus(req.id, targetStatus);
+    } finally {
+      setMovingId(null);
+    }
   };
 
   return (
@@ -116,8 +123,10 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
               {/* Cards List */}
               <div className="space-y-3 flex-1 overflow-y-auto">
                 {colRequests.length === 0 ? (
-                  <div className="h-32 flex items-center justify-center text-center p-4 border border-dashed border-slate-400/80 dark:border-slate-700 rounded-lg text-[11px] text-slate-500 dark:text-slate-400">
-                    Nenhuma tarefa nesta etapa
+                  <div className="flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300/90 px-4 text-center text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                    <Layers aria-hidden="true" className="mb-2 size-5 opacity-60" />
+                    <span className="text-xs font-semibold">Nenhuma demanda aqui</span>
+                    <span className="mt-1 text-[11px]">Esta etapa está disponível.</span>
                   </div>
                 ) : (
                   colRequests.map((req) => {
@@ -197,7 +206,8 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                               <button
                                 onClick={(e) => handleMove(req, 'backward', e)}
                                 title="Voltar etapa"
-                                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
+                                disabled={movingId === req.id}
+                                className="min-h-8 min-w-8 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
                               >
                                 <ArrowLeft className="w-3.5 h-3.5" />
                               </button>
@@ -207,7 +217,8 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
                               <button
                                 onClick={(e) => handleMove(req, 'forward', e)}
                                 title="Avançar etapa"
-                                className="p-1 text-[#172F62] dark:text-blue-300 hover:bg-[#172F62]/10 rounded transition-colors"
+                                disabled={movingId === req.id}
+                                className="min-h-8 min-w-8 text-[#172F62] dark:text-blue-300 hover:bg-[#172F62]/10 rounded-lg transition-colors disabled:cursor-wait disabled:opacity-60"
                               >
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </button>

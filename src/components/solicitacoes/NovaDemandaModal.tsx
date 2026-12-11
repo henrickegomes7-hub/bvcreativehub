@@ -417,7 +417,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         {draftMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
-        <div className="request-actions grid grid-cols-1 gap-2 rounded-2xl border border-[var(--bv-border)] p-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+        <div className="request-actions sticky bottom-0 z-10 grid grid-cols-1 gap-2 rounded-2xl border border-[var(--bv-border)] bg-[var(--bv-card)] p-3 shadow-[0_-12px_30px_-24px_rgba(15,23,42,.45)] backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <Button type="button" variant="ghost" disabled={busy} onClick={onClose} className="min-h-11 sm:justify-self-start">Cancelar</Button>
           {!request && <Button type="button" variant="outline" disabled={busy} onClick={saveDraft}
             icon={<Save aria-hidden="true" className="size-4" />} className="min-h-11 sm:justify-self-center">Salvar rascunho</Button>}
