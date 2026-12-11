@@ -232,7 +232,79 @@
 .dark table tbody tr { border-color: #ffffff15; }
 .dark table tbody tr:hover { background: #ffffff09; }
 .hub-enter { animation: hub-enter .38s cubic-bezier(.2,.8,.2,1); }
+.hub-popover { animation: hub-popover-enter .16s cubic-bezier(.2,.8,.2,1); transform-origin: top right; }
 .hub-scroll-progress { display: none; }
+
+.hub-panel {
+  transform: translateZ(0);
+}
+
+.hub-workspace button,
+.hub-workspace [role="button"] {
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(.2,.8,.2,1);
+}
+
+.hub-workspace .hub-panel {
+  transition-property: transform, border-color, box-shadow, background-color;
+}
+
+.hub-workspace .hub-panel:is(button, [role="button"], [tabindex="0"]):hover {
+  transform: translateY(-2px);
+}
+
+.hub-inline-alert {
+  border: 1px solid #fecaca;
+  border-radius: .75rem;
+  background: #fff1f2;
+  color: #9f1239;
+  padding: .75rem 1rem;
+}
+
+.dark .hub-inline-alert {
+  border-color: #881337;
+  background: #4c05197a;
+  color: #fecdd3;
+}
+
+.hub-inline-alert button {
+  margin-left: .35rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.hub-skeleton-grid {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.hub-skeleton {
+  display: grid;
+  gap: .75rem;
+  min-height: 9rem;
+  border: 1px solid var(--bv-border);
+  border-radius: 1.25rem;
+  background: linear-gradient(100deg, var(--bv-card) 20%, var(--bv-card-subtle) 42%, var(--bv-card) 64%);
+  background-size: 200% 100%;
+  padding: 1.25rem;
+  animation: hub-skeleton-wave 1.4s ease-in-out infinite;
+}
+
+.hub-skeleton span {
+  display: block;
+  width: 42%;
+  height: .75rem;
+  border-radius: 999px;
+  background: var(--bv-border);
+}
+
+.hub-skeleton span:nth-child(2) { width: 72%; }
+.hub-skeleton span:nth-child(3) { width: 58%; }
+
+@keyframes hub-skeleton-wave {
+  to { background-position-x: -200%; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) and (animation-range: entry 0% entry 100%) {
@@ -262,6 +334,7 @@
   to { opacity: 1; translate: 0 0; }
 }
 @keyframes hub-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes hub-popover-enter { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
 
 .hub-loading-ring {
   background: conic-gradient(from 0deg, transparent 20%, currentColor 100%);
@@ -288,12 +361,16 @@
 @media (prefers-reduced-motion: reduce) {
   .hub-loading-ring { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .hub-skeleton { animation: none; }
 }
 
 @media (max-width: 767px) {
   .hub-modal-backdrop { backdrop-filter: none; }
   :is(.hub-panel, .hub-header), .dark :is(.hub-panel, .hub-header) { backdrop-filter: none; }
   .hub-enter { animation-duration: .18s; }
+  .hub-workspace .hub-panel:is(button, [role="button"], [tabindex="0"]):hover {
+    transform: none;
+  }
 }
 
 /* Custom scrollbars */

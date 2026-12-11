@@ -48,6 +48,8 @@ export default function App() {
   const [editingRequest,setEditingRequest]=useState<CreativeRequest|null>(null);
   const [initialApproval,setInitialApproval]=useState(false);
   const [listError,setListError]=useState('');
+  const [listLoading,setListLoading]=useState(false);
+  const [loadMoreLoading,setLoadMoreLoading]=useState(false);
   const [requests, setRequests] = useState<CreativeRequest[]>([]);
   const requestListRevision = React.useRef(0);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -238,6 +240,7 @@ export default function App() {
     listController.current?.abort();
     const queryController=new AbortController();
     listController.current=queryController;
+    setListLoading(true);
     signal=signal ? AbortSignal.any([signal,queryController.signal]) : queryController.signal;
     const revision = ++requestListRevision.current;
     try {
@@ -260,6 +263,8 @@ export default function App() {
       if(signal?.aborted || revision!==requestListRevision.current) return;
       if(error instanceof ApiError && error.status===401) setCurrentUser(null);
       else setListError('A fila está temporariamente indisponível. Tente novamente.');
+    } finally {
+      if(!signal?.aborted && revision===requestListRevision.current) setListLoading(false);
     }
   };
   useEffect(()=>{
@@ -629,14 +634,23 @@ export default function App() {
           <div className="hub-scroll-progress" aria-hidden="true"><span /></div>
           <div className="p-3 sm:p-5 md:p-8">
 
-          <div className="hub-enter relative z-10 mx-auto max-w-7xl">
+          <div key={activeTab} className="hub-enter relative z-10 mx-auto max-w-7xl" aria-busy={listLoading}>
             {activeTab !== 'solicitacoes' && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
               <label>Desde <input aria-label="Desde" type="date" value={filters.from ? new Date(filters.from).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,from:e.target.value?new Date(e.target.value+'T00:00:00').toISOString():''})}/></label>
               <label>Até <input aria-label="Até" type="date" value={filters.to ? new Date(filters.to).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,to:e.target.value?new Date(e.target.value+'T23:59:59.999').toISOString():''})}/></label>
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
               <span role="status">{total} demandas encontradas</span>
             </div>}
-            {listError && <p role="alert">{listError} <button onClick={()=>void refreshList()}>Tentar novamente</button></p>}
+            {listLoading && !requests.length && (
+              <div className="hub-skeleton-grid" aria-label="Carregando demandas">
+                {[0, 1, 2].map((item) => (
+                  <div className="hub-skeleton" key={item}>
+                    <span /><span /><span />
+                  </div>
+                ))}
+              </div>
+            )}
+            {listError && <p className="hub-inline-alert mb-4" role="alert">{listError} <button type="button" onClick={()=>void refreshList()}>Tentar novamente</button></p>}
             {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
               <MyPendingRequests
                 key={currentUser.id}
@@ -745,7 +759,28 @@ export default function App() {
                 />
               )}
             </React.Suspense>
-            {activeTab==='solicitacoes' && nextCursor && <button className="my-4 rounded border px-4 py-2" onClick={async()=>{const page=await apiClient.getRequests({...query,cursor:nextCursor});setRequests(previous=>[...previous,...page.requests.map(summary)]);setNextCursor(page.nextCursor);}}>Carregar mais demandas</button>}
+            {activeTab==='solicitacoes' && nextCursor && (
+              <div className="flex justify-center py-5">
+                <Button
+                  variant="outline"
+                  loading={loadMoreLoading}
+                  onClick={async()=>{
+                    setLoadMoreLoading(true);
+                    try {
+                      const page=await apiClient.getRequests({...query,cursor:nextCursor});
+                      setRequests(previous=>[...previous,...page.requests.map(summary)]);
+                      setNextCursor(page.nextCursor);
+                    } catch {
+                      setListError('Não foi possível carregar a próxima página. Tente novamente.');
+                    } finally {
+                      setLoadMoreLoading(false);
+                    }
+                  }}
+                >
+                  Carregar mais demandas
+                </Button>
+              </div>
+            )}
           </div>
           </div>
         </main>

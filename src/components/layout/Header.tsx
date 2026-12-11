@@ -187,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {showNotifications && (
-            <div id="hub-notifications" className="hub-panel fixed inset-x-3 top-16 z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#1F3057] dark:bg-[#0E172E] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-96">
+            <div id="hub-notifications" className="hub-panel hub-popover fixed inset-x-3 top-16 z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#1F3057] dark:bg-[#0E172E] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-96">
               <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-[#131F3D] border-b border-slate-100 dark:border-[#1F3057]">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-slate-800 dark:text-white">Notificações</span>

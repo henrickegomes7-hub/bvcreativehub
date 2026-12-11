@@ -87,7 +87,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-white">
-                Olá, {currentUser.name.trim().split(/\s+/)[0]}! 👋
+                Olá, {currentUser.name.trim().split(/\s+/)[0]}
               </h2>
               <p className="text-xs text-white/90 mt-1 max-w-xl">
                 Central de operações do departamento criativo. Existem <strong className="text-[#F8FAFC] font-semibold">{metrics.inReviewRequests} demandas</strong> aguardando aprovação e <strong className="text-[#F8FAFC] font-semibold">{criticalSlaRequests.length} com prazo crítico</strong>.
