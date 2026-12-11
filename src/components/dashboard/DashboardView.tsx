@@ -109,18 +109,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       <section aria-labelledby="dashboard-attention" className="space-y-3">
-        <h3 id="dashboard-attention" className="text-base font-bold text-slate-900 dark:text-white">Prioridades da equipe</h3>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Resumo executivo</p>
+            <h3 id="dashboard-attention" className="mt-1 text-base font-bold text-slate-900 dark:text-white">Prioridades da equipe</h3>
+          </div>
+        </div>
         <div className="grid gap-3 md:grid-cols-3">
           {attention.map(({ id, label, count, icon: Icon, action }) => (
             <button key={id} type="button" onClick={() => onOpenAttention(id)} aria-label={action + ', ' + count}
-              className="hub-panel group rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-[#1F3057] dark:bg-[#0E172E]">
+              className="hub-panel group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-[#1F3057] dark:bg-[#0E172E]">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-semibold text-slate-800 dark:text-slate-100">{label}</span>
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-[#172F62] dark:text-blue-300" />
+                <span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-[#172F62] dark:bg-[#172F62]/25 dark:text-blue-300">
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                </span>
               </div>
-              <div className="mt-2 flex items-end justify-between gap-3">
+              <div className="mt-3 flex items-end justify-between gap-3">
                 <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white">{count}</span>
-                <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-slate-500 group-hover:text-blue-600 dark:text-slate-300" />
+                <span className="flex items-center gap-1 text-xs font-semibold text-slate-500 group-hover:text-[#172F62] dark:text-slate-300 dark:group-hover:text-blue-300">
+                  Ver fila
+                  <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                </span>
               </div>
             </button>
           ))}
@@ -129,7 +139,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Card 1: Total Demandas */}
-        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
+        <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white p-5 shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Demandas Ativas</span>
             <div className="p-2 bg-blue-50 dark:bg-[#172F62]/20 rounded-lg text-[#172F62] dark:text-blue-300">
@@ -139,13 +149,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-bold text-slate-900 dark:text-white">{metrics.totalRequests - metrics.completedRequests}</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             {metrics.completedRequests} concluídas no total
+          </p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-full rounded-full bg-[#172F62] dark:bg-blue-400" style={{ width: `${metrics.totalRequests > 0 ? Math.round((metrics.completedRequests / metrics.totalRequests) * 100) : 0}%` }} />
+          </div>
+          <p className="mt-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {metrics.totalRequests > 0 ? Math.round((metrics.completedRequests / metrics.totalRequests) * 100) : 0}% concluídas
           </p>
         </div>
 
         {/* Card 4: Taxa de Aprovação de Primeira */}
-        <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition-all">
+        <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white p-5 shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aprovação 1ª Versão</span>
             <div className="p-2 bg-emerald-50 dark:bg-[#B4C70E]/20 rounded-lg text-[#6b7b00] dark:text-[#B4C70E]">
@@ -156,7 +172,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-3xl font-bold text-slate-900 dark:text-white">{formatMetric(metrics.firstTimeApprovalRate, '%')}</span>
             <span className="text-xs font-medium text-[#6b7b00] dark:text-[#B4C70E]">Meta: 80%</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             Tempo médio de entrega: {formatMetric(metrics.avgTurnaroundHours, 'h')}
           </p>
         </div>
@@ -179,7 +195,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <BarChart data={metrics.requestsByDepartment} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--bv-border)" />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <YAxis dataKey="department" type="category" width={180} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
+                <YAxis dataKey="department" type="category" width={120} tick={{ fontSize: 11, fill: 'var(--bv-text-muted)' }} />
                 <Tooltip
                   itemStyle={{ color: "#fff" }}
                   contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
@@ -253,10 +269,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {criticalSlaRequests.slice(0, 4).map(({ request, sla }) => (
-              <div 
-                key={request.id} 
+              <button
+                key={request.id}
+                type="button"
                 onClick={() => onSelectRequest(request.id)}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors"
+                className="flex w-full flex-col items-stretch justify-between gap-3 p-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-500 dark:hover:bg-slate-800/50 sm:flex-row sm:items-center"
               >
                 <div className="flex items-start gap-3">
                   <span className="font-mono text-xs font-bold px-2 py-1 bg-slate-100 dark:bg-[#131F3D] text-slate-700 dark:text-slate-300 rounded-md">
@@ -272,15 +289,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex shrink-0 items-center justify-end gap-3">
                   <Badge variant={sla.status === 'overdue' ? 'danger' : 'warning'} dot>
                     {sla.label}
                   </Badge>
-                  <Button variant="ghost" size="sm" icon={<ChevronRight className="w-4 h-4" />}>
-                    Detalhes
-                  </Button>
+                  <span className="grid size-8 place-items-center rounded-lg text-slate-500 dark:text-slate-300">
+                    <ChevronRight aria-hidden="true" className="size-4" />
+                  </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>
