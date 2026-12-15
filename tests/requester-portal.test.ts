@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readPortalContent } from '../backend/portalRoutes.js';
-import { portalHash, portalRoute } from '../src/components/portal/navigation.js';
+import { portalHash, portalRoute, staffTab } from '../src/components/portal/navigation.js';
 import { calendarDate, campaignOnDate, monthGrid, shiftMonth, validCalendarDate } from '../src/utils/portal.js';
 import { canReviewOwnMaterial } from '../src/utils/requestRules.js';
 import type { CreativeRequest } from '../src/types/index.js';
+
+test('staff navigation restores only destinations permitted for the current role', () => {
+  assert.equal(staffTab('#equipe/publicacoes', 'admin'), 'publicacoes');
+  assert.equal(staffTab('#equipe/publicacoes', 'art_director'), 'inicio');
+  assert.equal(staffTab('#equipe/aprovacoes', 'art_director'), 'aprovacoes');
+  assert.equal(staffTab('#equipe/aprovacoes', 'designer'), 'inicio');
+  assert.equal(staffTab('#portal/perfil', 'admin'), 'inicio');
+  assert.equal(staffTab('#equipe/kanban', 'designer'), 'kanban');
+});
 
 test('requester routes allow deep links and preserve unrelated authentication hashes', () => {
   const id = '00000000-0000-4000-8000-000000000001';

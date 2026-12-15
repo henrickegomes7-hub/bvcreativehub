@@ -11,6 +11,7 @@ import {
   House, PlusCircle, ClipboardCheck, Bell, CircleHelp, UserRound,
 } from 'lucide-react';
 import { portalTabs, type PortalTab } from '../portal/navigation';
+import { MobileLiquidGlassNav } from './MobileLiquidGlassNav';
 
 export type NavTab = PortalTab
   | 'kanban'
@@ -29,6 +30,7 @@ interface SidebarProps {
   canApprove: boolean;
   isOpen: boolean;
   onClose: () => void;
+  onOpen: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -42,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   canApprove,
   isOpen,
   onClose,
+  onOpen,
 }) => {
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -56,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     desktop.addEventListener('change', closeOnDesktop);
     return () => {
       desktop.removeEventListener('change', closeOnDesktop);
-      if (!desktop.matches) document.getElementById('hub-mobile-menu-toggle')?.focus();
+      if (!desktop.matches) requestAnimationFrame(() => document.getElementById('hub-mobile-menu-toggle')?.focus());
     };
   }, [isOpen]);
 
@@ -66,7 +69,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       event.preventDefault();
       onClose();
     } else if (event.key === 'Tab') {
-      const buttons = panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+      const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
+        .filter(button => button.getClientRects().length > 0);
       const first = buttons?.[0];
       const last = buttons ? buttons[buttons.length - 1] : undefined;
       if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
@@ -121,7 +125,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  return (
+  const destinations = navSections.flatMap(section => section.items);
+  const primaryIds: NavTab[] = isAdmin ? ['inicio', 'solicitacoes', 'kanban', 'calendario'] : ['inicio', 'nova', 'solicitacoes', 'aprovacoes'];
+  const shortLabels = { solicitacoes: isAdmin ? 'Demandas' : 'Solicitações', nova: 'Nova', calendario: 'Calendário', kanban: 'Kanban' };
+  const primary = primaryIds.flatMap(id => {
+    const item = destinations.find(destination => destination.id === id);
+    return item ? [{ ...item, label: shortLabels[id as keyof typeof shortLabels] ?? item.label }] : [];
+  });
+  const overflow = destinations.filter(item => !primaryIds.includes(item.id));
+
+  return <>
+    <MobileLiquidGlassNav items={primary} active={activeTab} overflow={overflow} open={isOpen} onNavigate={onSelectTab} onMore={onOpen} />
     <div className={`fixed inset-0 z-40 md:relative md:inset-auto md:z-auto ${isOpen ? 'flex' : 'hidden'} md:flex`}>
       <div
         className="absolute inset-0 bg-slate-950/60 md:hidden"
@@ -130,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       />
       <aside id="hub-sidebar" ref={panel} role={isOpen ? 'dialog' : undefined}
         aria-modal={isOpen || undefined} aria-label="Menu do BV Creative Hub" onKeyDown={handleMenuKey}
-        className="hub-nav relative z-10 flex h-full w-[min(18rem,85vw)] shrink-0 flex-col border-r border-[#082463] text-slate-300 select-none md:h-screen md:w-64">
+        className="hub-more-sheet hub-nav relative z-10 flex h-full w-[min(18rem,85vw)] shrink-0 flex-col border-r border-[#082463] text-slate-300 select-none md:h-screen md:w-64">
       {/* Brand Header */}
       <div className="flex h-20 items-center gap-3 border-b border-white/10 px-4">
         <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-xs hover:border-white/30 transition-all">
@@ -142,7 +156,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm font-bold text-white tracking-tight">Creative Hub</span>
+            <span className="hidden text-sm font-bold text-white tracking-tight md:inline">Creative Hub</span>
+            <span className="text-sm font-bold text-white tracking-tight md:hidden">Mais opções</span>
             <span className="h-2 w-2 rounded-full bg-[#B4C70E] shrink-0" title="Grupo BV" />
           </div>
           <p className="text-xs text-slate-300 font-medium truncate">Departamento Criativo BV</p>
@@ -161,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation Links */}
       <nav aria-label="Navegação do portal" className="flex-1 overflow-y-auto py-5 px-3 space-y-5">
         {navSections.map((section) => (
-          <div key={section.title} className="border-t border-white/10 pt-4 first:border-0 first:pt-0">
+          <div key={section.title} className={`border-t border-white/10 pt-4 first:border-0 first:pt-0 ${section.items.every(item => primaryIds.includes(item.id)) ? 'hidden md:block' : ''}`}>
             <p className="px-3 text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
               {section.title}
             </p>
@@ -177,11 +192,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       if (isOpen) onClose();
                     }}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`hub-nav-item flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-sky-300 md:text-xs ${
+                    className={`hub-nav-item min-h-11 w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-sky-300 md:text-xs ${
                       isActive
                         ? 'bg-[#172F62] text-white shadow-sm font-semibold border-l-2 border-[#B4C70E]'
                         : 'text-slate-400 hover:text-white hover:bg-white/5'
-                    }`}
+                    } ${primaryIds.includes(item.id) ? 'hidden md:flex' : 'flex'}`}
                   >
                     <div className="flex items-center gap-2.5">
                       <Icon aria-hidden="true" className={`size-4 shrink-0 ${isActive ? 'text-[#F8FAFC]' : 'text-slate-400'}`} />
@@ -226,5 +241,5 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
       </aside>
     </div>
-  );
+  </>;
 };

@@ -9,7 +9,6 @@ import {
   Sun,
   Moon,
   LogOut,
-  Menu,
   Plus,
   Download,
 } from 'lucide-react';
@@ -39,8 +38,6 @@ interface HeaderProps {
   activeTabTitle: string;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onOpenMenu: () => void;
-  menuOpen: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -65,8 +62,6 @@ export const Header: React.FC<HeaderProps> = ({
   activeTabTitle,
   theme,
   onToggleTheme,
-  onOpenMenu,
-  menuOpen,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const profileLabel = currentUser.role === 'requester' ? 'Meu perfil' : 'Editar foto de perfil';
@@ -86,17 +81,6 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="hub-header sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white/95 px-3 py-2 transition-colors sm:px-6 lg:h-20 lg:flex-nowrap lg:py-0">
       {/* Title & Search */}
       <div className="order-1 flex min-w-0 flex-1 items-center gap-2 sm:gap-6">
-        <button
-          id="hub-mobile-menu-toggle"
-          type="button"
-          onClick={onOpenMenu}
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
-          aria-label="Abrir menu"
-          aria-expanded={menuOpen}
-          aria-controls="hub-sidebar"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
         <div className="min-w-0">
           <h1 className="break-words text-base leading-tight font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
         </div>

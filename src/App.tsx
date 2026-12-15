@@ -21,7 +21,7 @@ import { AuthView } from './components/auth/AuthView';
 import { LandingPage } from './components/LandingPage';
 import { apiClient, ApiError, AuthStatus, AuthUser, toUserProfile } from './services/apiClient';
 import { disablePushNotifications, enablePushNotifications, getCurrentPushSubscription, pushNotificationsSupported } from './utils/pushNotifications';
-import { portalHash, portalRoute, portalTabs, type PortalTab } from './components/portal/navigation';
+import { portalHash, portalRoute, portalTabs, staffTab, type PortalTab } from './components/portal/navigation';
 import { PortalError, PortalLoading } from './components/portal/shared';
 import type { PortalContent, PortalSummary } from './types/portal';
 import './components/portal/portal.css';
@@ -97,7 +97,7 @@ export default function App() {
   const [showAccessForm] = useState(() => {
     const link = new URLSearchParams(location.hash.slice(1));
     const params = new URLSearchParams(location.search);
-    return location.hash.startsWith('#portal/') || params.has('acesso') || params.has('request') || link.has('invitation') || link.has('confirmar');
+    return location.hash.startsWith('#portal/') || location.hash.startsWith('#equipe/') || params.has('acesso') || params.has('request') || link.has('invitation') || link.has('confirmar');
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,6 +170,30 @@ export default function App() {
     }
   };
 
+  const navigateStaff = (tab: NavTab) => {
+    if (!currentUser || currentUser.role === 'requester') return;
+    const destination = staffTab('#equipe/' + tab, currentUser.role);
+    const hash = '#equipe/' + destination;
+    if (location.hash !== hash) window.history.pushState(null, '', hash);
+    setActiveTab(destination);
+  };
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role === 'requester') return;
+    const role = currentUser.role;
+    const sync = () => {
+      setActiveTab(staffTab(location.hash, role));
+      setSelectedRequestId(null);
+      setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, [currentUser?.role]);
+
   const openRequesterList = (selection: Record<string, string | undefined>) => {
     if (!navigatePortal('solicitacoes')) return;
     setSearchQuery('');
@@ -238,7 +262,9 @@ export default function App() {
     setDepartments(nextDepartments);
     setUsers(userData.users.map((item) => toUserProfile(item, departmentId)));
     setCurrentUser(toUserProfile(user, departmentId));
-    setActiveTab('inicio');
+    const destination = staffTab(location.hash, user.role);
+    window.history.replaceState(null, '', '#equipe/' + destination);
+    setActiveTab(destination);
   };
 
   useEffect(() => {
@@ -511,7 +537,7 @@ export default function App() {
       formDirty.current = false;
       setCampaign(undefined);
       setPublicationId(undefined);
-      if (location.hash.startsWith('#portal/')) window.history.replaceState(null, '', location.pathname + location.search);
+      if (/^#(?:portal|equipe)\//.test(location.hash)) window.history.replaceState(null, '', location.pathname + location.search);
       setCreatedRequest(null);
       setEditingRequestId(null);
       setAuthError(null);
@@ -818,7 +844,7 @@ export default function App() {
         canApprove={isAdmin || currentUser.role==='art_director'}
         activeTab={visibleTab}
         onSelectTab={(tab) => {
-          if (isStaff) setActiveTab(tab);
+          if (isStaff) navigateStaff(tab);
           else if (!navigatePortal(tab as PortalTab)) return;
           setIsMobileMenuOpen(false);
         }}
@@ -827,6 +853,7 @@ export default function App() {
         totalActiveCount={metrics ? metrics.totalRequests-metrics.completedRequests : activeCount}
         isAdmin={isStaff}
         isOpen={isMobileMenuOpen}
+        onOpen={() => setIsMobileMenuOpen(true)}
         onClose={() => setIsMobileMenuOpen(false)}
       />
 
@@ -854,13 +881,11 @@ export default function App() {
           onSearchChange={q=>{
             if (!isStaff && !navigatePortal('solicitacoes')) return;
             setSearchQuery(q);
-            if (isStaff) setActiveTab('solicitacoes');
+            if (isStaff) navigateStaff('solicitacoes');
           }}
           activeTabTitle={getTabTitle(visibleTab)}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenMenu={() => setIsMobileMenuOpen(true)}
-          menuOpen={isMobileMenuOpen}
         />
 
         {/* Scrollable View Container */}
@@ -893,7 +918,7 @@ export default function App() {
               />
             )}
             <React.Suspense fallback={<PortalLoading label="Carregando página" />}>
-              {isStaff && activeTab === 'inicio' && <StaffHome user={currentUser} navigate={setActiveTab}
+              {isStaff && activeTab === 'inicio' && <StaffHome user={currentUser} navigate={navigateStaff}
                 detailOpen={Boolean(selectedRequestId)} onSelectRequest={openWorkspaceRequest}
                 notifications={notifications} notificationsLoading={notificationLoading} notificationError={notificationError}
                 openNotification={openNotification} retryNotifications={() => void refreshNotifications()} />}
@@ -922,10 +947,10 @@ export default function App() {
                   departments={departments}
                   currentUser={currentUser}
                   onSelectRequest={(id) => {setInitialApproval(false);setSelectedRequestId(id);}}
-                  onNavigateToTab={(tab) => setActiveTab(tab)}
+                  onNavigateToTab={navigateStaff}
                   onOpenAttention={(attention) => {
                     setFilters(previous => ({ ...previous, attention }));
-                    setActiveTab('solicitacoes');
+                    navigateStaff('solicitacoes');
                   }}
                 />
               )}

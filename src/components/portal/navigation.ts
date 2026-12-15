@@ -12,6 +12,16 @@ export const portalTabs = {
 
 export type PortalTab = keyof typeof portalTabs;
 
+export function staffTab(hash: string, role: string) {
+  const tab = hash.startsWith('#equipe/') ? hash.slice('#equipe/'.length) : '';
+  if (['inicio', 'dashboard', 'solicitacoes', 'kanban', 'calendario', 'relatorios'].includes(tab)) {
+    return tab as 'inicio' | 'dashboard' | 'solicitacoes' | 'kanban' | 'calendario' | 'relatorios';
+  }
+  if (tab === 'aprovacoes' && ['admin', 'art_director'].includes(role)) return tab;
+  if ((tab === 'configuracoes' || tab === 'publicacoes') && role === 'admin') return tab;
+  return 'inicio';
+}
+
 export function portalRoute(hash: string): { tab: PortalTab; id?: string; approval?: boolean } {
   const [prefix, tab, id, section] = hash.slice(1).split('/');
   if (prefix !== 'portal' || !tab || !Object.hasOwn(portalTabs, tab)) return { tab: 'inicio' };
