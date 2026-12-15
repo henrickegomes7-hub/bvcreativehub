@@ -37,6 +37,7 @@ const ConfiguracoesView = React.lazy(() => import('./components/configuracoes/Co
 const NovaDemandaModal = React.lazy(() => import('./components/solicitacoes/NovaDemandaModal').then(module => ({ default: module.NovaDemandaModal })));
 const DetalheDemandaModal = React.lazy(() => import('./components/solicitacoes/DetalheDemandaModal').then(module => ({ default: module.DetalheDemandaModal })));
 const PortalHome = React.lazy(() => import('./components/portal/PortalHome').then(module => ({ default: module.PortalHome })));
+const StaffHome = React.lazy(() => import('./components/portal/StaffHome').then(module => ({ default: module.StaffHome })));
 const PortalCalendar = React.lazy(() => import('./components/portal/PortalCalendar').then(module => ({ default: module.PortalCalendar })));
 const PublicationDetail = React.lazy(() => import('./components/portal/PortalCalendar').then(module => ({ default: module.PublicationDetail })));
 const PortalPublishing = React.lazy(() => import('./components/portal/PortalPublishing').then(module => ({ default: module.PortalPublishing })));
@@ -237,7 +238,7 @@ export default function App() {
     setDepartments(nextDepartments);
     setUsers(userData.users.map((item) => toUserProfile(item, departmentId)));
     setCurrentUser(toUserProfile(user, departmentId));
-    setActiveTab('dashboard');
+    setActiveTab('inicio');
   };
 
   useEffect(() => {
@@ -424,6 +425,7 @@ export default function App() {
   };
   useEffect(()=>{
     if(!currentUser) return;
+    if (activeTab === 'inicio') return;
     if (currentUser.role === 'requester' && !['dashboard', 'solicitacoes'].includes(activeTab)) return;
     const controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>;
@@ -762,7 +764,7 @@ export default function App() {
   const isStaff = currentUser.role !== 'requester';
   const visibleTab: NavTab = activeTab;
   const showRequestList = activeTab === 'solicitacoes' && (isStaff || !selectedRequestId);
-  const showQueueFeedback = isStaff || showRequestList || activeTab === 'dashboard';
+  const showQueueFeedback = (isStaff && activeTab !== 'inicio') || showRequestList || activeTab === 'dashboard';
   const requestDetail = selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
     inline={!isStaff}
     initialApproval={initialApproval}
@@ -790,6 +792,7 @@ export default function App() {
   const getTabTitle = (tab: NavTab) => {
     if (!isStaff && Object.hasOwn(portalTabs, tab)) return portalTabs[tab as PortalTab];
     switch (tab) {
+      case 'inicio': return 'Início';
       case 'dashboard': return 'Dashboard de Criação';
       case 'solicitacoes': return 'Gerenciamento de Demandas';
       case 'kanban': return 'Quadro Kanban de Produção';
@@ -866,7 +869,7 @@ export default function App() {
           <div className="p-3 sm:p-5 md:p-8">
 
           <div key={activeTab} className="hub-enter relative z-10 mx-auto max-w-7xl" aria-busy={showQueueFeedback && listLoading}>
-            {isStaff && !['solicitacoes', 'publicacoes'].includes(activeTab) && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
+            {isStaff && !['inicio', 'solicitacoes', 'publicacoes'].includes(activeTab) && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
               <label>Desde <input aria-label="Desde" type="date" value={filters.from ? new Date(filters.from).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,from:e.target.value?new Date(e.target.value+'T00:00:00').toISOString():''})}/></label>
               <label>Até <input aria-label="Até" type="date" value={filters.to ? new Date(filters.to).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,to:e.target.value?new Date(e.target.value+'T23:59:59.999').toISOString():''})}/></label>
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
@@ -890,6 +893,10 @@ export default function App() {
               />
             )}
             <React.Suspense fallback={<PortalLoading label="Carregando página" />}>
+              {isStaff && activeTab === 'inicio' && <StaffHome user={currentUser} navigate={setActiveTab}
+                detailOpen={Boolean(selectedRequestId)} onSelectRequest={openWorkspaceRequest}
+                notifications={notifications} notificationsLoading={notificationLoading} notificationError={notificationError}
+                openNotification={openNotification} retryNotifications={() => void refreshNotifications()} />}
               {!isStaff && activeTab === 'inicio' && <PortalHome user={currentUser} summary={portalSummary}
                 summaryError={portalSummaryError} retrySummary={() => void refreshPortalSummary()} notifications={notifications}
                 notificationsLoading={notificationLoading} notificationError={notificationError} retryNotifications={() => void refreshNotifications()}

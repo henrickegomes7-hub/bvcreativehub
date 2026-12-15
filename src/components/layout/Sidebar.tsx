@@ -79,6 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       title: 'PRINCIPAL',
       items: [
+        { id: 'inicio' as NavTab, label: 'Início', icon: House },
         { id: 'dashboard' as NavTab, label: 'Dashboard', icon: LayoutDashboard },
         { id: 'solicitacoes' as NavTab, label: 'Demandas', icon: Layers, badge: totalActiveCount > 0 ? totalActiveCount : undefined },
         { id: 'kanban' as NavTab, label: 'Kanban Criativo', icon: KanbanSquare },
