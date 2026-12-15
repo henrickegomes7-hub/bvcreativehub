@@ -98,10 +98,16 @@ requestFilesRouter.post('/requests/:requestId/files', requireUser,
         res.status(409).json({ error: 'Não é possível adicionar arquivos a uma demanda arquivada.' });
         return;
       }
-      const count = await client.query('SELECT COUNT(*)::int AS count FROM app_request_files WHERE request_id=$1', [requestId]);
+      const reference = req.user!.id === request.data.requester_id;
+      const count = await client.query(
+        'SELECT COUNT(*)::int AS count FROM app_request_files WHERE request_id=$1 AND (uploaded_by=$2)=$3::boolean',
+        [requestId, request.data.requester_id, reference],
+      );
       if (count.rows[0].count >= 10) {
         await client.query('ROLLBACK');
-        res.status(409).json({ error: 'A demanda já atingiu o limite de 10 arquivos.' });
+        res.status(409).json({ error: reference
+          ? 'A demanda já atingiu o limite de 10 arquivos de referência do solicitante.'
+          : 'A demanda já atingiu o limite de 10 arquivos da equipe.' });
         return;
       }
       const inserted = await client.query(
@@ -159,7 +165,8 @@ requestFilesRouter.get('/requests/:requestId/files/:fileId', requireUser, async 
     if (!storedFile) { res.sendStatus(404); return; }
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(storedFile.file_name)}`);
+    const displayInline = req.query.preview === '1' && ['image/jpeg', 'image/png', 'image/webp'].includes(storedFile.mime_type);
+    res.setHeader('Content-Disposition', `${displayInline ? 'inline' : 'attachment'}; filename="download"; filename*=UTF-8''${encodeURIComponent(storedFile.file_name)}`);
     res.type(storedFile.mime_type).send(storedFile.content);
   } catch {
     res.status(503).json({ error: 'Não foi possível baixar o arquivo.' });

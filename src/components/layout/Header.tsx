@@ -15,16 +15,15 @@ import {
 } from 'lucide-react';
 import { UserProfile, NotificationItem } from '../../types';
 import { Button } from '../ui/Button';
-import { ProfileAvatar } from './ProfilePhoto';
+import { ProfileAvatar, profileInitials } from './ProfilePhoto';
 
 interface HeaderProps {
   currentUser: UserProfile;
-  isAdmin: boolean;
   onLogout: () => void;
   onOpenProfile: () => void;
   notifications: NotificationItem[];
+  unreadCount: number;
   notificationError: string;
-  onMarkNotificationRead: (id: string) => void;
   onMarkAllNotificationsRead: () => void;
   pushSupported: boolean;
   pushEnabled: boolean;
@@ -33,7 +32,8 @@ interface HeaderProps {
   installSupported: boolean;
   onInstallApp: () => void;
   onOpenNewRequest: () => void;
-  onSelectRequest?: (requestId: string, item: NotificationItem) => void;
+  onOpenNotification: (item: NotificationItem) => void;
+  onViewNotifications?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   activeTabTitle: string;
@@ -45,12 +45,11 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
-  isAdmin,
   onLogout,
   onOpenProfile,
   notifications,
+  unreadCount,
   notificationError,
-  onMarkNotificationRead,
   onMarkAllNotificationsRead,
   pushSupported,
   pushEnabled,
@@ -59,7 +58,8 @@ export const Header: React.FC<HeaderProps> = ({
   installSupported,
   onInstallApp,
   onOpenNewRequest,
-  onSelectRequest,
+  onOpenNotification,
+  onViewNotifications,
   searchQuery,
   onSearchChange,
   activeTabTitle,
@@ -69,21 +69,21 @@ export const Header: React.FC<HeaderProps> = ({
   menuOpen,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
+  const profileLabel = currentUser.role === 'requester' ? 'Meu perfil' : 'Editar foto de perfil';
 
-  const unreadCount = notifications.filter(n => !n.read).length;
 
   const getRoleBadge = (role: UserProfile['role']) => {
     switch (role) {
       case 'creative_manager': return { text: 'Gestora Criativa', bg: 'bg-[#172F62]/15 text-[#172F62] dark:text-blue-300' };
       case 'art_director': return { text: 'Diretor de Arte', bg: 'bg-purple-100 dark:bg-purple-950/50 text-purple-800 dark:text-purple-300' };
       case 'designer': return { text: 'Designer', bg: 'bg-[#B4C70E]/20 text-[#627300] dark:text-[#B4C70E]' };
-      case 'requester': return { text: 'Colaborador (a) Solicitante', bg: 'bg-[#D26C00]/20 text-[#D26C00]' };
+      case 'requester': return { text: 'Colaborador (a) Solicitante', bg: 'bg-[#D26C00]/20 text-[#854215] dark:text-[#ffbb76]' };
       default: return { text: 'Admin', bg: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200' };
     }
   };
 
   return (
-    <header className="hub-header sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white/95 px-3 py-2 transition-colors sm:h-20 sm:flex-nowrap sm:px-6 sm:py-0">
+    <header className="hub-header sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white/95 px-3 py-2 transition-colors sm:px-6 lg:h-20 lg:flex-nowrap lg:py-0">
       {/* Title & Search */}
       <div className="order-1 flex min-w-0 flex-1 items-center gap-2 sm:gap-6">
         <button
@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Menu className="h-5 w-5" />
         </button>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
+          <h1 className="break-words text-base leading-tight font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
         </div>
 
         {notificationError && (
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Global Search Input */}
-        {<div className="relative hidden w-72 lg:block lg:w-80">
+        {<div className="relative hidden min-w-0 lg:block lg:w-64 xl:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 dark:text-slate-300" />
           <input
             type="text"
@@ -161,7 +161,7 @@ export const Header: React.FC<HeaderProps> = ({
         </Button>}
 
         {/* Notifications Popover */}
-        {(isAdmin || currentUser.role === 'requester') && <div className="relative"
+        <div className="relative"
           onKeyDown={event => {
             if (event.key === 'Escape' && showNotifications) {
               setShowNotifications(false);
@@ -174,13 +174,13 @@ export const Header: React.FC<HeaderProps> = ({
               setShowNotifications(!showNotifications);
             }}
             className="relative grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Notificações"
+            aria-label={unreadCount ? `Notificações, ${unreadCount} não lidas` : 'Notificações'}
             aria-expanded={showNotifications}
             aria-controls="hub-notifications"
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#D26C00] text-[10px] font-bold text-white shadow-xs">
+              <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#D26C00] text-[10px] font-bold text-[#101b32] shadow-xs">
                 {unreadCount}
               </span>
             )}
@@ -234,11 +234,8 @@ export const Header: React.FC<HeaderProps> = ({
                     <button type="button"
                       key={item.id}
                       onClick={() => {
-                        onMarkNotificationRead(item.id);
-                        if (item.request_id && onSelectRequest) {
-                          onSelectRequest(item.request_id, item);
-                          setShowNotifications(false);
-                        }
+                        onOpenNotification(item);
+                        setShowNotifications(false);
                       }}
                       className={`block w-full p-3.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-500 dark:hover:bg-slate-800/60 ${
                         !item.read ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
@@ -272,16 +269,21 @@ export const Header: React.FC<HeaderProps> = ({
                   ))
                 )}
               </div>
+              {onViewNotifications && <div className="border-t border-[var(--bv-border)] p-2">
+                <Button size="sm" variant="ghost" className="w-full" onClick={() => { setShowNotifications(false); onViewNotifications(); }}>
+                  Abrir central de notificações
+                </Button>
+              </div>}
             </div>
           )}
-        </div>}
+        </div>
 
         <div className="flex items-center gap-2 border-l border-slate-200 dark:border-[#1F3057] pl-3">
-          <button type="button" aria-label="Editar foto de perfil" title="Editar foto de perfil"
+          <button type="button" aria-label={profileInitials(currentUser.name) + ' ' + profileLabel} title={profileLabel}
             onClick={onOpenProfile} className="h-9 w-9 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2">
             <ProfileAvatar name={currentUser.name} url={currentUser.avatar_url} />
           </button>
-          <div className="hidden md:block text-right leading-tight">
+          <div className="hidden text-right leading-tight xl:block">
             <span className="block text-xs font-semibold text-slate-800 dark:text-white">{currentUser.name}</span>
             <span className={`inline-block text-[10px] px-1.5 py-0.2 rounded font-medium ${getRoleBadge(currentUser.role).bg}`}>
               {getRoleBadge(currentUser.role).text}

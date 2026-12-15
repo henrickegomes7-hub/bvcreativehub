@@ -1,5 +1,6 @@
 import { ApprovalInput, CreativeRequest, CreativeRequestEditableFields, NotificationItem, RequestFile, UserProfile } from '../types';
 import { Department } from '../types';
+import type { PortalApproval, PortalContent, PortalContentInput, PortalContentKind, PortalContentState, PortalSummary, PortalTheme } from '../types/portal';
 
 export interface AuthUser {
   id: string;
@@ -40,6 +41,30 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const apiClient = {
+  getPortalSummary: (filters: Record<string, string> = {}, signal?: AbortSignal) =>
+    request<PortalSummary>('/api/requests/portal-summary?' + new URLSearchParams(filters), { signal }),
+  getPortalApprovals: (mode: string, page: number, signal?: AbortSignal) =>
+    request<{ items: PortalApproval[]; hasMore: boolean }>('/api/requests/portal-approvals?' +
+      new URLSearchParams({ mode, page: String(page) }), { signal }),
+  getPortalContent: (kind: PortalContentKind, options: Record<string, string> = {}, signal?: AbortSignal) =>
+    request<{ items: PortalContent[] }>('/api/portal/content?' + new URLSearchParams({ kind, ...options }), { signal }),
+  getPortalPublication: (id: string, signal?: AbortSignal) =>
+    request<{ item: PortalContent }>('/api/portal/content/' + encodeURIComponent(id), { signal }),
+  getManagedPublications: (signal?: AbortSignal) =>
+    request<{ items: PortalContent[] }>('/api/admin/portal-content', { signal }),
+  savePublication: (data: PortalContentInput, id?: string) =>
+    request<{ item: PortalContent }>('/api/admin/portal-content' + (id ? '/' + encodeURIComponent(id) : ''),
+      { method: 'PUT', body: JSON.stringify(data) }),
+  updatePublicationCover: (id: string, file: File | null) =>
+    request<void>('/api/admin/portal-content/' + encodeURIComponent(id) + '/cover',
+      file ? { method: 'PUT', body: file, headers: { 'Content-Type': 'image/jpeg' } } : { method: 'DELETE' }),
+  publishContentState: (id: string, state: PortalContentState) =>
+    request<{ item: PortalContent }>('/api/admin/portal-content/' + encodeURIComponent(id) + '/state',
+      { method: 'PATCH', body: JSON.stringify({ state }) }),
+  getPortalPreferences: (signal?: AbortSignal) =>
+    request<{ theme: PortalTheme | null }>('/api/portal/preferences', { signal }),
+  savePortalTheme: (theme: PortalTheme) =>
+    request<{ theme: PortalTheme }>('/api/portal/preferences', { method: 'PUT', body: JSON.stringify({ theme }) }),
   getAuthStatus: () => request<AuthStatus>('/api/auth/status'),
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
   uploadProfilePhoto: (image: Blob) => request<{ avatar_url: string }>('/api/profile/photo', {
@@ -103,7 +128,8 @@ export const apiClient = {
     }
     return response.json() as Promise<{ file: RequestFile; history: NonNullable<CreativeRequest['history']> }>;
   },
-  getNotifications: (signal?: AbortSignal) => request<{ notifications: NotificationItem[] }>('/api/requests/notifications', { signal }),
+  getNotifications: (signal?: AbortSignal, page = 0) =>
+    request<{ notifications: NotificationItem[]; hasMore: boolean; unreadCount: number }>('/api/requests/notifications?page=' + page, { signal }),
   markNotificationRead: (id: string) => request<void>('/api/requests/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
   markAllNotificationsRead: () => request<void>('/api/requests/notifications/read-all', { method: 'POST' }),
   getPushPublicKey: () => request<{ publicKey: string | null }>('/api/push/vapid-public-key'),
@@ -123,8 +149,9 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(department),
     }),
-  createRequest: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>) =>
-    request<{ request: CreativeRequest }>('/api/requests', { method: 'POST', body: JSON.stringify(data) }),
+  createRequest: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, key?: string) =>
+    request<{ request: CreativeRequest }>('/api/requests', { method: 'POST',
+      headers: key ? { 'Idempotency-Key': key } : undefined, body: JSON.stringify(data) }),
   updateRequest: (id: string, data: CreativeRequestEditableFields) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}`, {
       method: 'PATCH',
@@ -132,10 +159,10 @@ export const apiClient = {
     }),
   deleteRequest: (id: string) =>
     request<void>(`/api/requests/${id}`, { method: 'DELETE' }),
-  updateStatus: (id: string, status: CreativeRequest['status']) =>
+  updateStatus: (id: string, status: CreativeRequest['status'], delivery?: { fileId: string; guidance: string }) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...delivery }),
     }),
   assignRequest: (id: string, assigneeId: string | null) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/assignee`, {

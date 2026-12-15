@@ -6,6 +6,7 @@ import { invitationsRouter } from './invitationsRoutes.js';
 import { usersRouter } from './usersRoutes.js';
 import { profileRouter } from './profileRoutes.js';
 import { requestFilesRouter } from './requestFilesRoutes.js';
+import { portalRouter } from './portalRoutes.js';
 
 export {
   publicUser,
@@ -29,4 +30,5 @@ apiRouter.use(invitationsRouter);
 apiRouter.use(usersRouter);
 apiRouter.use(departmentsRouter);
 apiRouter.use(requestFilesRouter);
+apiRouter.use(portalRouter);
 apiRouter.use(requestsRouter);

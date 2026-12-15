@@ -18,7 +18,7 @@ export async function notifyRequestParticipants(
 ): Promise<void> {
   await client.query(
     `INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message)
-     SELECT DISTINCT u.id,$1,$2,$3,$4,$5
+     SELECT u.id,$1::uuid,$2,$3,$4,$5
      FROM app_users u
      WHERE u.active AND u.id<>$6
        AND (u.id=$7 OR u.id=$8 OR u.id=$9 OR u.role='admin')

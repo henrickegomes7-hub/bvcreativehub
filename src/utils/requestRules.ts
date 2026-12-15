@@ -12,6 +12,13 @@ export function canReview(user: Pick<UserProfile, 'id' | 'role'>, request: Creat
   return user.role === 'admin' || (user.role === 'art_director' && request.approver_id === user.id);
 }
 
+export function canReviewOwnMaterial(user: Pick<UserProfile, 'id' | 'role'>, request: CreativeRequest): boolean {
+  return user.role === 'requester' && request.requester_id === user.id && !request.archived_at &&
+    request.status === 'client_approval' && Boolean(request.versions?.some(
+      version => version.version_number === request.current_version && version.file_id,
+    ));
+}
+
 type RequestInputResult =
   | { valid: true; data: CreativeRequestEditableFields }
   | { valid: false; errors: Record<string, string> };

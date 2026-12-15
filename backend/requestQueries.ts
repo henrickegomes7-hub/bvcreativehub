@@ -4,6 +4,7 @@ import { requireUser, type AuthenticatedRequest } from './auth.js';
 import { ACCESS_SQL, scope } from './permissions.js';
 import { calculateProductivityMetrics } from '../src/utils/workflow.js';
 import { toCsv } from '../src/utils/csv.js';
+import { FORMAT_CATEGORIES } from '../src/constants/assetFormats.js';
 
 export const requestQueries = Router();
 export async function getRequestHistory(requestId: string, client: Pick<DatabaseClient, 'query'> = getPool()) {
@@ -27,6 +28,8 @@ function filter(req:AuthenticatedRequest) {
   if(req.query.archived!=='true') conditions.push("data->>'archived_at' IS NULL");
   if (req.query.attention === 'approval') {
     conditions.push("data->>'status' IN ('review','client_approval')", "data->>'archived_at' IS NULL");
+  } else if (req.query.attention === 'production') {
+    conditions.push("data->>'status' IN ('in_progress','review')");
   } else if (req.query.attention === 'unassigned' || req.query.attention === 'critical') {
     conditions.push("data->>'status' <> 'approved'", "data->>'archived_at' IS NULL");
     if (req.query.attention === 'unassigned') {
@@ -37,6 +40,11 @@ function filter(req:AuthenticatedRequest) {
       conditions.push("data->>'deadline' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$'",
         `regexp_replace(data->>'deadline', '(:[0-9]{2})Z$', '\\1.000Z') COLLATE "C" < $${params.length}`);
     }
+  }
+  const category = FORMAT_CATEGORIES.find(item => item.label === req.query.category);
+  if (category) {
+    params.push(category.options);
+    conditions.push(`data->>'format'=ANY($${params.length}::text[])`);
   }
   for(const key of ['status','department_id','priority']) {
     const value=req.query[key];
@@ -60,15 +68,17 @@ requestQueries.get('/requests',requireUser,async(req:AuthenticatedRequest,res)=>
   try{
     const {params,where}=filter(req);
     const total=await getPool().query(`SELECT COUNT(*)::int AS total FROM creative_requests WHERE ${where}`,params);
+    const ascending = req.query.sort === 'oldest';
+    const direction = ascending ? 'ASC' : 'DESC';
     let cursor='';
     if(req.query.cursor){
       const value=JSON.parse(Buffer.from(String(req.query.cursor),'base64url').toString());
       if(!Number.isFinite(Date.parse(value?.created_at)) || !/^[a-f0-9-]{36}$/i.test(value.id)) throw new RangeError('Cursor inválido.');
-      params.push(value.created_at,value.id);cursor=` AND (created_at,id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`;
+      params.push(value.created_at,value.id);cursor=` AND (created_at,id)${ascending ? '>' : '<'}($${params.length-1}::timestamptz,$${params.length}::uuid)`;
     }
     const limit=Math.min(200,Math.max(1,Math.trunc(Number(req.query.limit))||50));
     params.push(limit+1);
-    const rows=(await getPool().query(`SELECT ${SUMMARY} AS data,created_at::text AS created_at,id FROM creative_requests WHERE ${where}${cursor} ORDER BY created_at DESC,id DESC LIMIT $${params.length}`,params)).rows;
+    const rows=(await getPool().query(`SELECT ${SUMMARY} AS data,created_at::text AS created_at,id FROM creative_requests WHERE ${where}${cursor} ORDER BY created_at ${direction},id ${direction} LIMIT $${params.length}`,params)).rows;
     const page=rows.slice(0,limit),last=page.at(-1);
     res.json({requests:page.map(r=>r.data),total:total.rows[0].total,nextCursor:rows.length>limit?Buffer.from(JSON.stringify({created_at:last.created_at,id:last.id})).toString('base64url'):null});
   }catch(error) {const badFilter=error instanceof SyntaxError || error instanceof RangeError;res.status(badFilter?400:503).json({error:badFilter?'Confira os filtros da fila.':'A fila está temporariamente indisponível.'});}
@@ -124,20 +134,114 @@ requestQueries.get('/requests/export',requireUser,async(req:AuthenticatedRequest
     res.setHeader('Content-Disposition','attachment; filename="demandas.csv"');res.type('text/csv').send(csv);
   }catch{res.status(503).json({error:'Não foi possível exportar as demandas.'});}
 });
-requestQueries.get('/requests/notifications', requireUser, async (req: AuthenticatedRequest, res) => {
+
+requestQueries.get('/requests/portal-summary', requireUser, async (req: AuthenticatedRequest, res) => {
+  if (req.user!.role !== 'requester') { res.sendStatus(403); return; }
   try {
-    const { rows } = await getPool().query(
+    const { params, where } = filter(req);
+    const now = new Date();
+    const nextWeek = new Date(now.getTime() + 7 * 86_400_000);
+    params.push(now.toISOString(), nextWeek.toISOString());
+    const { rows: [summary] } = await getPool().query(`
+      WITH filtered AS (
+        SELECT data->>'status' AS status, data->>'format' AS format, created_at,
+          EXISTS(SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'versions')='array' THEN data->'versions' ELSE '[]'::jsonb END) v
+            WHERE v->'version_number'=data->'current_version' AND v ? 'file_id') AS has_material,
+          data->>'deadline' AS deadline_text
+        FROM creative_requests WHERE requester_id=$2 AND ${where}
+      ), own AS (
+        SELECT filtered.*,
+          CASE WHEN deadline_text ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{3})?Z$'
+            THEN CASE WHEN substring(deadline_text,9,2)::int <= extract(day FROM
+              make_date(substring(deadline_text,1,4)::int,substring(deadline_text,6,2)::int,1) + interval '1 month - 1 day')
+              THEN deadline_text::timestamptz END END AS deadline
+        FROM filtered
+      ), by_status AS (
+        SELECT status,count(*)::int AS count FROM own WHERE status IS NOT NULL GROUP BY status
+      ), by_month AS (
+        SELECT to_char(created_at AT TIME ZONE 'America/Sao_Paulo','YYYY-MM') AS month,count(*)::int AS count
+        FROM own GROUP BY 1 ORDER BY 1
+      ), by_format AS (
+        SELECT format,count(*)::int AS count FROM own WHERE format IS NOT NULL GROUP BY format ORDER BY count DESC,format
+      )
+      SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE status='client_approval' AND has_material)::int AS "pendingApprovals",
+        count(*) FILTER (WHERE status<>'approved' AND deadline<$${params.length - 1}::timestamptz)::int AS overdue,
+        count(*) FILTER (WHERE status<>'approved' AND deadline BETWEEN $${params.length - 1}::timestamptz AND $${params.length}::timestamptz)::int AS upcoming,
+        coalesce((SELECT jsonb_object_agg(status,count) FROM by_status),'{}') AS counts,
+        coalesce((SELECT jsonb_agg(by_month ORDER BY month) FROM by_month),'[]') AS months,
+        coalesce((SELECT jsonb_agg(by_format ORDER BY count DESC,format) FROM by_format),'[]') AS categories
+      FROM own`, params);
+    res.json(summary);
+  } catch (error) {
+    res.status(error instanceof RangeError ? 400 : 503).json({ error: 'Não foi possível carregar seus indicadores.' });
+  }
+});
+
+requestQueries.get('/requests/portal-approvals', requireUser, async (req: AuthenticatedRequest, res) => {
+  if (req.user!.role !== 'requester') { res.sendStatus(403); return; }
+  const mode = req.query.mode ?? 'pending';
+  const page = Number(req.query.page ?? 0);
+  if (!['pending', 'approved', 'changes_requested', 'history'].includes(String(mode)) || !Number.isInteger(page) || page < 0 || page > 10000) {
+    res.status(400).json({ error: 'Filtro de aprovações inválido.' }); return;
+  }
+  try {
+    const { rows } = await getPool().query(`
+      WITH own AS (
+        SELECT id,code,data,
+          CASE WHEN jsonb_typeof(data->'versions')='array' THEN data->'versions' ELSE '[]'::jsonb END AS versions,
+          CASE WHEN jsonb_typeof(data->'approvals')='array' THEN data->'approvals' ELSE '[]'::jsonb END AS approvals
+        FROM creative_requests WHERE requester_id=$1
+      ),
+      reviews AS (
+        SELECT id AS request_id, code, data->>'title' AS title, v->'version_number' AS version,
+           v->>'created_at' AS date, 'pending' AS decision, v->>'changelog' AS feedback,
+           v->>'file_name' AS file_name, v->>'id' AS entry
+        FROM own CROSS JOIN LATERAL jsonb_array_elements(versions) v
+        WHERE data->>'status'='client_approval' AND data->>'archived_at' IS NULL
+          AND v->'version_number'=data->'current_version' AND v ? 'file_id'
+        UNION ALL
+        SELECT own.id, code, data->>'title', a->'version_number', a->>'created_at', a->>'decision',
+           a->>'feedback', (SELECT v->>'file_name' FROM jsonb_array_elements(versions) v
+             WHERE v->'version_number'=a->'version_number' LIMIT 1), a->>'id'
+        FROM own CROSS JOIN LATERAL jsonb_array_elements(approvals) a
+      )
+      SELECT request_id,code,title,version,date,decision,feedback,file_name FROM reviews
+      WHERE (decision=$2 OR ($2='approved' AND decision='approved_with_notes') OR ($2='history' AND decision<>'pending'))
+      ORDER BY date DESC NULLS LAST, entry DESC LIMIT 21 OFFSET $3`, [req.user!.id, mode, page * 20]);
+    res.json({ items: rows.slice(0, 20), hasMore: rows.length > 20 });
+  } catch {
+    res.status(503).json({ error: 'Não foi possível carregar as aprovações.' });
+  }
+});
+
+requestQueries.get('/requests/notifications', requireUser, async (req: AuthenticatedRequest, res) => {
+  const page = Number(req.query.page ?? 0);
+  if (!Number.isInteger(page) || page < 0 || page > 10000) { res.sendStatus(400); return; }
+  try {
+    const pool = getPool();
+    const visible = `FROM app_notifications n
+       LEFT JOIN creative_requests r ON r.id=n.request_id
+       LEFT JOIN app_portal_content p ON p.id=n.portal_content_id
+       WHERE n.user_id=$2 AND ((r.id IS NOT NULL AND ${ACCESS_SQL}) OR p.state='published')`;
+    const params = scope(req);
+    const list = pool.query(
       `SELECT n.id::text AS id,n.created_at::text AS created_at,
               n.request_id::text AS request_id,r.code AS request_code,
+              n.portal_content_id::text,
               n.message,n.type,n.title,(n.read_at IS NOT NULL) AS read
-       FROM app_notifications n
-       JOIN creative_requests r ON r.id=n.request_id
-       WHERE n.user_id=$1
+       ${visible}
        ORDER BY n.created_at DESC,n.id DESC
-       LIMIT 100`,
-      [req.user!.id],
+       LIMIT 101 OFFSET $4`,
+      [...params, page * 100],
     );
-    res.json({ notifications: rows });
+    const total = req.query.page === undefined ? null : pool.query(
+      `SELECT count(*)::int AS count ${visible} AND n.read_at IS NULL`,
+      params,
+    );
+    const [{ rows }, unread] = await Promise.all([list, total]);
+    const notifications = rows.slice(0, 100);
+    res.json(unread ? { notifications, hasMore: rows.length > 100, unreadCount: unread.rows[0].count } : { notifications });
   } catch {
     res.status(503).json({ error: 'Não foi possível carregar os avisos.' });
   }

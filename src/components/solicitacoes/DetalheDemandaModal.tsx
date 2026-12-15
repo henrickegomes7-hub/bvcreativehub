@@ -1,5 +1,5 @@
 import { apiClient } from '../../services/apiClient';
-import { REQUIRED_CHECKLIST, canReview } from '../../utils/requestRules';
+import { REQUIRED_CHECKLIST, canReview, canReviewOwnMaterial } from '../../utils/requestRules';
 import React, { useState } from 'react';
 import { 
   CreativeRequest, 
@@ -12,7 +12,7 @@ import {
 import { Modal } from '../ui/Modal';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
-import { RequestTimeline } from './RequestTimeline';
+import { RequestProgress, RequestTimeline } from './RequestTimeline';
 import { getRequestSla } from '../../utils/sla';
 import { getRequestNextAction, needsProductionAdjustments } from '../../utils/requestNextAction';
 import { APPROVAL_LABELS, STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, canTransition } from '../../utils/workflow';
@@ -30,6 +30,7 @@ import {
 
 interface DetalheDemandaModalProps {
   initialApproval: boolean;
+  inline?: boolean;
   onRefresh: (request: CreativeRequest)=>void;
   request: CreativeRequest | null;
   isOpen: boolean;
@@ -37,7 +38,7 @@ interface DetalheDemandaModalProps {
   currentUser: UserProfile;
   users: UserProfile[];
   isAdmin: boolean;
-  onUpdateStatus: (id: string, status: RequestStatus) => Promise<void>;
+  onUpdateStatus: (id: string, status: RequestStatus, delivery?: { fileId: string; guidance: string }) => Promise<void>;
   onAssignRequest: (id: string, assigneeId: string | null) => void;
   onAddComment: (requestId: string, commentData: {
     user_id: string;
@@ -54,6 +55,7 @@ interface DetalheDemandaModalProps {
 
 export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   initialApproval,
+  inline,
   onRefresh,
   request,
   isOpen,
@@ -71,6 +73,11 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   const [filesLoading, setFilesLoading] = useState(false);
   const [fileUploading, setFileUploading] = useState(false);
   const [fileError, setFileError] = useState('');
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const [handoffFile, setHandoffFile] = useState('');
+  const [handoffGuidance, setHandoffGuidance] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [referenceFileIds, setReferenceFileIds] = useState<string[]>([]);
   const fileInput = React.useRef<HTMLInputElement>(null);
 
   // New Comment Form State
@@ -116,6 +123,11 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   const deadline = new Date(request.deadline);
   const canProduce = isAdmin || (currentUser.role === 'designer' && request.assignee_id === currentUser.id);
   const canApprove = isAdmin || (currentUser.role === 'art_director' && canReview(currentUser, request));
+  const requesterCanReview = canReviewOwnMaterial(currentUser, request);
+  const approvalVersion = request.versions?.find(version => version.version_number === request.current_version && version.file_id);
+  const materialUrl = approvalVersion?.file_id
+    ? '/api/requests/' + encodeURIComponent(request.id) + '/files/' + encodeURIComponent(approvalVersion.file_id) : '';
+  const productionFiles = files.filter(file => file.uploader_id !== request.requester_id);
   const canUploadFiles = !request.archived_at && (isAdmin
     || (currentUser.role === 'requester' && request.requester_id === currentUser.id)
     || (currentUser.role === 'designer' && request.assignee_id === currentUser.id)
@@ -170,15 +182,22 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
 
   const saveApproval = async (decision: ApprovalDecision, confirmedChecklist = checklist, feedback = approvalFeedback) => {
     if (submitting) return;
+    setReviewError('');
+    if (decision === 'changes_requested' && !feedback.trim()) {
+      setReviewError('Descreva as alterações necessárias antes de enviar.');
+      return;
+    }
     setSubmitting(true);
     const saved = await onSubmitApproval(request.id, {
       decision,
       feedback: feedback.trim() || APPROVAL_LABELS[decision],
       checklist: confirmedChecklist,
       delivery_reference:reference.trim(),
+      expected_version: request.current_version ?? 0,
+      reference_file_ids: decision === 'changes_requested' ? referenceFileIds : [],
     });
     setSubmitting(false);
-    if (saved) {setApprovalFeedback('');setReference('');}
+    if (saved) {setApprovalFeedback('');setReference('');setReferenceFileIds([]);}
   };
 
   const handleApprovalSubmit = (e: React.FormEvent) => {
@@ -192,13 +211,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
     void saveApproval('approved', REQUIRED_CHECKLIST.map(item => ({ item, checked: true })), '');
   };
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={request.title}
-      maxWidth="5xl"
-    >
+  const contents = (
       <div className="space-y-6">
         {request.status==='approved' && !request.approvals.some(a=>a.decision!=='changes_requested') && <p>Conclusão legada sem parecer registrado.</p>}
         {request.archived_at && <p>Demanda arquivada.</p>}
@@ -206,7 +219,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
         {!request.archived_at && (isAdmin || canReview(currentUser,request)) && <div className="flex gap-2">{(['reopen','archive'] as const).filter(action=>action==='reopen'?request.status==='approved':isAdmin).map(action=><Button key={action} onClick={async()=>{const reason=window.prompt('Informe o motivo');if(!reason?.trim())return;try{onRefresh((await apiClient.lifecycle(request.id,action,reason)).request);onClose();}catch(error){alert(error instanceof Error ? error.message : "Não foi possível salvar a alteração.");}}}>{action==='reopen'?'Reabrir':'Arquivar'}</Button>)}</div>}
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="font-mono text-xs font-bold px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded">
                 {request.code}
@@ -227,7 +240,6 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
             {request.status === 'approved' && request.completed_at && (
               <p className="text-xs text-slate-500 dark:text-slate-400">Concluída em {new Date(request.completed_at).toLocaleString('pt-BR')}</p>
             )}
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{request.title}</h2>
           </div>
 
           {/* Quick Status Advance Button */}
@@ -247,6 +259,10 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                     confirmCompletion();
                     return;
                   }
+                  if (target === 'client_approval') {
+                    setHandoffOpen(true);
+                    return;
+                  }
                   onUpdateStatus(request.id, target);
                 }}
                 className="text-xs font-semibold px-3 py-1.5 bg-white dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none"
@@ -261,6 +277,35 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           </div>
         </div>
 
+        {inline && <RequestProgress request={request} />}
+        {request.status === 'review' && (canProduce || canApprove) && !handoffOpen && (
+          <Button type="button" variant="outline" onClick={() => setHandoffOpen(true)}>Encaminhar material para aprovação</Button>
+        )}
+        {handoffOpen && request.status === 'review' && (canProduce || canApprove) && (
+          <form className="hub-panel space-y-3 rounded-xl border border-[var(--bv-border)] p-4"
+            onSubmit={async event => {
+              event.preventDefault();
+              if (!handoffFile || advancing) return;
+              setAdvancing(true);
+              try { await onUpdateStatus(request.id, 'client_approval', { fileId: handoffFile, guidance: handoffGuidance }); }
+              finally { setAdvancing(false); }
+            }}>
+            <h3 className="font-bold">Encaminhar material para aprovação</h3>
+            {productionFiles.length ? <label className="grid gap-1 text-sm">Arquivo desta versão
+              <select required value={handoffFile} onChange={event => setHandoffFile(event.target.value)} className="hub-field rounded-lg border p-2">
+                <option value="">Selecione um arquivo</option>
+                {productionFiles.map(file => <option key={file.id} value={file.id}>{file.file_name}</option>)}
+              </select>
+            </label> : <Button type="button" variant="outline" onClick={() => setActiveTab('files')}>Adicionar arquivo da equipe nos anexos</Button>}
+            <label className="grid gap-1 text-sm">Orientações para a revisão
+              <textarea rows={2} maxLength={2000} value={handoffGuidance} onChange={event => setHandoffGuidance(event.target.value)} className="hub-field rounded-lg border p-2" />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="ghost" disabled={advancing} onClick={() => setHandoffOpen(false)}>Cancelar</Button>
+              <Button type="submit" loading={advancing} disabled={!handoffFile}>Enviar para aprovação</Button>
+            </div>
+          </form>
+        )}
         {nextAction.kind !== 'none' && (
           <section aria-label="Próxima ação" className="hub-panel space-y-2 rounded-xl border border-slate-300 p-4 dark:border-slate-700">
             <h3 className="text-sm font-semibold">Próxima ação</h3>
@@ -619,6 +664,38 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
         {/* Tab 4: Aprovação Formal */}
         {activeTab === 'approval' && (
           <div className="space-y-5">
+            {approvalVersion && materialUrl && <section className="hub-panel space-y-3 rounded-xl border border-[var(--bv-border)] p-4">
+              <h3 className="break-words font-bold">Versão {approvalVersion.version_number} · {approvalVersion.file_name}</h3>
+              <p className="text-xs text-[var(--bv-text-muted)]">Encaminhada em {new Date(approvalVersion.created_at).toLocaleString('pt-BR')}</p>
+              {approvalVersion.changelog && <p className="break-words whitespace-pre-wrap text-sm">{approvalVersion.changelog}</p>}
+              {['image/jpeg', 'image/png', 'image/webp'].includes(approvalVersion.file_type) && <a className="block w-fit rounded-xl" href={materialUrl + '?preview=1'} target="_blank" rel="noopener noreferrer" aria-label="Ampliar material">
+                <img className="max-h-72 max-w-full rounded-xl object-contain" src={materialUrl + '?preview=1'} alt={approvalVersion.file_name} />
+              </a>}
+              <a className="inline-block text-sm font-semibold text-[var(--bv-chart-blue)] underline" href={materialUrl}>Baixar arquivo da versão</a>
+            </section>}
+            {requesterCanReview && <form className="hub-panel space-y-3 rounded-xl border border-[var(--bv-border)] p-4"
+              onSubmit={event => { event.preventDefault(); void saveApproval('changes_requested', []); }}>
+              <h3 className="font-bold">Seu parecer</h3>
+              <label className="grid gap-1 text-sm">Quais alterações são necessárias?
+                <textarea required rows={3} maxLength={5000} value={approvalFeedback} onChange={event => setApprovalFeedback(event.target.value)} className="hub-field rounded-xl border border-[var(--bv-border)] p-2" />
+              </label>
+              <fieldset className="space-y-2 text-sm">
+                <legend className="font-semibold">Arquivos de referência para os ajustes</legend>
+                {files.filter(file => file.uploader_id === currentUser.id).map(file => <label key={file.id} className="flex items-center gap-2 break-all">
+                  <input type="checkbox" checked={referenceFileIds.includes(file.id)} onChange={event => {
+                    setReferenceFileIds(current => event.target.checked ? [...current, file.id] : current.filter(id => id !== file.id));
+                  }} /> {file.file_name}
+                </label>)}
+                <Button type="button" variant="ghost" size="sm" onClick={() => setActiveTab('files')}>Adicionar arquivo de referência</Button>
+              </fieldset>
+              {reviewError && <p role="alert" className="hub-inline-alert">{reviewError}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" variant="outline" disabled={submitting}>Solicitar alterações</Button>
+                <Button type="button" loading={submitting} onClick={() => {
+                  if (confirm('Aprovar a versão ' + request.current_version + ' e concluir a solicitação?')) void saveApproval('approved', [], '');
+                }}>Aprovar material</Button>
+              </div>
+            </form>}
             {/* Past Approvals Audit */}
             {request.approvals.length > 0 && (
               <div className="space-y-3">
@@ -639,8 +716,19 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                         {new Date(app.created_at).toLocaleString('pt-BR')}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 italic">"{app.feedback}"</p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 italic">"{app.feedback}"{app.version_number > 0 && ` · Versão ${app.version_number}`}</p>
+                    {request.versions?.find(version => version.version_number === app.version_number)?.file_id && <a
+                      className="mt-2 inline-block text-xs font-semibold text-[var(--bv-chart-blue)] underline"
+                      href={'/api/requests/' + request.id + '/files/' + request.versions.find(version => version.version_number === app.version_number)!.file_id}>
+                      Baixar versão avaliada
+                    </a>}
                     {app.delivery_reference && <p className="break-all text-sm">Referência: {app.delivery_reference}</p>}
+                    {!!app.reference_file_ids?.length && <ul className="mt-2 space-y-1 text-xs">
+                      {files.filter(file => app.reference_file_ids?.includes(file.id)).map(file => <li key={file.id}>
+                        <a className="break-all font-semibold text-[var(--bv-chart-blue)] underline"
+                          href={'/api/requests/' + request.id + '/files/' + file.id}>{file.file_name}</a>
+                      </li>)}
+                    </ul>}
                   </div>
                 ))}
               </div>
@@ -653,6 +741,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 </h4>
 
                 <form onSubmit={handleApprovalSubmit} className="space-y-4">
+                  {reviewError && <p role="alert" className="hub-inline-alert">{reviewError}</p>}
                   {/* Decision Radio */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <label className={`p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition-all ${
@@ -746,6 +835,13 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           </div>
         )}
       </div>
-    </Modal>
   );
+  if (inline) return <section className="hub-panel rounded-2xl border border-[var(--bv-border)] p-4 sm:p-6">
+    <div className="mb-5 space-y-2">
+      <Button variant="ghost" size="sm" onClick={onClose}>Voltar</Button>
+      <h2 className="break-words text-2xl font-bold">{request.title}</h2>
+    </div>
+    {contents}
+  </section>;
+  return <Modal isOpen={isOpen} onClose={onClose} title={request.title} maxWidth="5xl">{contents}</Modal>;
 };

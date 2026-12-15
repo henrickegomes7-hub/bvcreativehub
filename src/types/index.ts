@@ -69,6 +69,7 @@ export interface RequestVersion {
   dimensions?: string;
   resolution_dpi?: number;
   color_profile?: 'RGB' | 'CMYK';
+  file_id?: string;
 }
 
 export interface RequestFile {
@@ -109,10 +110,11 @@ export interface RequestApproval {
   feedback: string;
   checklist: { item: string; checked: boolean }[];
   delivery_reference?: string;
+  reference_file_ids?: string[];
   created_at: string;
 }
 
-export type ApprovalInput = Pick<RequestApproval, 'decision' | 'feedback' | 'checklist' | 'delivery_reference'>;
+export type ApprovalInput = Pick<RequestApproval, 'decision' | 'feedback' | 'checklist' | 'delivery_reference' | 'reference_file_ids'> & { expected_version?: number };
 
 export interface CreativeRequest {
   id: string;
@@ -188,9 +190,10 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: 'approval' | 'sla_risk' | 'new_request' | 'comment' | 'assignment' | 'status';
+  type: 'approval' | 'sla_risk' | 'new_request' | 'comment' | 'assignment' | 'status' | 'campaign' | 'announcement';
   request_id?: string;
   request_code?: string;
+  portal_content_id?: string;
   read: boolean;
   created_at: string;
 }

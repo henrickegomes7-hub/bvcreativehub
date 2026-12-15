@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CreativeRequest, Department, AssetFormat, UserRole } from '../../types';
-import { normalizeAssetFormat } from '../../constants/assetFormats';
+import { FORMAT_CATEGORIES, normalizeAssetFormat } from '../../constants/assetFormats';
 import { getRequestSla } from '../../utils/sla';
 import { getRequestNextAction, needsProductionAdjustments } from '../../utils/requestNextAction';
 import { canReview } from '../../utils/requestRules';
@@ -74,6 +74,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
     !isAdmin && request.requester_id === currentUserId && request.status !== 'approved' && !request.archived_at;
   const openRequest = (request: CreativeRequest) =>
     onSelectRequest(request.id, !request.archived_at && (
+      (currentUserRole === 'requester' && request.status === 'client_approval' && request.current_version > 0) ||
       needsProductionAdjustments(request) || (getRequestNextAction(request).kind === 'review' &&
         (isAdmin || (currentUserRole === 'art_director' && canReview({ id: currentUserId, role: currentUserRole }, request))))
     ));
@@ -100,6 +101,19 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
         </div>
 
         <div id="request-filters" className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-1 gap-3 border-t border-slate-200 pt-4 dark:border-slate-700 sm:grid-cols-2 md:grid md:grid-cols-3 xl:grid-cols-5`}>
+          {currentUserRole === 'requester' && <>
+            <label className={filterLabelClass}>Categoria
+              <select className={filterFieldClass} value={filters.category ?? ''} onChange={event => onFiltersChange({ ...filters, category: event.target.value })}>
+                <option value="">Todas</option>
+                {FORMAT_CATEGORIES.map(item => <option key={item.label} value={item.label}>{item.label}</option>)}
+              </select>
+            </label>
+            <label className={filterLabelClass}>Ordenar por
+              <select className={filterFieldClass} value={filters.sort ?? ''} onChange={event => onFiltersChange({ ...filters, sort: event.target.value })}>
+                <option value="">Mais recentes</option><option value="oldest">Mais antigas</option>
+              </select>
+            </label>
+          </>}
           <label className={filterLabelClass}>
             Departamento
             <select aria-label="Departamento" value={selectedDept} onChange={e => onFiltersChange({...filters, department_id: e.target.value})} className={filterFieldClass}>
@@ -204,6 +218,11 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
                   <span className="inline-block rounded-full px-2.5 py-1 text-xs font-semibold text-white"
                     style={{ backgroundColor: STATUS_COLORS[req.status], color: ['approved', 'client_approval'].includes(req.status) ? '#111820' : undefined }}>{STATUS_LABELS[req.status]}</span>
                   <p className="break-words text-sm">{getRequestNextAction(req).text}</p>
+                  {currentUserRole === 'requester' && <div className="space-y-1 text-xs text-[var(--bv-text-muted)]">
+                    <p>Criada em <time dateTime={req.created_at}>{new Date(req.created_at).toLocaleDateString('pt-BR')}</time></p>
+                    <p>Atualizada em <time dateTime={req.updated_at}>{new Date(req.updated_at).toLocaleDateString('pt-BR')}</time></p>
+                    {req.status === 'client_approval' && req.current_version > 0 && <Badge size="sm" variant="warning">Seu parecer está pendente</Badge>}
+                  </div>}
                   {Number.isFinite(Date.parse(req.deadline)) && <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <time dateTime={req.deadline}>Prazo {new Date(req.deadline).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
                     <Badge size="sm" dot variant={sla.isOverdue ? 'danger' : sla.status === 'critical' ? 'warning' : 'neutral'}>{sla.label}</Badge>

@@ -3,7 +3,7 @@ import { Router } from 'express';
 import * as webpush from 'web-push';
 import { canAccessAdmin, requireAdmin, requireUser, type AuthenticatedRequest } from './auth.js';
 import { type DatabaseClient, getPool } from './database.js';
-import { parseRequestInput, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
+import { canReviewOwnMaterial, parseRequestInput, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
 import { getRequestHistory, requestQueries } from './requestQueries.js';
 import { ACCESS_SQL, scope, mayReview, mayProduce } from './permissions.js';
 import { notifyAdminsOfNewRequest, notifyRequestParticipants } from './notifications.js';
@@ -155,6 +155,10 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
   const parsed = parseRequestInput(req.body);
   if(!parsed.valid){res.status(400).json({error:'Confira os campos indicados.',fields:parsed.errors});return;}
   const body = parsed.data;
+  const idempotencyKey = req.header('idempotency-key');
+  if (idempotencyKey !== undefined && !validId(idempotencyKey)) {
+    res.status(400).json({ error: 'Identificador de envio inválido.' }); return;
+  }
   try {
     const pool = getPool();
     const client = await pool.connect();
@@ -173,7 +177,7 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
         `SELECT EXTRACT(YEAR FROM NOW())::text AS year,
                 nextval('creative_request_code_seq')::text AS number`,
       );
-      const requestId = randomUUID();
+      const requestId = idempotencyKey ?? randomUUID();
       const now = new Date().toISOString();
       const data = {
         title: body.title.trim().slice(0, 255),
@@ -199,11 +203,22 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
         comments: [],
         approvals: [],
       };
-      await client.query(
-        'INSERT INTO creative_requests (id, requester_id, code, data) VALUES ($1, $2, $3, $4)',
+      const inserted = await client.query(
+        'INSERT INTO creative_requests (id, requester_id, code, data) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING',
         [requestId, req.user.id, data.code, data],
       );
+      if (inserted.rowCount === 0) {
+        const { rows } = await client.query('SELECT data FROM creative_requests WHERE id=$1 AND requester_id=$2', [requestId, req.user.id]);
+        await client.query('ROLLBACK');
+        if (!rows[0]) { res.status(409).json({ error: 'Identificador de envio indisponível.' }); return; }
+        res.json({ request: rows[0].data }); return;
+      }
       await notifyAdminsOfNewRequest(client, requestId, `${req.user.name} enviou: ${data.title}`, req.user.id);
+      await client.query(
+        `INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message)
+         VALUES($1,$2,$3,'new_request','Solicitação recebida',$4) ON CONFLICT(user_id,source_key) DO NOTHING`,
+        [req.user.id, requestId, `request:${requestId}:created`, data.title],
+      );
       await client.query('COMMIT');
       await sendNewRequestPush(requestId,data.code,data.title,req.user.name);
       res.status(201).json({ request: data });
@@ -361,14 +376,46 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       if(personId!==null && (!person || ![action==='assignee'?'designer':'art_director','admin'].includes(person.role))){await reject(400,'Selecione uma pessoa com a responsabilidade correspondente.');return;}
       data[action+'_id']=person?.id??null;data[action+'_name']=person?.name??null;
     } else if(action==='status'){
-      if(!mayProduce(req,data)){await reject(403,'Você não tem permissão para movimentar esta demanda.');return;}
+      if(!mayProduce(req,data) && !(body.status === 'client_approval' && mayReview(req,data))){
+        await reject(403,'Você não tem permissão para movimentar esta demanda.');return;
+      }
       if(body.status==='approved'){await reject(409,'Para concluir, registre um parecer de aprovação.');return;}
       if(data.status==='approved'){await reject(409,'Reabra a demanda informando o motivo.');return;}
       const next: Record<string,string[]>={backlog:['in_progress'],in_progress:['review'],review:['client_approval','in_progress'],client_approval:['in_progress']};
       if(!next[data.status]?.includes(body.status)){await reject(409,'Transição indisponível nesta etapa.');return;}
+      if (body.status === 'client_approval') {
+        if (typeof body.fileId !== 'string' || !validId(body.fileId) ||
+          typeof body.guidance !== 'string' || body.guidance.length > 2000) {
+          await reject(400, 'Selecione o arquivo da versão que será enviada para aprovação.'); return;
+        }
+        const { rows: [file] } = await client.query(
+          'SELECT id,file_name,mime_type,size_bytes FROM app_request_files WHERE id=$1 AND request_id=$2 AND uploaded_by<>$3',
+          [body.fileId, id, data.requester_id],
+        );
+        if (!file) { await reject(400, 'Selecione um arquivo de produção desta solicitação.'); return; }
+        const currentVersion = Number.isSafeInteger(data.current_version) ? data.current_version : 0;
+        data.current_version = currentVersion + 1;
+        data.versions = [...(data.versions ?? []), {
+          id: randomUUID(), request_id: id, version_number: data.current_version,
+          file_id: file.id, file_name: file.file_name, file_type: file.mime_type, file_size: String(file.size_bytes),
+          file_url: '', preview_url: '', changelog: body.guidance.trim(),
+          created_by: req.user.id, created_by_name: req.user.name, created_at: now,
+        }];
+      }
       data.status=body.status;
     } else if(action==='approvals'){
-      if(!mayReview(req,data)){await reject(403,'Você não tem permissão para aprovar esta demanda.');return;}
+      const requesterReview = req.user.role === 'requester';
+      const canReviewMaterial = requesterReview
+        ? canReviewOwnMaterial({ id: req.user.id, role: 'requester' }, data)
+        : mayReview(req,data);
+      if (!canReviewMaterial) {
+        await reject(requesterReview && data.requester_id === req.user.id && (data.current_version ?? 0) > 0 ? 409 : 403,
+          'Esta versão não está disponível para seu parecer.'); return;
+      }
+      if (data.status === 'approved' ||
+          ((requesterReview || body.expected_version !== undefined) && body.expected_version !== (data.current_version ?? 0))) {
+        await reject(409, 'A versão ou a etapa mudou. Abra novamente a solicitação antes de enviar seu parecer.'); return;
+      }
       if(!['approved','approved_with_notes','changes_requested'].includes(body.decision) ||
          typeof body.feedback!=='string' || body.feedback.length>5000 ||
          !Array.isArray(body.checklist) || body.checklist.length>50 ||
@@ -376,10 +423,26 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
          (body.delivery_reference!==undefined && (typeof body.delivery_reference!=='string' || body.delivery_reference.length>2000))){
         await reject(400,'Confira o parecer e o checklist.');return;
       }
-      if(body.decision!=='changes_requested' && !REQUIRED_CHECKLIST.every(item=>body.checklist.some((entry:any)=>entry.item===item && entry.checked))){
+      if (body.decision === 'changes_requested' && !body.feedback.trim()) {
+        await reject(400, 'Descreva as alterações necessárias.'); return;
+      }
+      if(!requesterReview && body.decision!=='changes_requested' && !REQUIRED_CHECKLIST.every(item=>body.checklist.some((entry:any)=>entry.item===item && entry.checked))){
         await reject(400,'Confirme todos os itens obrigatórios para aprovar.');return;
       }
-      const approval={id:randomUUID(),request_id:id,reviewer_id:req.user.id,reviewer_name:req.user.name,reviewer_role:req.user.role,decision:body.decision,feedback:body.feedback,checklist:body.checklist,delivery_reference:body.delivery_reference??'',version_number:data.current_version??0,created_at:now};
+      const referenceFiles: unknown = body.reference_file_ids ?? [];
+      if (!Array.isArray(referenceFiles) || referenceFiles.length > 10 ||
+          referenceFiles.some(file => typeof file !== 'string' || !validId(file))) {
+        await reject(400, 'Confira os arquivos de referência.'); return;
+      }
+      const referenceIds = [...new Set(referenceFiles as string[])];
+      if (referenceIds.length) {
+        const { rows } = await client.query(
+          'SELECT id FROM app_request_files WHERE request_id=$1 AND uploaded_by=$2 AND id=ANY($3::uuid[])',
+          [id, req.user.id, referenceIds],
+        );
+        if (rows.length !== referenceIds.length) { await reject(400, 'Selecione seus arquivos desta solicitação.'); return; }
+      }
+      const approval={id:randomUUID(),request_id:id,reviewer_id:req.user.id,reviewer_name:req.user.name,reviewer_role:req.user.role,decision:body.decision,feedback:body.feedback,checklist:body.checklist,delivery_reference:body.delivery_reference??'',reference_file_ids:referenceIds,version_number:data.current_version??0,created_at:now};
       data.approvals=[...(data.approvals??[]),approval];
       data.status=body.decision==='changes_requested'?'in_progress':'approved';
       if(data.status==='approved'){data.completed_at=now;data.completion_deadline=data.deadline;}
@@ -404,11 +467,13 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       );
     }
     if(notificationSource){
-      const notificationType=action==='approvals'?'approval':action==='comments'?'comment':action==='assignee'||action==='approver'?'assignment':'status';
+      const handoff = action === 'status' && data.status === 'client_approval';
+      const notificationType=action==='approvals'||handoff?'approval':action==='comments'?'comment':action==='assignee'||action==='approver'?'assignment':'status';
       const notificationTitle=action==='comments'?'Novo comentário na demanda'
         :action==='approvals'?'Parecer registrado'
         :action==='assignee'?'Responsável pela execução atualizado'
         :action==='approver'?'Aprovador atualizado'
+        :handoff?'Material encaminhado para aprovação'
         :action==='reopen'?'Demanda reaberta'
         :action==='archive'?'Demanda arquivada'
         :`Demanda em ${STATUS_LABELS[data.status] || data.status}`;

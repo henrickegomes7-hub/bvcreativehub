@@ -17,6 +17,7 @@ const actionTitles: Record<string, string> = {
   approvals: 'Parecer registrado',
   reopen: 'Solicitação reaberta',
   archive: 'Solicitação arquivada',
+  file: 'Arquivo adicionado',
 };
 
 function statusLabel(value: unknown) {
@@ -43,6 +44,27 @@ function describeChange(event: NonNullable<CreativeRequest['history']>[number]) 
 }
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+const workflowStages: RequestStatus[] = ['backlog', 'in_progress', 'review', 'client_approval', 'approved'];
+
+export function RequestProgress({ request }: { request: CreativeRequest }) {
+  const stagesSeen = new Set<unknown>(['backlog']);
+  for (const event of request.history ?? []) {
+    if (event.action === 'status' || event.action === 'approvals' || event.action === 'reopen') {
+      stagesSeen.add(event.snapshot?.status);
+      stagesSeen.add((event.snapshot?.after as { status?: string } | undefined)?.status);
+    }
+  }
+  return <section aria-label="Etapas de produção">
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {workflowStages.map(stage => <li key={stage} aria-current={request.status === stage ? 'step' : undefined}
+        className={`rounded-lg border p-2 text-xs ${request.status === stage ? 'portal-icon border-[var(--bv-chart-blue)]' : 'border-[var(--bv-border)]'}`}>
+        <strong className="block">{STATUS_LABELS[stage]}</strong>
+        <span className="mt-1 block">{request.status === stage ? 'Etapa atual' : stagesSeen.has(stage) ? 'Etapa registrada' : 'Sem registro'}</span>
+      </li>)}
+    </ol>
+  </section>;
+}
 
 export function RequestTimeline({ request }: { request: CreativeRequest }) {
   const entries: TimelineEntry[] = [

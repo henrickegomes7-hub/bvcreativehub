@@ -1,4 +1,6 @@
 import type { EventEmitter } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Pool, type QueryResult, type QueryResultRow } from 'pg';
 import { Pool as NeonPool } from '@neondatabase/serverless';
 import * as webpush from 'web-push';
@@ -14,6 +16,8 @@ interface DatabasePool extends Pick<DatabaseClient, 'query'>, Pick<Pool, 'end' |
 
 let pool: DatabasePool | null = null;
 let schemaReady: Promise<void> | null = null;
+
+const portalMigration = '20261215000000_requester_portal';
 
 export function databaseErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return 'unknown';
@@ -105,6 +109,16 @@ export function ensureDatabaseSchema(): Promise<void> {
         UNIQUE (user_id, source_key)
       )`);
       await client.query('CREATE INDEX IF NOT EXISTS app_notifications_user_order ON app_notifications(user_id,created_at DESC,id DESC)');
+      const portal = await client.query('SELECT 1 FROM app_schema_migrations WHERE name=$1', [portalMigration]);
+      if (!portal.rowCount) {
+        const migration = await readFile(join(process.cwd(), 'database', 'migrations', portalMigration + '.sql'), 'utf8');
+        const transaction = /^\s*BEGIN;([\s\S]+)COMMIT;\s*$/i.exec(migration);
+        if (!transaction) throw new Error('O arquivo da migração do portal deve ter uma única transação.');
+        await client.query("SET LOCAL lock_timeout = '5s'");
+        await client.query(transaction[1]);
+        await client.query('INSERT INTO app_schema_migrations(name) VALUES ($1)', [portalMigration]);
+        await client.query('SET LOCAL lock_timeout TO DEFAULT');
+      }
       await client.query(`CREATE TABLE IF NOT EXISTS app_request_files (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         request_id UUID NOT NULL REFERENCES creative_requests(id) ON DELETE CASCADE,

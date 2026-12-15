@@ -16,12 +16,15 @@ import { ProfilePhotoModal } from './components/layout/ProfilePhoto';
 import { Button } from './components/ui/Button';
 import { Modal } from './components/ui/Modal';
 import { canReview } from './utils/requestRules';
-import { CollaboratorDashboardView } from './components/dashboard/CollaboratorDashboardView';
 import { MyPendingRequests } from './components/dashboard/MyPendingRequests';
 import { AuthView } from './components/auth/AuthView';
 import { LandingPage } from './components/LandingPage';
 import { apiClient, ApiError, AuthStatus, AuthUser, toUserProfile } from './services/apiClient';
 import { disablePushNotifications, enablePushNotifications, getCurrentPushSubscription, pushNotificationsSupported } from './utils/pushNotifications';
+import { portalHash, portalRoute, portalTabs, type PortalTab } from './components/portal/navigation';
+import { PortalError, PortalLoading } from './components/portal/shared';
+import type { PortalContent, PortalSummary } from './types/portal';
+import './components/portal/portal.css';
 
 const DashboardView = React.lazy(() => import('./components/dashboard/DashboardView').then(module => ({ default: module.DashboardView })));
 
@@ -33,6 +36,15 @@ const CalendarioView = React.lazy(() => import('./components/calendario/Calendar
 const ConfiguracoesView = React.lazy(() => import('./components/configuracoes/ConfiguracoesView').then(module => ({ default: module.ConfiguracoesView })));
 const NovaDemandaModal = React.lazy(() => import('./components/solicitacoes/NovaDemandaModal').then(module => ({ default: module.NovaDemandaModal })));
 const DetalheDemandaModal = React.lazy(() => import('./components/solicitacoes/DetalheDemandaModal').then(module => ({ default: module.DetalheDemandaModal })));
+const PortalHome = React.lazy(() => import('./components/portal/PortalHome').then(module => ({ default: module.PortalHome })));
+const PortalCalendar = React.lazy(() => import('./components/portal/PortalCalendar').then(module => ({ default: module.PortalCalendar })));
+const PublicationDetail = React.lazy(() => import('./components/portal/PortalCalendar').then(module => ({ default: module.PublicationDetail })));
+const PortalPublishing = React.lazy(() => import('./components/portal/PortalPublishing').then(module => ({ default: module.PortalPublishing })));
+const PortalHelp = React.lazy(() => import('./components/portal/PortalAccount').then(module => ({ default: module.PortalHelp })));
+const PortalProfile = React.lazy(() => import('./components/portal/PortalAccount').then(module => ({ default: module.PortalProfile })));
+const PortalNotifications = React.lazy(() => import('./components/portal/PortalAccount').then(module => ({ default: module.PortalNotifications })));
+const PortalApprovals = React.lazy(() => import('./components/portal/PortalAccount').then(module => ({ default: module.PortalApprovals })));
+const CollaboratorDashboardView = React.lazy(() => import('./components/dashboard/CollaboratorDashboardView').then(module => ({ default: module.CollaboratorDashboardView })));
 
 interface InstallPromptEvent extends Event {
   prompt:()=>Promise<void>;
@@ -57,6 +69,15 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationError, setNotificationError] = useState('');
+  const [notificationLoading, setNotificationLoading] = useState(false);
+  const [notificationPage, setNotificationPage] = useState(0);
+  const [notificationHasMore, setNotificationHasMore] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const notificationReadRevision = React.useRef(0);
+  const notificationPageRef = React.useRef(0);
+  const [portalSummary, setPortalSummary] = useState<PortalSummary>();
+  const [portalSummaryError, setPortalSummaryError] = useState('');
+  const [portalRevision, setPortalRevision] = useState(0);
   const [pushSupported,setPushSupported]=useState(pushNotificationsSupported);
   const [pushEnabled,setPushEnabled]=useState(false);
   const [pushLoading,setPushLoading]=useState(false);
@@ -66,21 +87,30 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [createdRequest, setCreatedRequest] = useState<Pick<CreativeRequest, 'id' | 'code'> | null>(null);
+  const [createdRequest, setCreatedRequest] = useState<(Pick<CreativeRequest, 'id' | 'code'> & { failedFiles: string[] }) | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number }>();
 
 
   // Navigation & Modals
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [showAccessForm] = useState(() => {
     const link = new URLSearchParams(location.hash.slice(1));
-    return new URLSearchParams(location.search).has('acesso') || link.has('invitation') || link.has('confirmar');
+    const params = new URLSearchParams(location.search);
+    return location.hash.startsWith('#portal/') || params.has('acesso') || params.has('request') || link.has('invitation') || link.has('confirmar');
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchQueryDebounced, setSearchQueryDebounced] = useState('');
   const workspaceRef = React.useRef<HTMLElement>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const [isNewRequestOpen, setIsNewRequestOpen] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const [detailAttempt, setDetailAttempt] = useState(0);
+  const [publicationId, setPublicationId] = useState<string>();
+  const [campaign, setCampaign] = useState<PortalContent>();
+  const portalLocation = React.useRef('');
+  const detailReturnTab = React.useRef<PortalTab>('solicitacoes');
+  const formDirty = React.useRef(false);
+  const setFormDirty = React.useCallback((dirty: boolean) => { formDirty.current = dirty; }, []);
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
 
   // Theme Management (Light / Dark)
@@ -106,7 +136,95 @@ export default function App() {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
+  const applyPortalRoute = (hash: string) => {
+    const route = portalRoute(hash);
+    portalLocation.current = hash;
+    setActiveTab(route.tab);
+    setSelectedRequestId(route.tab === 'solicitacoes' ? route.id ?? null : null);
+    setInitialApproval(Boolean(route.approval));
+    setPublicationId(['inicio', 'calendario'].includes(route.tab) ? route.id : undefined);
+    if (route.tab !== 'nova') setCampaign(undefined);
+  };
+
+  const confirmLeavingRequest = () => !formDirty.current || window.confirm('Sair sem salvar as alterações da solicitação?');
+
+  const navigatePortal = (tab: PortalTab, id?: string, approval = false, skipGuard = false) => {
+    const hash = portalHash(tab, id, approval);
+    if (hash === portalLocation.current) return true;
+    if (!skipGuard && !confirmLeavingRequest()) return false;
+    formDirty.current = false;
+    window.history.pushState(null, '', hash);
+    applyPortalRoute(hash);
+    return true;
+  };
+
+  const openWorkspaceRequest = (id: string, approval = false) => {
+    if (currentUser?.role === 'requester') {
+      if (activeTab !== 'solicitacoes') detailReturnTab.current = activeTab as PortalTab;
+      else if (!selectedRequestId) detailReturnTab.current = 'solicitacoes';
+      if (navigatePortal('solicitacoes', id, approval) && selectedRequestId === id) setDetailAttempt(value => value + 1);
+    } else {
+      setInitialApproval(approval);
+      setSelectedRequestId(id);
+    }
+  };
+
+  const openRequesterList = (selection: Record<string, string | undefined>) => {
+    if (!navigatePortal('solicitacoes')) return;
+    setSearchQuery('');
+    setFilters(Object.fromEntries(Object.entries(selection).filter((entry): entry is [string, string] => Boolean(entry[1]))));
+  };
+
+  useEffect(() => {
+    if (currentUser?.role !== 'requester') return;
+    const synchronizeRoute = () => {
+      if (location.hash === portalLocation.current) return;
+      if (!confirmLeavingRequest()) {
+        window.history.pushState(null, '', portalLocation.current);
+        return;
+      }
+      formDirty.current = false;
+      applyPortalRoute(location.hash);
+    };
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!formDirty.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('hashchange', synchronizeRoute);
+    window.addEventListener('popstate', synchronizeRoute);
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => {
+      window.removeEventListener('hashchange', synchronizeRoute);
+      window.removeEventListener('popstate', synchronizeRoute);
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
+  }, [currentUser?.id, currentUser?.role]);
+
   const loadData = async (user: AuthUser) => {
+    notificationReadRevision.current++;
+    notificationPageRef.current = 0;
+    setNotificationPage(0);
+    setNotificationHasMore(false);
+    setUnreadCount(0);
+    setNotifications([]);
+    setNotificationError('');
+    setFilters({});
+    setSearchQuery('');
+    if (user.role === 'requester') {
+      const initial = location.hash.startsWith('#portal/') ? location.hash : portalHash('inicio');
+      window.history.replaceState(null, '', initial);
+      applyPortalRoute(initial);
+      setRequests([]);
+      setMetrics(undefined);
+      setPortalSummary(undefined);
+      setPortalSummaryError('');
+      setDepartments([]);
+      const profile = toUserProfile(user, '');
+      setUsers([profile]);
+      setCurrentUser(profile);
+      return;
+    }
     const [requestData, departmentData, userData] = await Promise.all([
       apiClient.getRequests(),
       apiClient.getDepartments(),
@@ -119,26 +237,63 @@ export default function App() {
     setDepartments(nextDepartments);
     setUsers(userData.users.map((item) => toUserProfile(item, departmentId)));
     setCurrentUser(toUserProfile(user, departmentId));
-    setNotifications([]);
+    setActiveTab('dashboard');
   };
 
   useEffect(() => {
-    if (!currentUser || !['requester','admin'].includes(currentUser.role)) return;
+    if (currentUser?.role !== 'requester') return;
     const controller = new AbortController();
-    const refresh = async () => {
-      if (document.hidden || controller.signal.aborted) return;
-      try {
-        const result = await apiClient.getNotifications(controller.signal);
-        if (!controller.signal.aborted) {
-          setNotifications(result.notifications);
-          setNotificationError('');
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setNotificationError(error instanceof Error ? error.message : 'Não foi possível carregar as notificações.');
-        }
+    void apiClient.getDepartments().then(({ departments }) => {
+      if (!controller.signal.aborted) setDepartments(departments);
+    }).catch(() => {});
+    void apiClient.getPortalPreferences(controller.signal).then(({ theme: saved }) => {
+      if (!controller.signal.aborted && saved) setTheme(saved);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [currentUser?.id, currentUser?.role]);
+
+  const refreshPortalSummary = async (signal?: AbortSignal) => {
+    try {
+      const result = await apiClient.getPortalSummary({}, signal);
+      if (!signal?.aborted) { setPortalSummary(result); setPortalSummaryError(''); }
+    } catch (error) {
+      if (!signal?.aborted) setPortalSummaryError(error instanceof Error ? error.message : 'Indicadores indisponíveis.');
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser?.role !== 'requester') return;
+    const controller = new AbortController();
+    const refresh = () => { if (!document.hidden) void refreshPortalSummary(controller.signal); };
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [currentUser?.id, currentUser?.role, portalRevision]);
+
+  const refreshNotifications = async (signal?: AbortSignal) => {
+    const revision = notificationReadRevision.current;
+    setNotificationLoading(true);
+    try {
+      const result = await apiClient.getNotifications(signal);
+      if (!signal?.aborted && revision === notificationReadRevision.current) {
+        setNotifications(current => notificationPageRef.current > 0
+          ? [...new Map([...result.notifications, ...current.filter(item => !result.notifications.some(fresh => fresh.id === item.id))].map(item => [item.id, item])).values()]
+          : result.notifications);
+        if (notificationPageRef.current === 0) setNotificationHasMore(result.hasMore);
+        setUnreadCount(result.unreadCount);
+        setNotificationError('');
       }
-    };
+    } catch (error) {
+      if (!signal?.aborted) setNotificationError(error instanceof Error ? error.message : 'Não foi possível carregar as notificações.');
+    } finally {
+      if (!signal?.aborted) setNotificationLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const controller = new AbortController();
+    const refresh = () => { if (!document.hidden) void refreshNotifications(controller.signal); };
     void refresh();
     const timer = window.setInterval(refresh, 30_000);
     document.addEventListener('visibilitychange', refresh);
@@ -147,7 +302,7 @@ export default function App() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [currentUser?.id, currentUser?.role]);
+  }, [currentUser?.id, currentUser?.role, portalRevision]);
 
   useEffect(() => {
     if(!currentUser || !['requester','admin'].includes(currentUser.role) || !pushNotificationsSupported()){
@@ -167,9 +322,7 @@ export default function App() {
     const requestId = new URLSearchParams(location.search).get('request');
     if (!requestId) return;
     void apiClient.getRequest(requestId).then(({ request }) => {
-      setSelectedRequest(summary(request));
-      setSelectedRequestId(request.id);
-      setInitialApproval(false);
+      openWorkspaceRequest(request.id);
       const url = new URL(location.href);
       url.searchParams.delete('request');
       window.history.replaceState({}, '', url);
@@ -234,7 +387,9 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const query = {...filters, attention: activeTab === 'solicitacoes' ? filters.attention ?? '' : '', q: searchQueryDebounced};
+  const query: Record<string, string> = currentUser?.role === 'requester' && activeTab === 'dashboard'
+    ? { from: filters.from ?? '', to: filters.to ?? '' }
+    : {...filters, attention: activeTab === 'solicitacoes' ? filters.attention ?? '' : '', q: searchQueryDebounced};
   const listController=React.useRef<AbortController>(null);
   const refreshList = async (signal?: AbortSignal) => {
     listController.current?.abort();
@@ -247,7 +402,7 @@ export default function App() {
       const first=await apiClient.getRequests(query,signal);
       if(revision!==requestListRevision.current || signal.aborted) return;
       setRequests(first.requests.map(summary));setTotal(first.total);setNextCursor(first.nextCursor);setListError('');
-      void apiClient.metrics(query,signal).then(counts=>{
+      if (currentUser?.role !== 'requester') void apiClient.metrics(query,signal).then(counts=>{
         if(!signal?.aborted && revision===requestListRevision.current) setMetrics(counts);
       }).catch(()=>{});
       let rows=first.requests, cursor=first.nextCursor;
@@ -269,6 +424,7 @@ export default function App() {
   };
   useEffect(()=>{
     if(!currentUser) return;
+    if (currentUser.role === 'requester' && !['dashboard', 'solicitacoes'].includes(activeTab)) return;
     const controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>;
     let running=false;
@@ -284,15 +440,17 @@ export default function App() {
     timer=setTimeout(refresh,250);
     document.addEventListener('visibilitychange',refresh);
     return()=>{controller.abort();listController.current?.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);requestListRevision.current++;};
-  },[currentUser?.id,activeTab,searchQueryDebounced,JSON.stringify(filters)]);
+  },[currentUser?.id,activeTab,searchQueryDebounced,JSON.stringify(filters),portalRevision]);
   useEffect(() => {
     workspaceRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-  }, [activeTab]);
+  }, [activeTab, selectedRequestId]);
   useEffect(()=>{
-    let active=true;setSelectedRequest(null);
-    if(selectedRequestId) void apiClient.getRequest(selectedRequestId).then(result=>{if(active)setSelectedRequest(result.request);}).catch(error=>{if(active)alert(error.message);});
+    let active=true;setSelectedRequest(null);setDetailError('');
+    if(selectedRequestId) void apiClient.getRequest(selectedRequestId).then(result=>{if(active)setSelectedRequest(result.request);}).catch(error=>{
+      if(active) setDetailError(error instanceof Error ? error.message : 'Não foi possível abrir a solicitação.');
+    });
     return()=>{active=false;};
-  },[selectedRequestId]);
+  },[selectedRequestId, detailAttempt]);
   useEffect(()=>{
     let active=true;setEditingRequest(null);
     if(editingRequestId) void apiClient.getRequest(editingRequestId).then(result=>{if(active)setEditingRequest(result.request);}).catch(error=>{if(active){setEditingRequestId(null);alert(error.message);}});
@@ -303,7 +461,6 @@ export default function App() {
     try {
       await loadData(user);
       setAuthError(null);
-      setActiveTab('dashboard');
       setAuthStatus((status) => status ? { ...status, adminSetupRequired: false } : status);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Não foi possível carregar os dados.');
@@ -339,13 +496,20 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    if (currentUser?.role === 'requester' && !confirmLeavingRequest()) return;
     try {
       await apiClient.logout();
       setCurrentUser(null);
       setRequests([]);
       setUsers([]);
+      setNotifications([]);
+      setUnreadCount(0);
+      setIsProfileOpen(false);
       setSelectedRequestId(null);
-      setIsNewRequestOpen(false);
+      formDirty.current = false;
+      setCampaign(undefined);
+      setPublicationId(undefined);
+      if (location.hash.startsWith('#portal/')) window.history.replaceState(null, '', location.pathname + location.search);
       setCreatedRequest(null);
       setEditingRequestId(null);
       setAuthError(null);
@@ -364,13 +528,22 @@ export default function App() {
     setRequests((current) => current.map((item) => item.id === request.id ? request : item));
   };
 
-  const handleCreateRequest = async (newReqData: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>) => {
-    const { request } = await apiClient.createRequest(newReqData);
+  const handleCreateRequest = async (newReqData: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>,
+    files: File[], key?: string) => {
+    const { request } = await apiClient.createRequest(newReqData, key);
+    const failedFiles: string[] = [];
+    for (const [index, file] of files.entries()) {
+      setUploadProgress({ current: index + 1, total: files.length });
+      try { await apiClient.uploadRequestFile(request.id, file); }
+      catch { failedFiles.push(file.name); }
+    }
+    setUploadProgress(undefined);
     requestListRevision.current++;
     setRequests((current) => [request, ...current]);
-    setIsNewRequestOpen(false);
-    setCreatedRequest({ id: request.id, code: request.code });
-    void refreshList();
+    detailReturnTab.current = 'solicitacoes';
+    navigatePortal('solicitacoes', request.id, false, true);
+    setCreatedRequest({ id: request.id, code: request.code, failedFiles });
+    setPortalRevision(value => value + 1);
   };
 
   const handleUpdateRequest = async (id: string, data: CreativeRequestEditableFields) => {
@@ -381,7 +554,6 @@ export default function App() {
 
   const handleEditRequest = (id: string) => {
     setSelectedRequestId(null);
-    setIsNewRequestOpen(false);
     setEditingRequestId(id);
   };
 
@@ -405,13 +577,18 @@ export default function App() {
   const handleOpenNewRequest = () => {
     if (currentUser?.role !== 'requester') return;
     setEditingRequestId(null);
-    setIsNewRequestOpen(true);
+    navigatePortal('nova');
   };
 
-  const handleUpdateStatus = async (id: string, status: RequestStatus) => {
+  const handleUpdateStatus = async (id: string, status: RequestStatus, delivery?: { fileId: string; guidance: string }) => {
     if(status==='approved'){setInitialApproval(true);setSelectedRequestId(id);return;}
+    if (status === 'client_approval' && !delivery) {
+      setInitialApproval(false);
+      setSelectedRequestId(id);
+      return;
+    }
     try {
-      const { request } = await apiClient.updateStatus(id, status);
+      const { request } = await apiClient.updateStatus(id, status, delivery);
       updateRequest(request);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Não foi possível atualizar o status.');
@@ -440,42 +617,71 @@ export default function App() {
     try {
       const { request } = await apiClient.submitApproval(requestId, approvalData);
       updateRequest(request);
+      setPortalRevision(value => value + 1);
       return true;
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Não foi possível registrar o parecer.');
       if (error instanceof ApiError && error.status === 409) {
-        const revision = ++requestListRevision.current;
-        try {
-          const result = await apiClient.getRequests();
-          if (revision === requestListRevision.current) setRequests(result.requests);
-        } catch (refreshError) {
-          console.error('Falha ao atualizar a fila de aprovação:', refreshError);
-        }
+        setDetailAttempt(value => value + 1);
+        setPortalRevision(value => value + 1);
       }
       return false;
     }
   };
 
   const markNotificationsRead = (ids: string[], markAll = false) => {
+    notificationReadRevision.current++;
     const selected = new Set(ids);
     const previousReadState = new Map(notifications.map(item => [item.id, item.read]));
+    const changedCount = ids.filter(id => previousReadState.get(id) === false).length;
+    setUnreadCount(current => markAll ? 0 : Math.max(0, current - changedCount));
     setNotifications(items => items.map(item => selected.has(item.id) ? { ...item, read: true } : item));
     const save = markAll
       ? apiClient.markAllNotificationsRead()
       : Promise.all(ids.map(id => apiClient.markNotificationRead(id))).then(() => undefined);
-    void save.then(() => setNotificationError('')).catch(error => {
+    void save.then(() => {
+      notificationReadRevision.current++;
+      setNotificationError('');
+      void refreshNotifications();
+    }).catch(error => {
       setNotifications(items => items.map(item => previousReadState.has(item.id)
         ? { ...item, read: previousReadState.get(item.id)! }
         : item));
       const message = error instanceof Error ? error.message : 'Não foi possível atualizar as notificações.';
       setNotificationError(message);
-      alert(message);
+      void refreshNotifications();
     });
   };
 
   const handleMarkNotificationRead = (id: string) => markNotificationsRead([id]);
   const handleMarkAllNotificationsRead = () => {
     markNotificationsRead(notifications.map(item => item.id), true);
+  };
+
+  const loadMoreNotifications = async () => {
+    if (notificationLoading || !notificationHasMore) return;
+    const nextPage = notificationPage + 1;
+    setNotificationLoading(true);
+    try {
+      const result = await apiClient.getNotifications(undefined, nextPage);
+      setNotifications(current => [...current, ...result.notifications.filter(item => !current.some(existing => existing.id === item.id))]);
+      notificationPageRef.current = nextPage;
+      setNotificationPage(nextPage);
+      setNotificationHasMore(result.hasMore);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(error instanceof Error ? error.message : 'Não foi possível carregar os avisos anteriores.');
+    } finally {
+      setNotificationLoading(false);
+    }
+  };
+
+  const openNotification = (item: NotificationItem) => {
+    if (!item.read) handleMarkNotificationRead(item.id);
+    if (item.request_id) openWorkspaceRequest(item.request_id, item.type === 'approval');
+    else if (item.portal_content_id && currentUser?.role === 'requester') {
+      navigatePortal(item.type === 'campaign' ? 'calendario' : 'inicio', item.portal_content_id);
+    }
   };
 
   const handleTogglePushNotifications=async()=>{
@@ -555,6 +761,24 @@ export default function App() {
   const isAdmin = currentUser.role === 'admin';
   const isStaff = currentUser.role !== 'requester';
   const visibleTab: NavTab = activeTab;
+  const showRequestList = activeTab === 'solicitacoes' && (isStaff || !selectedRequestId);
+  const showQueueFeedback = isStaff || showRequestList || activeTab === 'dashboard';
+  const requestDetail = selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
+    inline={!isStaff}
+    initialApproval={initialApproval}
+    onRefresh={updateRequest}
+    key={selectedRequestId + ':' + initialApproval}
+    request={selectedRequest}
+    isOpen
+    onClose={() => isStaff ? setSelectedRequestId(null) : navigatePortal(detailReturnTab.current)}
+    currentUser={currentUser}
+    isAdmin={isAdmin}
+    users={users}
+    onUpdateStatus={handleUpdateStatus}
+    onAssignRequest={handleAssignRequest}
+    onAddComment={handleAddComment}
+    onSubmitApproval={handleSubmitApproval}
+  />;
 
   const pendingApprovalsCount = requests.filter(
     (r) => r.status === 'client_approval' || r.status === 'review'
@@ -564,7 +788,7 @@ export default function App() {
 
 
   const getTabTitle = (tab: NavTab) => {
-    if (!isStaff) return tab === 'dashboard' ? 'Meu Dashboard' : 'Minhas Solicitações';
+    if (!isStaff && Object.hasOwn(portalTabs, tab)) return portalTabs[tab as PortalTab];
     switch (tab) {
       case 'dashboard': return 'Dashboard de Criação';
       case 'solicitacoes': return 'Gerenciamento de Demandas';
@@ -573,6 +797,7 @@ export default function App() {
       case 'calendario': return 'Calendário Editorial de Entregas';
       case 'relatorios': return 'Relatórios de Produtividade & SLA';
       case 'configuracoes': return 'Configurações do Sistema';
+      case 'publicacoes': return 'Campanhas e comunicados';
       default: return 'BV Creative Hub';
     }
   };
@@ -590,10 +815,12 @@ export default function App() {
         canApprove={isAdmin || currentUser.role==='art_director'}
         activeTab={visibleTab}
         onSelectTab={(tab) => {
-          setActiveTab(tab);
+          if (isStaff) setActiveTab(tab);
+          else if (!navigatePortal(tab as PortalTab)) return;
           setIsMobileMenuOpen(false);
         }}
-        pendingApprovalsCount={metrics?.inReviewRequests ?? pendingApprovalsCount}
+        pendingApprovalsCount={isStaff ? metrics?.inReviewRequests ?? pendingApprovalsCount : portalSummary?.pendingApprovals ?? 0}
+        unreadCount={unreadCount}
         totalActiveCount={metrics ? metrics.totalRequests-metrics.completedRequests : activeCount}
         isAdmin={isStaff}
         isOpen={isMobileMenuOpen}
@@ -605,12 +832,11 @@ export default function App() {
         {/* Top Header */}
         <Header
           currentUser={currentUser}
-          isAdmin={isAdmin}
           onLogout={handleLogout}
-          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProfile={() => isStaff ? setIsProfileOpen(true) : navigatePortal('perfil')}
           notifications={notifications}
+          unreadCount={unreadCount}
           notificationError={notificationError}
-          onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           pushSupported={pushSupported}
           pushEnabled={pushEnabled}
@@ -619,9 +845,14 @@ export default function App() {
           installSupported={Boolean(installPrompt)}
           onInstallApp={()=>{void handleInstallApp();}}
           onOpenNewRequest={handleOpenNewRequest}
-          onSelectRequest={(id, item) => {setInitialApproval(item.type === 'approval');setSelectedRequestId(id);}}
+          onOpenNotification={openNotification}
+          onViewNotifications={!isStaff ? () => navigatePortal('notificacoes') : undefined}
           searchQuery={searchQuery}
-          onSearchChange={q=>{setSearchQuery(q);setActiveTab('solicitacoes');}}
+          onSearchChange={q=>{
+            if (!isStaff && !navigatePortal('solicitacoes')) return;
+            setSearchQuery(q);
+            if (isStaff) setActiveTab('solicitacoes');
+          }}
           activeTabTitle={getTabTitle(visibleTab)}
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -634,14 +865,14 @@ export default function App() {
           <div className="hub-scroll-progress" aria-hidden="true"><span /></div>
           <div className="p-3 sm:p-5 md:p-8">
 
-          <div key={activeTab} className="hub-enter relative z-10 mx-auto max-w-7xl" aria-busy={listLoading}>
-            {activeTab !== 'solicitacoes' && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
+          <div key={activeTab} className="hub-enter relative z-10 mx-auto max-w-7xl" aria-busy={showQueueFeedback && listLoading}>
+            {isStaff && !['solicitacoes', 'publicacoes'].includes(activeTab) && <div className="hub-panel mb-5 flex flex-wrap items-center gap-3 border border-slate-200 bg-white/90 p-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:text-sm">
               <label>Desde <input aria-label="Desde" type="date" value={filters.from ? new Date(filters.from).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,from:e.target.value?new Date(e.target.value+'T00:00:00').toISOString():''})}/></label>
               <label>Até <input aria-label="Até" type="date" value={filters.to ? new Date(filters.to).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,to:e.target.value?new Date(e.target.value+'T23:59:59.999').toISOString():''})}/></label>
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
               <span role="status">{total} demandas encontradas</span>
             </div>}
-            {listLoading && !requests.length && (
+            {showQueueFeedback && listLoading && !requests.length && (
               <div className="hub-skeleton-grid" aria-label="Carregando demandas">
                 {[0, 1, 2].map((item) => (
                   <div className="hub-skeleton" key={item}>
@@ -650,7 +881,7 @@ export default function App() {
                 ))}
               </div>
             )}
-            {listError && <p className="hub-inline-alert mb-4" role="alert">{listError} <button type="button" onClick={()=>void refreshList()}>Tentar novamente</button></p>}
+            {showQueueFeedback && listError && <p className="hub-inline-alert mb-4" role="alert">{listError} <button type="button" onClick={()=>void refreshList()}>Tentar novamente</button></p>}
             {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
               <MyPendingRequests
                 key={currentUser.id}
@@ -658,7 +889,25 @@ export default function App() {
                 onSelectRequest={(id, showApproval) => {setInitialApproval(showApproval);setSelectedRequestId(id);}}
               />
             )}
-            <React.Suspense fallback={<p role="status">Carregando painel…</p>}>
+            <React.Suspense fallback={<PortalLoading label="Carregando página" />}>
+              {!isStaff && activeTab === 'inicio' && <PortalHome user={currentUser} summary={portalSummary}
+                summaryError={portalSummaryError} retrySummary={() => void refreshPortalSummary()} notifications={notifications}
+                notificationsLoading={notificationLoading} notificationError={notificationError} retryNotifications={() => void refreshNotifications()}
+                openRequests={openRequesterList} navigate={navigatePortal} openNotification={openNotification} />}
+              {!isStaff && activeTab === 'nova' && <NovaDemandaModal inline isOpen key={campaign?.id ?? 'briefing'}
+                onClose={() => navigatePortal('inicio')} currentUser={currentUser} departments={departments} request={null}
+                campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
+                uploadProgress={uploadProgress} onUpdate={handleUpdateRequest} />}
+              {!isStaff && activeTab === 'aprovacoes' && <PortalApprovals revision={portalRevision} onOpen={id => openWorkspaceRequest(id, true)} />}
+              {!isStaff && activeTab === 'calendario' && <PortalCalendar onOpen={id => navigatePortal('calendario', id)} />}
+              {!isStaff && activeTab === 'notificacoes' && <PortalNotifications items={notifications} unreadCount={unreadCount} error={notificationError}
+                loading={notificationLoading} retry={() => void refreshNotifications()} hasMore={notificationHasMore}
+                loadMore={() => void loadMoreNotifications()} mark={handleMarkNotificationRead} markAll={handleMarkAllNotificationsRead} open={openNotification} />}
+              {!isStaff && activeTab === 'ajuda' && <PortalHelp navigate={navigatePortal} supportEmail={authStatus?.supportEmail} />}
+              {!isStaff && activeTab === 'perfil' && <PortalProfile user={currentUser} theme={theme}
+                onThemeChange={setTheme} onPhoto={() => setIsProfileOpen(true)}
+                push={{ supported: pushSupported, enabled: pushEnabled, loading: pushLoading, toggle: () => void handleTogglePushNotifications() }} />}
+              {isAdmin && activeTab === 'publicacoes' && <PortalPublishing />}
               {isStaff && activeTab === 'dashboard' && (
                 <DashboardView
                   metricsOverride={metrics}
@@ -678,19 +927,24 @@ export default function App() {
                 <CollaboratorDashboardView
                   requests={requests}
                   currentUser={currentUser}
-                  onSelectRequest={(id, showApproval) => {setInitialApproval(Boolean(showApproval));setSelectedRequestId(id);}}
-                  onNavigateToRequests={() => {
-                    setFilters(previous => ({ ...previous, attention: '' }));
-                    setActiveTab('solicitacoes');
-                  }}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  onSelectRequest={openWorkspaceRequest}
+                  onNavigateToRequests={openRequesterList}
                   onOpenNewRequest={handleOpenNewRequest}
                 />
               )}
 
-              {activeTab === 'solicitacoes' && (
+              {!isStaff && selectedRequestId && (
+                detailError ? <div className="space-y-3">
+                  <Button variant="ghost" onClick={() => navigatePortal(detailReturnTab.current)}>Voltar</Button>
+                  <PortalError message={detailError} onRetry={() => setDetailAttempt(value => value + 1)} />
+                </div> : requestDetail || <PortalLoading label="Carregando solicitação" />
+              )}
+              {showRequestList && (
                 <>
                 {filters.attention && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-                  <span>Filtro: {filters.attention === 'approval' ? 'Aprovações pendentes' : filters.attention === 'critical' ? 'Prazos em risco' : 'Sem responsável'}</span>
+                  <span>{filters.attention === 'production' ? 'Em andamento' : filters.attention === 'approval' ? 'Aprovações pendentes' : filters.attention === 'critical' ? 'Prazos em risco' : 'Sem responsável'}</span>
                   <button type="button" className="rounded-lg px-2 py-1 font-semibold text-blue-700 underline dark:text-blue-300"
                     onClick={() => setFilters(previous => ({ ...previous, attention: '' }))}>Limpar filtro</button>
                 </div>}
@@ -704,7 +958,7 @@ export default function App() {
                   currentUserId={currentUser.id}
                   currentUserRole={currentUser.role}
                   isAdmin={isAdmin}
-                  onSelectRequest={(id, showApproval) => {setInitialApproval(Boolean(showApproval));setSelectedRequestId(id);}}
+                  onSelectRequest={openWorkspaceRequest}
                   onEditRequest={handleEditRequest}
                   onDeleteRequest={handleDeleteRequest}
                   onOpenNewRequest={handleOpenNewRequest}
@@ -759,17 +1013,20 @@ export default function App() {
                 />
               )}
             </React.Suspense>
-            {activeTab==='solicitacoes' && nextCursor && (
+            {showRequestList && nextCursor && !listLoading && (
               <div className="flex justify-center py-5">
                 <Button
                   variant="outline"
                   loading={loadMoreLoading}
                   onClick={async()=>{
+                    const revision = requestListRevision.current;
                     setLoadMoreLoading(true);
                     try {
                       const page=await apiClient.getRequests({...query,cursor:nextCursor});
-                      setRequests(previous=>[...previous,...page.requests.map(summary)]);
-                      setNextCursor(page.nextCursor);
+                      if (revision === requestListRevision.current) {
+                        setRequests(previous=>[...previous,...page.requests.map(summary)]);
+                        setNextCursor(page.nextCursor);
+                      }
                     } catch {
                       setListError('Não foi possível carregar a próxima página. Tente novamente.');
                     } finally {
@@ -788,13 +1045,11 @@ export default function App() {
 
       {createdRequest && <Modal isOpen title="Solicitação enviada" maxWidth="sm" onClose={() => setCreatedRequest(null)}>
         <p className="text-sm">A solicitação <strong className="font-mono">{createdRequest.code}</strong> foi registrada e aguarda triagem da equipe criativa.</p>
+        {!!createdRequest.failedFiles.length && <p role="alert" className="hub-inline-alert mt-3 break-words">
+          O envio destes anexos falhou: {createdRequest.failedFiles.join(', ')}. Você pode reenviá-los pela aba Arquivos.
+        </p>}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" className="min-h-11" onClick={() => setCreatedRequest(null)}>Concluir</Button>
-          <Button type="button" data-initial-focus className="min-h-11" onClick={() => {
-            setInitialApproval(false);
-            setSelectedRequestId(createdRequest.id);
-            setCreatedRequest(null);
-          }}>Ver solicitação</Button>
+          <Button type="button" data-initial-focus className="min-h-11" onClick={() => setCreatedRequest(null)}>Ver solicitação</Button>
         </div>
       </Modal>}
       {isProfileOpen && <ProfilePhotoModal name={currentUser.name} url={currentUser.avatar_url}
@@ -802,11 +1057,10 @@ export default function App() {
         onChange={avatar_url => setCurrentUser(user => user?.id === currentUser.id ? { ...user, avatar_url } : user)}
       />}
       <React.Suspense fallback={null}>
-      {currentUser.role === 'requester' && (isNewRequestOpen || editingRequest) && <NovaDemandaModal
-        key={editingRequest?.id ?? currentUser.id}
-        isOpen={currentUser.role === 'requester' && (isNewRequestOpen || Boolean(editingRequest))}
+      {currentUser.role === 'requester' && editingRequest && <NovaDemandaModal
+        key={editingRequest.id}
+        isOpen
         onClose={() => {
-          setIsNewRequestOpen(false);
           setEditingRequestId(null);
         }}
         departments={departments}
@@ -816,22 +1070,12 @@ export default function App() {
         onUpdate={handleUpdateRequest}
       />}
 
-      {/* Demand Detail Modal */}
-      {selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
-        initialApproval={initialApproval}
-        onRefresh={updateRequest}
-        key={selectedRequestId}
-        request={selectedRequest}
-        isOpen={Boolean(selectedRequestId && selectedRequest)}
-        onClose={() => setSelectedRequestId(null)}
-        currentUser={currentUser}
-        isAdmin={isAdmin}
-        users={users}
-        onUpdateStatus={handleUpdateStatus}
-        onAssignRequest={handleAssignRequest}
-        onAddComment={handleAddComment}
-        onSubmitApproval={handleSubmitApproval}
-      />}
+      {isStaff && requestDetail}
+      {isStaff && selectedRequestId && detailError && <Modal isOpen title="Solicitação indisponível" onClose={() => setSelectedRequestId(null)}>
+        <PortalError message={detailError} onRetry={() => setDetailAttempt(value => value + 1)} />
+      </Modal>}
+      {!isStaff && publicationId && <PublicationDetail id={publicationId} onClose={() => navigatePortal(activeTab as PortalTab)}
+        onCreateRequest={item => { if (navigatePortal('nova')) setCampaign(item); }} />}
       </React.Suspense>
     </div>
   );

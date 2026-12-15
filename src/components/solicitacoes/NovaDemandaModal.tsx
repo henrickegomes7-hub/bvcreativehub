@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, ChevronDown, ClipboardList, FileText, Save, Search, Send } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ClipboardList, FileText, Paperclip, Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
 import { ApiError } from '../../services/apiClient';
 import type { AssetFormat, CreativeRequest, CreativeRequestEditableFields, Department, RequestPriority, UserProfile } from '../../types';
@@ -14,7 +14,11 @@ interface NovaDemandaModalProps {
   departments: Department[];
   currentUser: UserProfile;
   request: CreativeRequest | null;
-  onCreate: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>) => Promise<void>;
+  inline?: boolean;
+  campaignName?: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  uploadProgress?: { current: number; total: number };
+  onCreate: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, files: File[], key?: string) => Promise<void>;
   onUpdate: (id: string, data: CreativeRequestEditableFields) => Promise<void>;
 }
 
@@ -78,7 +82,7 @@ const sectionIconClass = 'request-section-icon grid size-8 shrink-0 place-items-
 const insetClass = 'request-inset rounded-xl border border-[var(--bv-border)]';
 const printUnitLabels = { m: 'Metros', cm: 'Centímetros', mm: 'Milímetros' } as const;
 
-export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, onCreate, onUpdate }: NovaDemandaModalProps) {
+export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, inline, campaignName, onDirtyChange, uploadProgress, onCreate, onUpdate }: NovaDemandaModalProps) {
   const prefix = useId();
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
@@ -86,6 +90,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   const draftKey = 'bv_creative_request_draft:' + currentUser.id;
   const [draft] = useState(() => request ? null : readDraft(draftKey));
   const [fields, setFields] = useState(() => ({ ...initialFields(request), ...draft }));
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const submissionKey = useRef<string | undefined>(undefined);
   const category = FORMAT_CATEGORIES.find(item => (item.options as readonly string[]).includes(normalizeAssetFormat(fields.format)));
   const template = (category ?? FORMAT_CATEGORIES[15]).briefing;
   const [printOnly, setPrintOnly] = useState(false);
@@ -116,6 +124,17 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
     if (isOpen && formatPickerOpen) formatSearchInput.current?.focus();
   }, [isOpen, formatPickerOpen]);
 
+  useEffect(() => {
+    onDirtyChange?.(dirty || attachments.length > 0);
+    return () => onDirtyChange?.(false);
+  }, [dirty, attachments.length, onDirtyChange]);
+
+  function closeForm() {
+    if (sending.current) return;
+    if (!inline && dirty && !confirm('Sair sem salvar as alterações?')) return;
+    onClose();
+  }
+
   function closeFormatPicker() {
     setFormatPickerOpen(false);
     setFormatSearch('');
@@ -123,6 +142,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   }
 
   function update<Key extends keyof Fields>(key: Key, value: Fields[Key]) {
+    setDirty(true);
     setFields(previous => ({ ...previous, [key]: value }));
     setErrors(previous => ({ ...previous, [key]: '', form: '' }));
     setDraftMessage('');
@@ -144,6 +164,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
   function saveDraft() {
     try {
       localStorage.setItem(draftKey, JSON.stringify({ ...fields, department_id: departmentId }));
+      setDirty(false);
       setDraftMessage('Rascunho salvo neste navegador.');
     } catch {
       setDraftMessage('Não foi possível salvar o rascunho neste navegador.');
@@ -179,7 +200,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         } : {}),
         mandatory_elements: split(fields['briefing.mandatory_elements']),
         reference_links: request?.briefing.reference_links ?? [],
-        campaign_name: request?.briefing.campaign_name,
+        campaign_name: request?.briefing.campaign_name ?? campaignName,
       },
     };
     const validation = validateRequest(data);
@@ -195,10 +216,11 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
     try {
       if (request) await onUpdate(request.id, data);
       else {
-        await onCreate({ ...data, requester_id: currentUser.id, requester_name: currentUser.name, status: 'backlog' });
+        submissionKey.current ??= globalThis.crypto?.randomUUID?.();
+        await onCreate({ ...data, requester_id: currentUser.id, requester_name: currentUser.name, status: 'backlog' }, attachments, submissionKey.current);
         try { localStorage.removeItem(draftKey); } catch { /* Browser storage is optional. */ }
       }
-      onClose();
+      if (!inline) onClose();
     } catch (error) {
       shouldFocusError.current = true;
       setErrors(error instanceof ApiError && error.fields
@@ -238,11 +260,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
     }));
   };
 
-  return (
-    <Modal isOpen={isOpen} onClose={() => { if (!sending.current) onClose(); }}
-      title={request ? 'Editar Solicitação Criativa' : 'Nova Solicitação Criativa'} maxWidth="2xl" className="request-dialog">
+  const formContent = (
       <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
         <p className="px-1 text-xs text-[var(--bv-text-muted)]">Os campos com <span className="font-bold text-[var(--bv-text)]">*</span> são obrigatórios.</p>
+        {campaignName && <p className="rounded-xl bg-[var(--bv-card-subtle)] p-3 text-sm">Campanha vinculada: <strong>{campaignName}</strong></p>}
         {(errors.form || otherErrors.length > 0) && (
           <div role="alert" tabIndex={-1} data-form-error className="space-y-1 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
             {errors.form && <p>{errors.form}</p>}
@@ -251,10 +272,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         )}
 
         <section aria-labelledby={prefix + 'details'} className={sectionClass}>
-          <h4 id={prefix + 'details'} className={headingClass}>
+          <h3 id={prefix + 'details'} className={headingClass}>
             <span className={sectionIconClass}><ClipboardList aria-hidden="true" className="size-4" /></span>
             Dados da demanda
-          </h4>
+          </h3>
           <div>
             {label('title', 'Título da demanda *')}
             <input {...fieldProps('title')} required data-initial-focus value={fields.title} maxLength={255}
@@ -364,10 +385,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         <section aria-labelledby={prefix + 'briefing'} className={sectionClass}>
-          <h4 id={prefix + 'briefing'} className={headingClass}>
+          <h3 id={prefix + 'briefing'} className={headingClass}>
             <span className={sectionIconClass}><FileText aria-hidden="true" className="size-4" /></span>
             Briefing
-          </h4>
+          </h3>
           <div>
             {label('description', 'Objetivo e contexto *')}
             <textarea {...fieldProps('description')} required rows={4} maxLength={10000} value={fields.description}
@@ -400,10 +421,10 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
         </section>
 
         <section aria-labelledby={prefix + 'delivery'} className={sectionClass}>
-          <h4 id={prefix + 'delivery'} className={headingClass}>
+          <h3 id={prefix + 'delivery'} className={headingClass}>
             <span className={sectionIconClass}><CalendarDays aria-hidden="true" className="size-4" /></span>
             Entrega
-          </h4>
+          </h3>
           <div>
             {label('deadline', 'Prazo de entrega *')}
             <DateTimePicker {...fieldProps('deadline')} value={fields.deadline}
@@ -416,9 +437,34 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
           </div>
         </section>
 
+        {inline && <section className={sectionClass} aria-labelledby={prefix + 'attachments'}>
+          <h3 id={prefix + 'attachments'} className={headingClass}>
+            <span className={sectionIconClass}><Paperclip aria-hidden="true" className="size-4" /></span>Anexos e revisão
+          </h3>
+          <label className="block text-sm font-semibold">Arquivos de referência
+            <input type="file" multiple disabled={busy} accept=".pdf,.jpeg,.jpg,.png,.webp,.zip" className="mt-2 block w-full text-sm"
+              onChange={event => {
+                const selected = Array.from(event.target.files ?? []);
+                event.target.value = '';
+                if (selected.some(file => !/\.(pdf|jpe?g|png|webp|zip)$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024)) {
+                  setAttachmentError('Use arquivos PDF, JPEG, PNG, WebP ou ZIP de até 4 MB.'); return;
+                }
+                if (attachments.length + selected.length > 10) { setAttachmentError('Selecione até 10 arquivos.'); return; }
+                setAttachmentError('');
+                setAttachments(items => [...items, ...selected]);
+              }} />
+          </label>
+          {attachmentError && <p role="alert" className="hub-inline-alert">{attachmentError}</p>}
+          <ul className="space-y-1">{attachments.map((file, index) => <li key={index} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--bv-border)] px-3 py-1">
+            <span className="min-w-0 break-all text-sm">{file.name}</span>
+            <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={'Remover ' + file.name} onClick={() => setAttachments(items => items.filter((_, position) => position !== index))}>Remover</Button>
+          </li>)}</ul>
+          <p className="text-sm text-[var(--bv-text-muted)]">Confira o briefing, a data desejada e os arquivos selecionados antes de enviar.</p>
+        </section>}
         {draftMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
+        {uploadProgress && <p role="status" className="text-sm text-[var(--bv-text-muted)]">Enviando anexo {uploadProgress.current} de {uploadProgress.total}…</p>}
         <div className="request-actions sticky bottom-0 z-10 grid grid-cols-1 gap-2 rounded-2xl border border-[var(--bv-border)] bg-[var(--bv-card)] p-3 shadow-[0_-12px_30px_-24px_rgba(15,23,42,.45)] backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose} className="min-h-11 sm:justify-self-start">Cancelar</Button>
+          <Button type="button" variant="ghost" disabled={busy} onClick={closeForm} className="min-h-11 sm:justify-self-start">Cancelar</Button>
           {!request && <Button type="button" variant="outline" disabled={busy} onClick={saveDraft}
             icon={<Save aria-hidden="true" className="size-4" />} className="min-h-11 sm:justify-self-center">Salvar rascunho</Button>}
           <Button type="submit" loading={busy} icon={<Send aria-hidden="true" className="size-4" />} className="request-submit min-h-11 sm:justify-self-end">
@@ -426,6 +472,13 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
           </Button>
         </div>
       </form>
-    </Modal>
   );
+  if (inline) return <section className="request-dialog mx-auto max-w-4xl space-y-4">
+    <h2 className="text-2xl font-bold tracking-tight">Envie seu briefing</h2>
+    {formContent}
+  </section>;
+  return <Modal isOpen={isOpen} onClose={closeForm}
+    title={request ? 'Editar Solicitação Criativa' : 'Nova Solicitação Criativa'} maxWidth="2xl" className="request-dialog">
+    {formContent}
+  </Modal>;
 }

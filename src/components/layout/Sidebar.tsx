@@ -8,23 +8,22 @@ import {
   BarChart3, 
   Settings, 
   ShieldCheck,
-  ExternalLink
+  House, PlusCircle, ClipboardCheck, Bell, CircleHelp, UserRound,
 } from 'lucide-react';
+import { portalTabs, type PortalTab } from '../portal/navigation';
 
-export type NavTab = 
-  | 'dashboard'
-  | 'solicitacoes'
+export type NavTab = PortalTab
   | 'kanban'
-  | 'aprovacoes'
-  | 'calendario'
   | 'relatorios'
-  | 'configuracoes';
+  | 'configuracoes'
+  | 'publicacoes';
 
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   pendingApprovalsCount: number;
   totalActiveCount: number;
+  unreadCount: number;
   isAdmin: boolean;
   isRootAdmin: boolean;
   canApprove: boolean;
@@ -37,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   pendingApprovalsCount,
   totalActiveCount,
+  unreadCount,
   isAdmin,
   isRootAdmin,
   canApprove,
@@ -91,6 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'relatorios' as NavTab, label: 'Relatórios & Produtividade', icon: BarChart3 },
         ...(isRootAdmin ? [{ id: 'configuracoes' as NavTab, label: 'Configurações & Acessos', icon: Settings }] : []),
+        ...(isRootAdmin ? [{ id: 'publicacoes' as NavTab, label: 'Campanhas e comunicados', icon: CalendarDays }] : []),
       ],
     },
   ];
@@ -98,8 +99,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       title: 'MEU ESPAÇO',
       items: [
-        { id: 'dashboard' as NavTab, label: 'Meu Dashboard', icon: LayoutDashboard },
-        { id: 'solicitacoes' as NavTab, label: 'Minhas Solicitações', icon: Layers },
+        { id: 'inicio' as const, label: portalTabs.inicio, icon: House },
+        { id: 'dashboard' as const, label: portalTabs.dashboard, icon: LayoutDashboard },
+        { id: 'nova' as const, label: portalTabs.nova, icon: PlusCircle },
+        { id: 'solicitacoes' as const, label: portalTabs.solicitacoes, icon: Layers },
+        { id: 'aprovacoes' as const, label: portalTabs.aprovacoes, icon: ClipboardCheck, badge: pendingApprovalsCount || undefined, highlight: true },
+      ],
+    },
+    {
+      title: 'PLANEJAMENTO',
+      items: [{ id: 'calendario' as const, label: portalTabs.calendario, icon: CalendarDays }],
+    },
+    {
+      title: 'SUPORTE E CONTA',
+      items: [
+        { id: 'notificacoes' as const, label: portalTabs.notificacoes, icon: Bell, badge: unreadCount || undefined },
+        { id: 'ajuda' as const, label: portalTabs.ajuda, icon: CircleHelp },
+        { id: 'perfil' as const, label: portalTabs.perfil, icon: UserRound },
       ],
     },
   ];
@@ -142,9 +158,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto py-5 px-3 space-y-6">
+      <nav aria-label="Navegação do portal" className="flex-1 overflow-y-auto py-5 px-3 space-y-5">
         {navSections.map((section) => (
-          <div key={section.title}>
+          <div key={section.title} className="border-t border-white/10 pt-4 first:border-0 first:pt-0">
             <p className="px-3 text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
               {section.title}
             </p>
@@ -167,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#F8FAFC]' : 'text-slate-400'}`} />
+                      <Icon aria-hidden="true" className={`size-4 shrink-0 ${isActive ? 'text-[#F8FAFC]' : 'text-slate-400'}`} />
                       <span>{item.label}</span>
                     </div>
 
@@ -190,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         ))}
-      </div>
+      </nav>
 
       {/* Access scope */}
       <div className="p-3 border-t border-white/10 bg-black/20">

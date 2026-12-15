@@ -1,16 +1,21 @@
-import React from 'react';
-import { CalendarDays, CheckCircle2, Clock3, FileText, Plus, ArrowRight, MessageSquare } from 'lucide-react';
-import { CreativeRequest, UserProfile } from '../../types';
+import React, { useState } from 'react';
+import { CalendarDays, CheckCircle2, Clock3, FileText, ArrowRight, MessageSquare } from 'lucide-react';
+import { CreativeRequest, RequestStatus, UserProfile } from '../../types';
 import { STATUS_COLORS, STATUS_LABELS } from '../../utils/workflow';
 import { getSlaStatus } from '../../utils/sla';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { apiClient } from '../../services/apiClient';
+import { FORMAT_CATEGORIES } from '../../constants/assetFormats';
+import { PortalError, PortalHeading, PortalLoading, portalField, portalMuted, portalPanel, usePortalData } from '../portal/shared';
 
 interface CollaboratorDashboardViewProps {
   requests: CreativeRequest[];
   currentUser: UserProfile;
   onSelectRequest: (id: string, showApproval?: boolean) => void;
-  onNavigateToRequests: () => void;
+  filters: Record<string, string>;
+  onFiltersChange: (filters: Record<string, string>) => void;
+  onNavigateToRequests: (filters: Record<string, string | undefined>) => void;
   onOpenNewRequest: () => void;
 }
 
@@ -18,18 +23,19 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
   requests,
   currentUser,
   onSelectRequest,
+  filters,
+  onFiltersChange,
   onNavigateToRequests,
   onOpenNewRequest,
 }) => {
+  const [period, setPeriod] = useState(filters.from || filters.to ? 'custom' : 'all');
+  const { from = '', to = '' } = filters;
+  const result = usePortalData(from + ':' + to, signal => apiClient.getPortalSummary({ from, to }, signal));
+  const counts = result.data?.counts;
   const myRequests = requests.filter((request) => request.requester_id === currentUser.id && !request.archived_at);
   const activeRequests = myRequests.filter((request) => request.status !== 'approved');
-  const inProgressCount = myRequests.filter((request) =>
-    request.status === 'in_progress' || request.status === 'review'
-  ).length;
-  const awaitingMyReviewCount = myRequests.filter((request) => request.status === 'client_approval').length;
-  const completedCount = myRequests.filter((request) => request.status === 'approved').length;
 
-  const upcomingRequests = [...activeRequests]
+  const upcomingRequests = activeRequests.filter(request => Number.isFinite(Date.parse(request.deadline)))
     .sort((left, right) => new Date(left.deadline).getTime() - new Date(right.deadline).getTime())
     .slice(0, 4);
   const recentRequests = [...myRequests]
@@ -41,34 +47,52 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
     .slice(0, 3);
 
   const cards = [
-    { label: 'Minhas solicitações', value: myRequests.length, icon: FileText, color: '#172F62' },
-    { label: 'Em andamento', value: inProgressCount, icon: Clock3, color: '#D26C00' },
-    { label: 'Em aprovação', value: awaitingMyReviewCount, icon: CheckCircle2, color: '#7C3AED' },
-    { label: 'Concluídas', value: completedCount, icon: CheckCircle2, color: '#6b7b00' },
+    { label: 'Minhas solicitações', value: result.data?.total, icon: FileText, filter: {} },
+    { label: 'Em andamento', value: (counts?.in_progress ?? 0) + (counts?.review ?? 0), icon: Clock3, filter: { attention: 'production' } },
+    { label: 'Em aprovação', value: counts?.client_approval ?? 0, icon: CheckCircle2, filter: { status: 'client_approval' } },
+    { label: 'Concluídas', value: counts?.approved ?? 0, icon: CheckCircle2, filter: { status: 'approved' } },
   ];
+  const categories = new Map<string, number>();
+  for (const item of result.data?.categories ?? []) {
+    const category = FORMAT_CATEGORIES.find(group => (group.options as readonly string[]).includes(item.format))?.label ?? 'Outros formatos';
+    categories.set(category, (categories.get(category) ?? 0) + item.count);
+  }
+
+  function selectPeriod(value: string) {
+    setPeriod(value);
+    if (value === 'custom') return;
+    if (value === 'all') { onFiltersChange({}); return; }
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    const start = new Date(end);
+    start.setHours(0, 0, 0, 0);
+    if (value === 'month') start.setDate(1);
+    else start.setDate(start.getDate() - Number(value) + 1);
+    onFiltersChange({ from: start.toISOString(), to: end.toISOString() });
+  }
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border border-[#172F62] bg-[#172F62] p-4 text-white shadow-xl sm:p-6">
-        <div className="pointer-events-none absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-[#B4C70E]/20 blur-2xl" />
-        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Olá, {currentUser.name.trim().split(/\s+/)[0]}!</h2>
-            <p className="mt-2 max-w-2xl text-sm text-white/85">
-              {myRequests.length ? 'Acompanhe suas solicitações e próximos prazos.' : 'Envie um briefing para começar sua primeira solicitação.'}
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenNewRequest}
-            className="min-h-11 shrink-0 border border-white/20 !bg-white !text-[#172F62] hover:!bg-slate-100"
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            Nova solicitação
-          </Button>
-        </div>
+      <PortalHeading title="Visão das minhas demandas">Consulte etapas, volume de solicitações e prazos de entrega.</PortalHeading>
+      <section className={portalPanel + ' grid gap-3 sm:grid-cols-3'} aria-label="Filtrar indicadores">
+        <label className="grid gap-1 text-sm font-semibold">Período de criação
+          <select className={portalField} value={period} onChange={event => selectPeriod(event.target.value)}>
+            <option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option>
+            <option value="month">Mês atual</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
+          </select>
+        </label>
+        {period === 'custom' && (['from', 'to'] as const).map(key => <label key={key} className="grid gap-1 text-sm font-semibold">
+          {key === 'from' ? 'De' : 'Até'}
+          <input type="date" className={portalField + ' m-0!'} value={filters[key] ? new Date(filters[key]).toLocaleDateString('sv-SE') : ''}
+            onChange={event => {
+              const date = event.target.value;
+              onFiltersChange({ ...filters, [key]: date ? new Date(date + (key === 'from' ? 'T00:00:00' : 'T23:59:59.999')).toISOString() : '' });
+            }} />
+        </label>)}
       </section>
+      {result.loading && <PortalLoading label="Carregando indicadores" />}
+      {result.error && <PortalError message={result.error} onRetry={result.retry} />}
+      {result.data?.total === 0 && <p className={portalPanel}>Nenhuma solicitação encontrada no período.</p>}
 
       {requestsWithFeedback.length > 0 && (
         <section aria-labelledby="request-feedback" className="hub-panel rounded-xl border border-amber-200 bg-white p-4 dark:border-amber-900/60 dark:bg-[#0E172E]">
@@ -89,24 +113,50 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
         </section>
       )}
 
-      {myRequests.length > 0 && <>
+      {result.data && result.data.total > 0 && <>
       <section aria-label="Resumo das solicitações" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ label, value, icon: Icon, color }) => (
+        {cards.map(({ label, value, icon: Icon, filter }) => (
           <button
             key={label}
             type="button"
-            onClick={onNavigateToRequests}
+            onClick={() => onNavigateToRequests({ from, to, ...filter })}
             className="hub-panel rounded-xl border border-slate-300/80 bg-white p-5 text-left shadow-sm transition-colors hover:border-[#172F62] dark:border-[#1F3057] dark:bg-[#0E172E] dark:hover:border-blue-400"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
-              <span className="rounded-lg bg-slate-100 p-2 dark:bg-[#131F3D]" style={{ color }}>
+              <span className="portal-icon rounded-lg p-2">
                 <Icon className="h-4 w-4" />
               </span>
             </div>
             <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">{value}</p>
           </button>
         ))}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Distribuição das solicitações">
+        <div className={portalPanel}>
+          <h3 className="font-bold">Por status</h3>
+          <ul className="mt-3 space-y-2">{Object.entries(counts ?? {}).map(([status, count]) => <li key={status} className="flex items-center justify-between gap-3 text-sm">
+            <span>{STATUS_LABELS[status as RequestStatus] ?? status}</span><strong>{count}</strong>
+          </li>)}</ul>
+        </div>
+        <div className={portalPanel}>
+          <h3 className="font-bold">Solicitações por mês</h3>
+          <ul className="mt-3 max-h-60 space-y-2 overflow-y-auto">{result.data.months.map(item => <li key={item.month} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs">
+            <span>{item.month.slice(5) + '/' + item.month.slice(0, 4)}</span>
+            <meter min={0} max={Math.max(...result.data!.months.map(month => month.count), 1)} value={item.count} aria-label={item.month} className="w-full" />
+            <strong>{item.count}</strong>
+          </li>)}</ul>
+        </div>
+        <div className={portalPanel}>
+          <h3 className="font-bold">Por categoria</h3>
+          <ul className="mt-3 space-y-2">{[...categories.entries()].sort((left, right) => right[1] - left[1]).map(([category, count]) =>
+            <li key={category} className="flex items-center justify-between gap-3 text-sm"><span>{category}</span><strong>{count}</strong></li>)}</ul>
+        </div>
+      </section>
+      <section className={portalPanel} aria-label="Indicadores de prazo">
+        <h3 className="font-bold">Prazos de demandas abertas</h3>
+        <p className={portalMuted}><strong>{result.data.upcoming}</strong> nos próximos sete dias · <strong>{result.data.overdue}</strong> vencidos</p>
       </section>
 
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -155,7 +205,7 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Solicitações recentes</h3>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Últimas atualizações do seu espaço</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={onNavigateToRequests}>
+            <Button variant="ghost" size="sm" onClick={() => onNavigateToRequests({ from, to })}>
               Ver todas <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Button>
           </div>

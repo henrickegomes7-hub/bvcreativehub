@@ -1,6 +1,9 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/index.ts": { "includeFiles": "database/migrations/20261215000000_requester_portal.sql" }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.ts" },
     { "source": "/politica-de-privacidade", "destination": "/politica-de-privacidade.html" },

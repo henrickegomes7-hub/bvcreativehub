@@ -46,6 +46,28 @@ test('database pool handles unexpected disconnects from idle and checked-out cli
   ]);
 });
 
+test('portal publication management authenticates before authorizing and preferences only update self', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', name: 'Ana', email: 'ana@example.test' };
+  let updateCount = 0;
+  t.mock.method(getPool(), 'query', async (sql: string, params: unknown[]) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [user] };
+    assert.match(sql, /UPDATE app_users SET portal_theme/);
+    assert.deepEqual(params, [user.id, 'light']);
+    updateCount++;
+    return { rowCount: 1, rows: [] };
+  });
+  assert.equal((await fetch(origin + '/admin/portal-content')).status, 401);
+  const headers = { cookie: 'bv_hub_session=test-session', 'content-type': 'application/json' };
+  assert.equal((await fetch(origin + '/admin/portal-content', { headers })).status, 403);
+  assert.equal((await fetch(origin + '/admin/portal-content', { headers, method: 'PUT', body: '{}' })).status, 403);
+  const change = (body: object) => fetch(origin + '/portal/preferences', { headers, method: 'PUT', body: JSON.stringify(body) });
+  assert.equal((await change({ theme: 'unknown' })).status, 400);
+  const response = await change({ theme: 'light', user_id: 'another-user', role: 'admin' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { theme: 'light' });
+  assert.equal(updateCount, 1);
+});
+
 test('request codes keep the entire database sequence and at least three digits', () => {
   for (const [sequence, suffix] of [['1', '001'], ['999', '999'], ['1000', '1000'], ['9007199254740993', '9007199254740993']]) {
     assert.equal(formatRequestCode('2026', sequence), `BV-2026-${suffix}`);
