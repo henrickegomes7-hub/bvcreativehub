@@ -106,7 +106,10 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
       <header className="bv-nav">
-        <a href="#inicio" className="bv-brand"><img src={light ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="BV" />Creative Hub</a>
+        <a href="#inicio" className="bv-brand"><picture>
+          <source media="(max-width: 700px)" srcSet="/assets/bv-mark-hd.png" />
+          <img src={light ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="BV" />
+        </picture>Creative Hub</a>
         <nav aria-label="Navegação principal">
           <a className="bv-nav-guide" href="#como-funciona">Como funciona</a>
           <button type="button" onClick={onToggleTheme} aria-label={light ? 'Ativar modo escuro' : 'Ativar modo claro'}>{light ? <Moon size={19}/> : <Sun size={19}/>}</button>
@@ -123,6 +126,11 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
           <div className="bv-portrait">
             <img src="/assets/bv-estudio.png" fetchPriority="high" alt="" />
             <a className="bv-disc" href="#como-funciona">Como<br/>funciona <ArrowDownRight size={27}/></a>
+          </div>
+          <div className="bv-mobile-actions">
+            <a className="bv-mobile-signup" href="?acesso=cadastro">Cadastre-se <ArrowUpRight size={18} aria-hidden="true" /></a>
+            <a className="bv-mobile-login" href="?acesso=1">Entrar</a>
+            <a className="bv-mobile-guide" href="#como-funciona">Como funciona <ArrowDownRight size={16} aria-hidden="true" /></a>
           </div>
         </section>
       </div>
