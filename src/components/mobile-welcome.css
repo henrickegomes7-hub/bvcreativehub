@@ -1,0 +1,53 @@
+.bv-welcome {
+  --welcome-green: var(--bv-green);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  color: #fffdf6;
+  background: #081d39;
+  overflow: clip;
+}
+.bv-welcome[data-theme="light"] { background: #142c50; }
+.bv-welcome::before { content: ""; position: absolute; z-index: -1; width: 160%; height: 80%; top: 16%; left: 40%; border-radius: 50%; background: linear-gradient(145deg, #294d752f, #234b7c50); transform: rotate(25deg); }
+.bv-welcome-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.bv-welcome-brand { display: inline-flex; align-items: center; gap: 8px; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.bv-welcome-brand img { width: 25px; height: 30px; object-fit: contain; }
+.bv-welcome-glass { background: linear-gradient(150deg, #b6cbe535, #ffffff08); border: 1px solid #d1e4ff70; box-shadow: inset 0 1px 3px #fff3, 0 4px 12px #0002; }
+@supports (backdrop-filter: blur(1px)) { .bv-welcome-glass { backdrop-filter: blur(8px); } }
+.bv-welcome-guide { min-height: 44px; padding: 8px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.bv-welcome svg { width: 18px; height: 18px; flex-shrink: 0; }
+.bv-welcome-main { display: flex; flex: 1; min-height: 0; flex-direction: column; padding-top: clamp(20px, 4svh, 40px); }
+.bv-welcome-copy { position: relative; z-index: 2; flex-shrink: 0; }
+.bv-welcome-copy h1 { font-size: clamp(36px, min(11.8vw, 6.5svh), 54px); letter-spacing: -.055em; font-weight: 800; line-height: .97; }
+.bv-welcome-copy em { color: var(--welcome-green); font-style: normal; }
+.bv-welcome-copy p { max-width: 35ch; margin-top: clamp(12px, 2svh, 22px); font-size: clamp(12px, 3.5vw, 15px); line-height: 1.42; }
+.bv-welcome-art { flex: 1; min-height: 100px; position: relative; isolation: isolate; margin-inline: -22px; }
+.bv-welcome-art::before { content: ""; position: absolute; z-index: -1; inset: 10% -35% -9% 20%; border-radius: 52% 48% 30% 55%; background: linear-gradient(130deg, #cadb36, var(--welcome-green) 60%, #8eab12); transform: rotate(-24deg); }
+.bv-welcome-art img { position: absolute; right: -17%; bottom: 0; width: 104%; height: 100%; max-width: none; object-fit: contain; object-position: right bottom; }
+.bv-welcome-seal { position: absolute; z-index: 1; left: 22px; top: 22px; display: flex; align-items: center; gap: 9px; border-radius: 999px; padding: 10px 14px; font-size: 10px; line-height: 1.15; font-weight: 600; }
+.bv-welcome-seal svg { color: var(--welcome-green); width: 22px; height: 22px; }
+.bv-welcome-seal span { border-left: 1px solid #fff3; padding-left: 9px; }
+.bv-welcome-actions { position: relative; z-index: 3; display: grid; flex-shrink: 0; gap: 10px; }
+.bv-welcome-actions a { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; border-radius: 999px; font-size: 20px; font-weight: 750; }
+.bv-welcome-register { background: var(--welcome-green); color: #081d39; }
+.bv-welcome-theme { position: absolute; top: max(58px, calc(env(safe-area-inset-top) + 46px)); right: max(22px, env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; }
+.bv-welcome :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-height: 700px) {
+  .bv-welcome { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .bv-welcome-main { padding-top: 14px; }
+  .bv-welcome-seal { display: none; }
+  .bv-welcome-actions a { min-height: 48px; font-size: 18px; }
+}
+@media (max-height: 480px) {
+  .bv-welcome { height: auto; min-height: 100dvh; overflow: visible; }
+  .bv-welcome-art { flex: none; height: 180px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-welcome a, .bv-welcome button { transition: transform 180ms ease, opacity 180ms ease; }
+  .bv-welcome a:active, .bv-welcome button:active { transform: scale(.98); opacity: .85; }
+}

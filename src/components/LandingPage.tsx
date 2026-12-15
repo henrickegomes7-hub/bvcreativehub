@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Check, ClipboardList, Layers, MessageSquare, Moon, Sun } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MobileWelcomeScreen } from './MobileWelcomeScreen';
 import './landing.css';
 
 const steps = [
@@ -30,6 +31,13 @@ function finishReveals(guide: HTMLElement | null) {
 export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleTheme: () => void }) {
   const light = theme === 'light';
   const landingRef = useRef<HTMLDivElement>(null);
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 700px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 700px)');
+    const update = () => setMobile(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const guide = landingRef.current;
@@ -100,8 +108,9 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
       window.removeEventListener('scroll', scheduleScroll);
       window.removeEventListener('resize', scheduleScroll);
     };
-  }, []);
+  }, [mobile]);
 
+  if (mobile) return <MobileWelcomeScreen theme={theme} onToggleTheme={onToggleTheme} steps={steps} />;
   return <div ref={landingRef} className="bv-landing" data-theme={theme}>
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
