@@ -18,6 +18,7 @@ export async function getRequestHistory(requestId: string, client: Pick<Database
 }
 const SUMMARY = `(data - ARRAY['briefing','description','comments','approvals','versions','history'])
  || jsonb_build_object('has_review',CASE WHEN jsonb_typeof(data->'approvals') = 'array' THEN jsonb_array_length(data->'approvals')>0 ELSE false END,
+ 'had_changes_requested',COALESCE(data->'approvals','[]') @> '[{"decision":"changes_requested"}]',
  'adjustments_requested',COALESCE((data->'approvals'->-1->>'decision')='changes_requested' AND (data->>'status')='in_progress',false),
  'first_time_approved',(CASE WHEN data->>'current_version' ~ '^[0-9]{1,9}$' THEN (data->>'current_version')::int<=1 ELSE true END)
  AND NOT (COALESCE(data->'approvals','[]') @> '[{"decision":"changes_requested"}]'))`;

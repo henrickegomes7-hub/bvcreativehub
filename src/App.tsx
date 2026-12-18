@@ -150,7 +150,7 @@ export default function App() {
     if (route.tab !== 'nova') setCampaign(undefined);
   };
 
-  const confirmLeavingRequest = () => !formDirty.current || window.confirm('Sair sem salvar as alterações da solicitação?');
+  const confirmLeavingRequest = () => !formDirty.current || window.confirm('Sair da solicitação? Alterações ainda não salvas e anexos selecionados serão perdidos.');
 
   const navigatePortal = (tab: PortalTab, id?: string, approval = false, skipGuard = false) => {
     const hash = portalHash(tab, id, approval);
@@ -926,7 +926,7 @@ export default function App() {
                 openRequests={openRequesterList} navigate={navigatePortal} openNotification={openNotification} />}
               {!isStaff && activeTab === 'nova' && <NovaDemandaModal inline isOpen key={campaign?.id ?? 'briefing'}
                 onClose={() => navigatePortal('inicio')} currentUser={currentUser} departments={departments} request={null}
-                campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
+                campaignId={campaign?.id} campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
                 uploadProgress={uploadProgress} onUpdate={handleUpdateRequest} />}
               {!isStaff && activeTab === 'aprovacoes' && <PortalApprovals revision={portalRevision} onOpen={id => openWorkspaceRequest(id, true)} />}
               {!isStaff && activeTab === 'calendario' && <PortalCalendar onOpen={id => navigatePortal('calendario', id)} />}
@@ -938,8 +938,10 @@ export default function App() {
                 onThemeChange={setTheme} onPhoto={() => setIsProfileOpen(true)}
                 push={{ supported: pushSupported, enabled: pushEnabled, loading: pushLoading, toggle: () => void handleTogglePushNotifications() }} />}
               {isAdmin && activeTab === 'publicacoes' && <PortalPublishing />}
-              {isStaff && activeTab === 'dashboard' && (
+              {isStaff && activeTab === 'dashboard' && loadedKey !== queryKey && !listError && requests.length > 0 && <PortalLoading label="Atualizando painel" />}
+              {isStaff && activeTab === 'dashboard' && loadedKey === queryKey && (
                 <DashboardView
+                  users={users}
                   metricsOverride={metrics}
                   requests={requests}
                   departments={departments}

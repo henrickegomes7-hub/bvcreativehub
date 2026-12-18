@@ -1,3 +1,4 @@
+import { WorkloadPanel } from './WorkloadPanel';
 import React from 'react';
 import { 
   CreativeRequest, 
@@ -38,6 +39,7 @@ interface DashboardViewProps {
   requests: CreativeRequest[];
   departments: Department[];
   currentUser: UserProfile;
+  users: UserProfile[];
   onSelectRequest: (id: string) => void;
   onOpenAttention: (attention: 'approval' | 'critical' | 'unassigned') => void;
   onNavigateToTab: (tab: 'solicitacoes' | 'kanban' | 'aprovacoes' | 'relatorios') => void;
@@ -48,6 +50,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   requests,
   departments,
   currentUser,
+  users,
   onSelectRequest,
   onNavigateToTab,
   onOpenAttention,
@@ -177,6 +180,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
       </div>
+
+      <WorkloadPanel requests={requests} users={users} onSelect={onSelectRequest} />
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

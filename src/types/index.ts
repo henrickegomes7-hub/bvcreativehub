@@ -130,6 +130,7 @@ export interface CreativeRequest {
   approver_name?: string | null;
   archived_at?: string | null;
   has_review?: boolean;
+  had_changes_requested?: boolean;
   first_time_approved?: boolean;
   adjustments_requested?: boolean;
   history?: { id: string; action: string; reason: string; actor_id: string; actor_name?: string; created_at: string; snapshot: Record<string, unknown> }[];

@@ -1,3 +1,5 @@
+import { draftStorageKey } from '../../utils/briefing';
+import { BriefingModels } from './BriefingModels';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, Check, ChevronDown, ClipboardList, FileText, Paperclip, Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
@@ -16,6 +18,7 @@ interface NovaDemandaModalProps {
   request: CreativeRequest | null;
   inline?: boolean;
   campaignName?: string;
+  campaignId?: string;
   onDirtyChange?: (dirty: boolean) => void;
   uploadProgress?: { current: number; total: number };
   onCreate: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, files: File[], key?: string) => Promise<void>;
@@ -82,18 +85,19 @@ const sectionIconClass = 'request-section-icon grid size-8 shrink-0 place-items-
 const insetClass = 'request-inset rounded-xl border border-[var(--bv-border)]';
 const printUnitLabels = { m: 'Metros', cm: 'Centímetros', mm: 'Milímetros' } as const;
 
-export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, inline, campaignName, onDirtyChange, uploadProgress, onCreate, onUpdate }: NovaDemandaModalProps) {
+export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, inline, campaignId, campaignName, onDirtyChange, uploadProgress, onCreate, onUpdate }: NovaDemandaModalProps) {
   const prefix = useId();
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
   const shouldFocusError = useRef(false);
-  const draftKey = 'bv_creative_request_draft:' + currentUser.id;
-  const [draft] = useState(() => request ? null : readDraft(draftKey));
+  const draftKey = draftStorageKey(currentUser.id, campaignId);
+  const [draft, setDraft] = useState(() => request ? null : readDraft(draftKey));
   const [fields, setFields] = useState(() => ({ ...initialFields(request), ...draft }));
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const [dirty, setDirty] = useState(false);
   const submissionKey = useRef<string | undefined>(undefined);
+  const submitted = useRef(false);
   const category = FORMAT_CATEGORIES.find(item => (item.options as readonly string[]).includes(normalizeAssetFormat(fields.format)));
   const template = (category ?? FORMAT_CATEGORIES[15]).briefing;
   const [printOnly, setPrintOnly] = useState(false);
@@ -161,9 +165,41 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
     }
   }, [errors]);
 
+  useEffect(() => {
+    if (request || !isOpen || !dirty || busy) return;
+    const flush = () => {
+      if (!submitted.current) saveDraft();
+    };
+    const timer = window.setTimeout(flush, 500);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [fields, departmentId, dirty, busy, isOpen, request, draftKey]);
+
+  function discardDraft() {
+    if (!confirm('Apagar o rascunho e limpar o formulário, incluindo os anexos selecionados?')) return;
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      setDraftMessage('Não foi possível apagar o rascunho neste navegador.');
+      return;
+    }
+    setFields(initialFields(null));
+    setDraft(null);
+    setDirty(false);
+    setErrors({});
+    setAttachments([]);
+    setAttachmentError('');
+    setDraftMessage('Rascunho descartado.');
+    submissionKey.current = undefined;
+  }
+
   function saveDraft() {
     try {
       localStorage.setItem(draftKey, JSON.stringify({ ...fields, department_id: departmentId }));
+      setDraft(fields);
       setDirty(false);
       setDraftMessage('Rascunho salvo neste navegador.');
     } catch {
@@ -218,6 +254,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
       else {
         submissionKey.current ??= globalThis.crypto?.randomUUID?.();
         await onCreate({ ...data, requester_id: currentUser.id, requester_name: currentUser.name, status: 'backlog' }, attachments, submissionKey.current);
+        submitted.current = true;
         try { localStorage.removeItem(draftKey); } catch { /* Browser storage is optional. */ }
       }
       if (!inline) onClose();
@@ -262,8 +299,26 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
 
   const formContent = (
       <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
         <p className="px-1 text-xs text-[var(--bv-text-muted)]">Os campos com <span className="font-bold text-[var(--bv-text)]">*</span> são obrigatórios.</p>
         {campaignName && <p className="rounded-xl bg-[var(--bv-card-subtle)] p-3 text-sm">Campanha vinculada: <strong>{campaignName}</strong></p>}
+        {!request && <>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--bv-text-muted)]">
+            <div>
+              <p role="status">{draftMessage || (dirty ? 'Salvando rascunho…' : 'Salvamento automático neste navegador.')}</p>
+              <p>Dados de contato ficam no rascunho. Reanexe os arquivos ao voltar.</p>
+            </div>
+            {(draft || dirty) && <Button type="button" size="sm" variant="ghost" onClick={discardDraft}>Descartar rascunho</Button>}
+          </div>
+          <BriefingModels userId={currentUser.id} fields={fields} onApply={values => {
+            setFields(previous => ({ ...previous, ...values }));
+            setErrors({});
+            setDirty(true);
+            setDraftMessage('');
+            setPrintOnly(false);
+            setFormatPickerOpen(false);
+          }} />
+        </>}
         {(errors.form || otherErrors.length > 0) && (
           <div role="alert" tabIndex={-1} data-form-error className="space-y-1 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
             {errors.form && <p>{errors.form}</p>}
@@ -461,7 +516,8 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
           </li>)}</ul>
           <p className="text-sm text-[var(--bv-text-muted)]">Confira o briefing, a data desejada e os arquivos selecionados antes de enviar.</p>
         </section>}
-        {draftMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
+        </fieldset>
+        {draftMessage && <p className="text-sm text-slate-600 dark:text-slate-300">{draftMessage}</p>}
         {uploadProgress && <p role="status" className="text-sm text-[var(--bv-text-muted)]">Enviando anexo {uploadProgress.current} de {uploadProgress.total}…</p>}
         <div className={`request-actions ${inline ? 'sm:sticky sm:bottom-0' : 'sticky bottom-0'} z-10 grid grid-cols-1 gap-2 rounded-2xl border border-[var(--bv-border)] bg-[var(--bv-card)] p-3 shadow-[0_-12px_30px_-24px_rgba(15,23,42,.45)] backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:items-center`}>
           <Button type="button" variant="ghost" disabled={busy} onClick={closeForm} className="min-h-11 sm:justify-self-start">Cancelar</Button>
