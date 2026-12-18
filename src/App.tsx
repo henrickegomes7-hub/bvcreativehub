@@ -1,3 +1,4 @@
+import { pageSize, readRequestRange, requestQuery } from './utils/requestList';
 import React, { useState, useEffect } from 'react';
 import { 
   DashboardMetrics,
@@ -101,7 +102,9 @@ export default function App() {
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchQueryDebounced, setSearchQueryDebounced] = useState('');
+  const [loadedKey, setLoadedKey] = useState('');
+  const range = React.useRef({ key: '', size: pageSize });
+  const pendingPage = React.useRef('');
   const workspaceRef = React.useRef<HTMLElement>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [detailError, setDetailError] = useState('');
@@ -234,6 +237,8 @@ export default function App() {
     setUnreadCount(0);
     setNotifications([]);
     setNotificationError('');
+    range.current = { key: '', size: pageSize };
+    setLoadedKey('');
     setFilters({});
     setSearchQuery('');
     if (user.role === 'requester') {
@@ -368,11 +373,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearchQueryDebounced(searchQuery.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery]);
-
-  useEffect(() => {
     const updateConnection = () => setIsOffline(navigator.onLine === false);
     window.addEventListener('online', updateConnection);
     window.addEventListener('offline', updateConnection);
@@ -414,9 +414,8 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const query: Record<string, string> = currentUser?.role === 'requester' && activeTab === 'dashboard'
-    ? { from: filters.from ?? '', to: filters.to ?? '' }
-    : {...filters, attention: activeTab === 'solicitacoes' ? filters.attention ?? '' : '', q: searchQueryDebounced};
+  const query = requestQuery(activeTab, filters, searchQuery, currentUser?.role === 'requester');
+  const queryKey = JSON.stringify([currentUser?.id, activeTab, query]);
   const listController=React.useRef<AbortController>(null);
   const refreshList = async (signal?: AbortSignal) => {
     listController.current?.abort();
@@ -426,21 +425,19 @@ export default function App() {
     signal=signal ? AbortSignal.any([signal,queryController.signal]) : queryController.signal;
     const revision = ++requestListRevision.current;
     try {
-      const first=await apiClient.getRequests(query,signal);
-      if(revision!==requestListRevision.current || signal.aborted) return;
-      setRequests(first.requests.map(summary));setTotal(first.total);setNextCursor(first.nextCursor);setListError('');
-      if (currentUser?.role !== 'requester') void apiClient.metrics(query,signal).then(counts=>{
+      const target = ['kanban', 'calendario', 'aprovacoes', 'dashboard'].includes(activeTab)
+        ? Infinity : range.current.key === queryKey ? range.current.size : pageSize;
+      const page = await readRequestRange(apiClient.getRequests, query, target, signal);
+      if (revision !== requestListRevision.current || signal.aborted) return;
+      range.current = { key: queryKey, size: Math.max(pageSize, page.requests.length) };
+      setLoadedKey(queryKey);
+      setRequests(page.requests.map(summary));
+      setTotal(page.total);
+      setNextCursor(page.nextCursor);
+      setListError('');
+      if (currentUser?.role !== 'requester') void apiClient.metrics(requestQuery('dashboard', filters, '', false), signal).then(counts=>{
         if(!signal?.aborted && revision===requestListRevision.current) setMetrics(counts);
       }).catch(()=>{});
-      let rows=first.requests, cursor=first.nextCursor;
-      if (['kanban','calendario','aprovacoes'].includes(activeTab)) {
-        while(cursor && !signal?.aborted) {
-          const page=await apiClient.getRequests({...query,cursor,limit:'200'},signal);
-          rows=rows.concat(page.requests);cursor=page.nextCursor;
-        }
-      }
-      if(revision!==requestListRevision.current || signal?.aborted) return;
-      setRequests(rows.map(summary));setTotal(first.total);setNextCursor(cursor);setListError('');
     } catch(error) {
       if(signal?.aborted || revision!==requestListRevision.current) return;
       if(error instanceof ApiError && error.status===401) setCurrentUser(null);
@@ -459,16 +456,17 @@ export default function App() {
     const refresh=async()=>{
       if(running || controller.signal.aborted) return;
       clearTimeout(timer);
-      if(document.hidden){timer=setTimeout(refresh,30000);return;}
+      if(document.hidden || pendingPage.current === queryKey){timer=setTimeout(refresh,30000);return;}
       running=true;
       await refreshList(controller.signal);
       running=false;
       if(!controller.signal.aborted) timer=setTimeout(refresh,60000);
     };
+    setListError('');
     timer=setTimeout(refresh,250);
     document.addEventListener('visibilitychange',refresh);
     return()=>{controller.abort();listController.current?.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);requestListRevision.current++;};
-  },[currentUser?.id,activeTab,searchQueryDebounced,JSON.stringify(filters),portalRevision]);
+  },[queryKey, portalRevision]);
   useEffect(() => {
     workspaceRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeTab, selectedRequestId]);
@@ -877,7 +875,7 @@ export default function App() {
           onOpenNewRequest={handleOpenNewRequest}
           onOpenNotification={openNotification}
           onViewNotifications={!isStaff ? () => navigatePortal('notificacoes') : undefined}
-          searchQuery={searchQuery}
+          searchQuery={activeTab === 'solicitacoes' ? searchQuery : ''}
           onSearchChange={q=>{
             if (!isStaff && !navigatePortal('solicitacoes')) return;
             setSearchQuery(q);
@@ -900,7 +898,7 @@ export default function App() {
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
               <span role="status">{total} demandas encontradas</span>
             </div>}
-            {showQueueFeedback && listLoading && !requests.length && (
+            {showQueueFeedback && !showRequestList && listLoading && !requests.length && (
               <div className="hub-skeleton-grid" aria-label="Carregando demandas">
                 {[0, 1, 2].map((item) => (
                   <div className="hub-skeleton" key={item}>
@@ -949,7 +947,8 @@ export default function App() {
                   onSelectRequest={(id) => {setInitialApproval(false);setSelectedRequestId(id);}}
                   onNavigateToTab={navigateStaff}
                   onOpenAttention={(attention) => {
-                    setFilters(previous => ({ ...previous, attention }));
+                    setSearchQuery('');
+                    setFilters({ ...query, attention });
                     navigateStaff('solicitacoes');
                   }}
                 />
@@ -975,13 +974,10 @@ export default function App() {
               )}
               {showRequestList && (
                 <>
-                {filters.attention && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-                  <span>{filters.attention === 'production' ? 'Em andamento' : filters.attention === 'approval' ? 'Aprovações pendentes' : filters.attention === 'critical' ? 'Prazos em risco' : 'Sem responsável'}</span>
-                  <button type="button" className="rounded-lg px-2 py-1 font-semibold text-blue-700 underline dark:text-blue-300"
-                    onClick={() => setFilters(previous => ({ ...previous, attention: '' }))}>Limpar filtro</button>
-                </div>}
                 <SolicitacoesView
                   canCreate={!isStaff}
+                  pending={loadedKey !== queryKey || (listLoading && !requests.length)}
+                  failed={Boolean(listError)}
                   total={total}
                   filters={filters}
                   onFiltersChange={setFilters}
@@ -1045,23 +1041,28 @@ export default function App() {
                 />
               )}
             </React.Suspense>
-            {showRequestList && nextCursor && !listLoading && (
+            {showRequestList && loadedKey === queryKey && nextCursor && !listLoading && (
               <div className="flex justify-center py-5">
                 <Button
                   variant="outline"
                   loading={loadMoreLoading}
                   onClick={async()=>{
                     const revision = requestListRevision.current;
+                    pendingPage.current = queryKey;
                     setLoadMoreLoading(true);
                     try {
-                      const page=await apiClient.getRequests({...query,cursor:nextCursor});
+                      const page=await apiClient.getRequests({...query,cursor:nextCursor,limit:String(pageSize)}, listController.current?.signal);
                       if (revision === requestListRevision.current) {
+                        range.current.size += page.requests.length;
+                        setListError('');
+                        setTotal(page.total);
                         setRequests(previous=>[...previous,...page.requests.map(summary)]);
                         setNextCursor(page.nextCursor);
                       }
                     } catch {
-                      setListError('Não foi possível carregar a próxima página. Tente novamente.');
+                      if (revision === requestListRevision.current) setListError('Não foi possível carregar a próxima página. Tente novamente.');
                     } finally {
+                      pendingPage.current = '';
                       setLoadMoreLoading(false);
                     }
                   }}

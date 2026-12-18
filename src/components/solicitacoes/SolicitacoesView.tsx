@@ -7,22 +7,21 @@ import { canReview } from '../../utils/requestRules';
 import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from '../../utils/workflow';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
-import { 
-  Filter, 
-  Search, 
-  ArrowUpDown, 
-  Eye, 
-  Clock, 
-  CheckCircle2, 
-  AlertCircle,
-  Layers
-} from 'lucide-react';
+import { Eye, Filter, Layers, X } from 'lucide-react';
+import { requestQuery } from '../../utils/requestList';
+
+const attentionLabels: Record<string, string> = {
+  production: 'Em andamento', approval: 'Aprovações pendentes',
+  critical: 'Prazos em risco', unassigned: 'Sem responsável',
+};
 
 interface SolicitacoesViewProps {
   filters: Record<string,string>;
   onFiltersChange: (filters: Record<string,string>)=>void;
   requests: CreativeRequest[];
   total: number;
+  pending: boolean;
+  failed: boolean;
   departments: Department[];
   currentUserId: string;
   currentUserRole: UserRole;
@@ -44,6 +43,8 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
   onFiltersChange,
   requests,
   total,
+  pending,
+  failed,
   departments,
   currentUserId,
   currentUserRole,
@@ -57,7 +58,29 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
   onSearchChange,
 }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const filterCount = Object.entries(filters).filter(([key, value]) => value && value !== 'all' && (key !== 'archived' || value === 'true')).length;
+  const active = Object.entries(requestQuery('solicitacoes', filters, searchQuery, currentUserRole === 'requester'));
+  const filterCount = active.filter(([key]) => key !== 'q').length;
+  const describe = (key: string, value: string) => {
+    switch (key) {
+      case 'q': return 'Busca: ' + value;
+      case 'attention': return attentionLabels[value];
+      case 'department_id': return departments.find(item => item.id === value)?.name ?? 'Departamento';
+      case 'priority': return 'Prioridade: ' + PRIORITY_LABELS[value as keyof typeof PRIORITY_LABELS];
+      case 'status': return STATUS_LABELS[value as keyof typeof STATUS_LABELS];
+      case 'archived': return 'Inclui arquivadas';
+      case 'sort': return 'Mais antigas primeiro';
+      case 'from': return 'Desde ' + new Date(value).toLocaleDateString('pt-BR');
+      case 'to': return 'Até ' + new Date(value).toLocaleDateString('pt-BR');
+      default: return value;
+    }
+  };
+  const removeFilter = (key: string) => {
+    if (key === 'q') return onSearchChange('');
+    const next = { ...filters };
+    delete next[key];
+    onFiltersChange(next);
+  };
+  const clearAll = () => { onFiltersChange({}); onSearchChange(''); };
   const dateValue = (key: 'from' | 'to') => filters[key] ? new Date(filters[key]).toLocaleDateString('sv-SE') : '';
   const setDate = (key: 'from' | 'to', value: string) => onFiltersChange({
     ...filters, [key]: value ? new Date(value + (key === 'from' ? 'T00:00:00' : 'T23:59:59.999')).toISOString() : '',
@@ -90,7 +113,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
               Filtros{filterCount > 0 && ` (${filterCount})`}
             </Button>
             <span className="whitespace-nowrap text-sm font-medium text-slate-800 dark:text-slate-200" role="status">
-              Mostrando <strong>{filteredRequests.length}</strong> de {total}
+              {pending ? (failed ? 'Fila indisponível' : 'Buscando demandas…') : <>Mostrando <strong>{filteredRequests.length}</strong> de {total}</>}
             </span>
           </div>
           {canCreate && (
@@ -101,19 +124,17 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
         </div>
 
         <div id="request-filters" className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-1 gap-3 border-t border-slate-200 pt-4 dark:border-slate-700 sm:grid-cols-2 md:grid md:grid-cols-3 xl:grid-cols-5`}>
-          {currentUserRole === 'requester' && <>
-            <label className={filterLabelClass}>Categoria
-              <select className={filterFieldClass} value={filters.category ?? ''} onChange={event => onFiltersChange({ ...filters, category: event.target.value })}>
-                <option value="">Todas</option>
-                {FORMAT_CATEGORIES.map(item => <option key={item.label} value={item.label}>{item.label}</option>)}
-              </select>
-            </label>
-            <label className={filterLabelClass}>Ordenar por
-              <select className={filterFieldClass} value={filters.sort ?? ''} onChange={event => onFiltersChange({ ...filters, sort: event.target.value })}>
-                <option value="">Mais recentes</option><option value="oldest">Mais antigas</option>
-              </select>
-            </label>
-          </>}
+          <label className={filterLabelClass}>Categoria
+            <select className={filterFieldClass} value={filters.category ?? ''} onChange={event => onFiltersChange({ ...filters, category: event.target.value })}>
+              <option value="">Todas</option>
+              {FORMAT_CATEGORIES.map(item => <option key={item.label} value={item.label}>{item.label}</option>)}
+            </select>
+          </label>
+          <label className={filterLabelClass}>Ordenar por
+            <select className={filterFieldClass} value={filters.sort ?? ''} onChange={event => onFiltersChange({ ...filters, sort: event.target.value })}>
+              <option value="">Mais recentes</option><option value="oldest">Mais antigas</option>
+            </select>
+          </label>
           <label className={filterLabelClass}>
             Departamento
             <select aria-label="Departamento" value={selectedDept} onChange={e => onFiltersChange({...filters, department_id: e.target.value})} className={filterFieldClass}>
@@ -137,11 +158,11 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
           </label>
           <label className={filterLabelClass}>
             Desde
-            <input type="date" value={dateValue('from')} onChange={e => setDate('from', e.target.value)} className={`m-0! ${filterFieldClass}`} />
+            <input type="date" max={dateValue('to')} value={dateValue('from')} onChange={e => setDate('from', e.target.value)} className={`m-0! ${filterFieldClass}`} />
           </label>
           <label className={filterLabelClass}>
             Até
-            <input type="date" value={dateValue('to')} onChange={e => setDate('to', e.target.value)} className={`m-0! ${filterFieldClass}`} />
+            <input type="date" min={dateValue('from')} value={dateValue('to')} onChange={e => setDate('to', e.target.value)} className={`m-0! ${filterFieldClass}`} />
           </label>
           <div className="col-span-full flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
@@ -149,28 +170,37 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
                 onChange={e => onFiltersChange({...filters, archived: e.target.checked ? 'true' : ''})} />
               Incluir arquivadas
             </label>
-            {(filterCount > 0 || searchQuery) && (
-              <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={() => {
-                onFiltersChange({});
-                onSearchChange('');
-              }}>Limpar tudo</Button>
-            )}
           </div>
         </div>
+        {active.length > 0 && (
+          <div role="group" aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2">
+            {active.map(([key, value]) => {
+              const label = describe(key, value);
+              return (
+                <button key={key} type="button" aria-label={'Remover filtro: ' + label}
+                  className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-blue-50 px-3 text-sm font-medium text-blue-900 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900"
+                  onClick={() => removeFilter(key)}>
+                  <span className="truncate">{label}</span><X aria-hidden="true" className="size-4 shrink-0" />
+                </button>
+              );
+            })}
+            <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={clearAll}>Limpar tudo</Button>
+          </div>
+        )}
       </section>
 
       <div className="space-y-3">
-        {filteredRequests.length === 0 ? (
+        {pending || (failed && !filteredRequests.length) ? null : filteredRequests.length === 0 ? (
           <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white px-5 py-10 text-center text-slate-700 shadow-sm dark:text-slate-300 dark:border-[#1F3057] dark:bg-[#0E172E]">
             <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
               <Layers aria-hidden="true" className="size-6" />
             </div>
             <p className="mt-3 font-bold text-slate-800 dark:text-slate-100">Nenhuma demanda encontrada</p>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {filterCount > 0 || searchQuery ? 'Limpe os filtros ou tente uma nova busca.' : 'Cadastre uma nova solicitação para iniciar o fluxo.'}
+              {filterCount > 0 || searchQuery ? 'Limpe os filtros ou tente uma nova busca.' : canCreate ? 'Cadastre uma nova solicitação para iniciar o fluxo.' : 'As novas solicitações aparecerão aqui.'}
             </p>
             {(filterCount > 0 || searchQuery) ? (
-              <Button type="button" variant="outline" className="mt-4" onClick={() => { onFiltersChange({}); onSearchChange(''); }}>
+              <Button type="button" variant="outline" className="mt-4" onClick={clearAll}>
                 Limpar filtros
               </Button>
             ) : canCreate ? (
