@@ -21,8 +21,7 @@
 .bv-sheet .bv-hero { flex: 1; }
 .bv-nav,.bv-landing footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:clamp(18px,3vw,40px) clamp(18px,5vw,80px); }
 .bv-nav nav,.bv-brand,.bv-enter,.bv-cta,.bv-landing footer div { display:inline-flex; align-items:center; gap:12px; }
-.bv-brand { font-weight:800; letter-spacing:-.04em; font-size:clamp(16px,2vw,24px); }
-.bv-brand img { width:34px; height:34px; object-fit:contain; }
+.bv-brand { flex-shrink: 0; }
 .bv-nav nav { font-weight:600; font-size:14px; }
 .bv-nav button,.bv-enter { border:1px solid var(--line); border-radius:999px; padding:10px; }
 .bv-enter { padding-inline:18px; }
@@ -57,7 +56,6 @@
     padding: calc(10px + env(safe-area-inset-top)) var(--mobile-gutter) 9px;
     border-bottom: 1px solid #ffffff26;
   }
-  .bv-opening .bv-brand { gap: 8px; font-size: 19px; }
   .bv-opening .bv-nav :is(.bv-nav-guide, .bv-enter, .bv-register) { display: none; }
   .bv-opening .bv-nav button { display:grid; place-items:center; min-width:44px; min-height:44px; border-color:#ffffff47; }
   .bv-opening .bv-hero {

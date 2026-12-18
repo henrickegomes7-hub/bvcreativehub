@@ -14,7 +14,7 @@ import {
   INITIAL_DEPARTMENTS, 
   INITIAL_USERS, 
   INITIAL_REQUESTS, 
-  INITIAL_BRAND_ASSETS, 
+  withHubIdentity, INITIAL_BRAND_ASSETS,
   INITIAL_TEMPLATES, 
   INITIAL_NOTIFICATIONS 
 } from './seedData';
@@ -236,11 +236,7 @@ class StorageService {
   // Brand Assets
   getBrandAssets(): BrandAsset[] {
     const list = this.get<BrandAsset[]>(STORAGE_KEYS.BRAND_ASSETS, INITIAL_BRAND_ASSETS);
-    return list.map(a => (a.id === 'asset-001' || a.id === 'asset-002') ? {
-      ...a,
-      file_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
-      preview_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp',
-    } : a);
+    return list.map(withHubIdentity);
   }
 
   saveBrandAsset(asset: BrandAsset): void {

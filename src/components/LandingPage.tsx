@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo';
 import { ArrowDownRight, ArrowUpRight, Check, ClipboardList, Layers, MessageSquare, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MobileWelcomeScreen } from './MobileWelcomeScreen';
@@ -115,10 +116,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
     <div className="bv-sheet">
       <div className="bv-opening" id="inicio">
       <header className="bv-nav">
-        <a href="#inicio" className="bv-brand"><picture>
-          <source media="(max-width: 700px)" srcSet="/assets/bv-mark-hd.png" />
-          <img src={light ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="BV" />
-        </picture>Creative Hub</a>
+        <a href="#inicio" className="bv-brand"><BrandLogo theme={theme} width="clamp(84px, 7vw, 116px)" priority /></a>
         <nav aria-label="Navegação principal">
           <a className="bv-nav-guide" href="#como-funciona">Como funciona</a>
           <button type="button" onClick={onToggleTheme} aria-label={light ? 'Ativar modo escuro' : 'Ativar modo claro'}>{light ? <Moon size={19}/> : <Sun size={19}/>}</button>
@@ -183,7 +181,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: 'light' | 'dark';
           </div>
         </section>
       </main>
-      <footer><span>Grupo BV · Creative Hub</span><div><a href="/politica-de-privacidade">Privacidade</a><a href="/termos-de-servico">Termos de serviço</a></div></footer>
+      <footer><BrandLogo theme={theme} type="symbol" width={52} loading="lazy" /><div><a href="/politica-de-privacidade">Privacidade</a><a href="/termos-de-servico">Termos de serviço</a></div></footer>
     </div>
   </div>;
 }

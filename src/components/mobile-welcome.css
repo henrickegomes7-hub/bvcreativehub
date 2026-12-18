@@ -15,8 +15,7 @@
 .bv-welcome[data-theme="light"] { background: #142c50; }
 .bv-welcome::before { content: ""; position: absolute; z-index: -1; width: 160%; height: 80%; top: 16%; left: 40%; border-radius: 50%; background: linear-gradient(145deg, #294d752f, #234b7c50); transform: rotate(25deg); }
 .bv-welcome-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-.bv-welcome-brand { display: inline-flex; align-items: center; gap: 8px; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
-.bv-welcome-brand img { width: 25px; height: 30px; object-fit: contain; }
+.bv-welcome-brand { display: inline-flex; flex-shrink: 0; }
 .bv-welcome-glass { background: linear-gradient(150deg, #b6cbe535, #ffffff08); border: 1px solid #d1e4ff70; box-shadow: inset 0 1px 3px #fff3, 0 4px 12px #0002; }
 @supports (backdrop-filter: blur(1px)) { .bv-welcome-glass { backdrop-filter: blur(8px); } }
 .bv-welcome-guide { min-height: 44px; padding: 8px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -35,7 +34,7 @@
 .bv-welcome-actions { position: relative; z-index: 3; display: grid; flex-shrink: 0; gap: 10px; }
 .bv-welcome-actions a { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; border-radius: 999px; font-size: 20px; font-weight: 750; }
 .bv-welcome-register { background: var(--welcome-green); color: #081d39; }
-.bv-welcome-theme { position: absolute; top: max(58px, calc(env(safe-area-inset-top) + 46px)); right: max(22px, env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; }
+.bv-welcome-theme { position: absolute; top: max(82px, calc(env(safe-area-inset-top) + 80px)); right: max(22px, env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; }
 .bv-welcome :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-height: 700px) {
   .bv-welcome { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -49,5 +48,5 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .bv-welcome a, .bv-welcome button { transition: transform 180ms ease, opacity 180ms ease; }
-  .bv-welcome a:active, .bv-welcome button:active { transform: scale(.98); opacity: .85; }
+  .bv-welcome a:not(.bv-welcome-brand):active, .bv-welcome button:active { transform: scale(.98); opacity: .85; }
 }

@@ -1,5 +1,6 @@
+import { BrandLogo } from '../BrandLogo';
 import type { ReactNode } from 'react';
-import { ArrowRight, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 import type { NotificationItem } from '../../types';
 import { Button } from '../ui/Button';
 import { PortalError, PortalLoading, portalMuted, portalPanel, portalTimestamp } from './shared';
@@ -14,7 +15,7 @@ export function PortalWelcome({ name, title, description, actions }: {
       <div className="portal-hero-art" aria-hidden="true"><span /><span /><span /></div>
       <div className="relative z-10 max-w-[43rem]">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-[#e1ed9c]">
-          <Sparkles aria-hidden="true" className="size-4" /> Departamento Criativo BV
+          <BrandLogo variant="white" width={94} className="md:hidden" /><span className="hidden md:inline">Departamento Criativo BV</span>
         </p>
         <p className="mt-5 text-sm font-semibold text-white/85">{greeting}, {name.trim().split(/\s+/)[0]}.</p>
         <h2 id="portal-welcome" className="portal-hero-title mt-2 text-white">{title}</h2>

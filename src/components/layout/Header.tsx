@@ -1,3 +1,4 @@
+import { BrandLogo } from '../BrandLogo';
 import React, { useState } from 'react';
 import { 
   Bell, 
@@ -87,9 +88,10 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="hub-header sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white/95 px-3 py-2 transition-colors sm:px-6 lg:h-20 lg:flex-nowrap lg:py-0">
       {/* Title & Search */}
-      <div className="order-1 flex min-w-0 flex-1 items-center gap-2 sm:gap-6">
+      <div className="order-1 flex min-w-32 flex-1 md:min-w-0 items-center gap-2 sm:gap-6">
+        <BrandLogo type="symbol" theme={theme} size="small" className="md:hidden" />
         <div className="min-w-0">
-          <h1 className="break-words text-base leading-tight font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
+          <h1 className="break-words text-sm min-[360px]:text-base leading-tight font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
         </div>
 
         {notificationError && (
@@ -114,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Right Actions */}
-      <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-2.5">
+      <div className="order-2 ml-auto flex shrink-0 items-center min-[360px]:gap-1 sm:gap-2.5">
         {installSupported && (
           <button
             type="button"
@@ -270,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-l border-slate-200 dark:border-[#1F3057] pl-3">
+        <div className="flex items-center gap-1 border-l border-slate-200 dark:border-[#1F3057] pl-1 min-[360px]:gap-2 min-[360px]:pl-3">
           <button type="button" aria-label={profileInitials(currentUser.name) + ' ' + profileLabel} title={profileLabel}
             onClick={onOpenProfile} className="h-9 w-9 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2">
             <ProfileAvatar name={currentUser.name} url={currentUser.avatar_url} />

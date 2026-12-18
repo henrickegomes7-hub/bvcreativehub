@@ -785,16 +785,16 @@ export default function App() {
     return () => window.removeEventListener('keydown', shortcut);
   }, [currentUser?.id]);
 
-  if (authLoading) return (
-    <div role="status" aria-label="Carregando BV Creative Hub"
-      className={`grid min-h-dvh place-items-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#172F62]'}`}>
-      <div aria-hidden="true" className="relative grid size-24 place-items-center">
-        <span className="absolute inset-0 rounded-full border-2 border-[#172F62]/15 dark:border-white/20" />
-        <span className="hub-loading-ring absolute inset-0 rounded-full text-[#172F62] dark:text-white" />
-        <img src={theme === 'light' ? '/assets/bv-mark-navy-transparent.png' : '/assets/bv-mark-hd.png'} alt="" width={48} height={48} className="size-12 object-contain" />
-      </div>
-    </div>
-  );
+  React.useLayoutEffect(() => {
+    if (authLoading) return;
+    const splash = document.getElementById('bv-splash');
+    if (!splash) return;
+    splash.classList.add('ready');
+    const transitions = splash.getAnimations?.() ?? [];
+    void Promise.allSettled(transitions.map(animation => animation.finished)).then(() => splash.remove());
+  }, [authLoading]);
+
+  if (authLoading) return null;
   if (!currentUser) {
     if (!showAccessForm) {
       return <LandingPage theme={theme} onToggleTheme={toggleTheme} />;

@@ -1,6 +1,13 @@
-const CACHE_NAME = 'bv-hub-v4';
+const CACHE_NAME = 'bv-hub-v5-brand-20261218';
 const navigationPaths = new Set(['/', '/politica-de-privacidade', '/termos-de-servico']);
-const publicFiles = ['/', '/404.html', '/manifest.webmanifest', '/assets/bv-icon.png', '/assets/bv-app-192.png', '/assets/bv-app-512.png'];
+const brandFiles = new Set([
+  'logos/bv-creative-hub-blue.png', 'logos/bv-creative-hub-white.png',
+  'symbols/bv-symbol-blue.png', 'symbols/bv-symbol-white.png',
+  'icons/favicon.ico', 'icons/favicon.svg', 'icons/favicon-32x32.png', 'icons/apple-touch-icon.png',
+  'icons/icon-192x192.png', 'icons/icon-512x512.png', 'icons/icon-1024x1024.png',
+  'icons/maskable-192x192.png', 'icons/maskable-512x512.png', 'icons/monochrome-192x192.png',
+].map(path => '/brand/' + path + '?v=20261218'));
+const publicFiles = ['/', '/404.html', '/manifest.webmanifest', '/favicon.ico', '/assets/bv-estudio.png', ...brandFiles];
 
 function canCache(response) {
   return response.ok && !response.redirected
@@ -13,13 +20,20 @@ function fetchPublic(path) {
 
 async function refreshPublicFile(cache, path) {
   const response = await fetchPublic(path);
-  if (canCache(response)) await cache.put(path, response);
+  if (!canCache(response)) throw new Error('Falha no pré-cache de ' + path);
+  await cache.put(path, response);
 }
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(publicFiles.map(path => refreshPublicFile(cache, path)));
+    await Promise.all(publicFiles.map(path => refreshPublicFile(cache, path)));
+    // Cache the current public entry points before replacing an older offline shell.
+    const shell = await cache.match('/');
+    if (!shell) throw new Error('Página inicial indisponível');
+    const html = await shell.text();
+    const paths = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[a-zA-Z0-9_.-]+\.(?:js|css|woff2))"/g)].map(match => match[1]));
+    await Promise.all([...paths].map(path => refreshPublicFile(cache, path)));
     await self.skipWaiting();
   })());
 });
@@ -27,7 +41,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3'].includes(key)).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3', 'bv-hub-v4'].includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -59,14 +73,19 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.search || !url.pathname.startsWith('/assets/')) return;
+  const path = url.pathname + url.search;
+  if (path === '/manifest.webmanifest' || path === '/favicon.ico') {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request, { cacheName: CACHE_NAME })) || Response.error()));
+    return;
+  }
+  if (!brandFiles.has(path) && (url.search || !url.pathname.startsWith('/assets/'))) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
     if (cached) return cached;
-    const response = await fetchPublic(url.pathname).catch(() => null);
+    const response = await fetchPublic(path).catch(() => null);
     if (response && canCache(response)) {
-      event.waitUntil(cache.put(url.pathname, response.clone()));
+      event.waitUntil(cache.put(path, response.clone()));
       return response;
     }
     return fetch(request);
@@ -96,8 +115,8 @@ self.addEventListener('push', event => {
   };
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.message,
-    icon: '/assets/bv-app-192.png',
-    badge: '/assets/bv-mark-hd.png',
+    icon: '/brand/icons/icon-192x192.png?v=20261218',
+    badge: '/brand/icons/monochrome-192x192.png?v=20261218',
     data: notificationData,
     tag: notificationData.requestId ? `request-${notificationData.requestId}` : 'bv-hub',
   }));

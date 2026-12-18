@@ -1,5 +1,5 @@
 import { BrandAsset, GraphicTemplate } from '../types';
-import { INITIAL_BRAND_ASSETS, INITIAL_TEMPLATES } from './seedData';
+import { withHubIdentity, INITIAL_BRAND_ASSETS, INITIAL_TEMPLATES } from './seedData';
 
 const STORAGE_KEYS = {
   BRAND_ASSETS: 'bv_hub_brand_assets_v1',
@@ -29,15 +29,9 @@ export const catalogService = {
     const assets = getStored(STORAGE_KEYS.BRAND_ASSETS, INITIAL_BRAND_ASSETS);
     const officialColors = INITIAL_BRAND_ASSETS.filter(asset => asset.category === 'colors');
     return assets.filter(asset => asset.id !== 'asset-yellow-text').map(asset => {
+      const current = withHubIdentity(asset);
       const color = officialColors.find(item => item.id === asset.id);
-      if (color) return { ...asset, hex_color: color.hex_color, rgb_color: color.rgb_color, file_url: color.file_url };
-      return asset.id === 'asset-001' || asset.id === 'asset-002'
-      ? {
-          ...asset,
-          file_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
-          preview_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp',
-        }
-      : asset;
+      return color ? { ...current, hex_color: color.hex_color, rgb_color: color.rgb_color, file_url: color.file_url } : current;
     });
   },
 

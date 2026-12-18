@@ -1,3 +1,4 @@
+import { BrandLogo } from '../BrandLogo';
 import React, { useEffect, useRef } from 'react';
 import { 
   LayoutDashboard, 
@@ -146,22 +147,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-modal={isOpen || undefined} aria-label="Menu do BV Creative Hub" onKeyDown={handleMenuKey}
         className="hub-more-sheet hub-nav relative z-10 flex h-full w-[min(18rem,85vw)] shrink-0 flex-col border-r border-[#082463] text-slate-300 select-none md:h-screen md:w-64">
       {/* Brand Header */}
-      <div className="flex h-20 items-center gap-3 border-b border-white/10 px-4">
-        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-xs hover:border-white/30 transition-all">
-          <img
-            src="/assets/bv-mark-hd.png"
-            alt="Grupo BV"
-            className="w-full h-full object-contain"
-          />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="hidden text-sm font-bold text-white tracking-tight md:inline">Creative Hub</span>
-            <span className="text-sm font-bold text-white tracking-tight md:hidden">Mais opções</span>
-            <span className="h-2 w-2 rounded-full bg-[#B4C70E] shrink-0" title="Grupo BV" />
-          </div>
-          <p className="text-xs text-slate-300 font-medium truncate">Departamento Criativo BV</p>
-        </div>
+      <div className="relative flex shrink-0 items-center justify-center gap-4 border-b border-white/10 px-4 py-3 md:py-5">
+        <BrandLogo variant="white" width="clamp(88px, 12vh, 116px)" className="hidden md:block" />
+        <BrandLogo variant="white" type="symbol" width={54} className="md:hidden" />
+        <span className="font-semibold text-white md:hidden">Mais opções</span>
         <button
           ref={closeButton}
           type="button"

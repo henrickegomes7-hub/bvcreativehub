@@ -1,33 +1,22 @@
+import { BrandLogo } from '../BrandLogo';
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Gift, KeyRound, LockKeyhole, Moon, Sun, UserPlus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Gift, Moon, Sun } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 type AuthMode = 'login' | 'register' | 'confirm-register' | 'invite-register' | 'admin' | 'forgot' | 'verify-code' | 'reset-password';
 
-const backgroundMarks = [
-  { left: '3%', top: '7%', rotate: '-18deg', size: 44 },
+const backgroundGifts = [
   { left: '17%', top: '11%', rotate: '14deg', size: 36 },
-  { left: '32%', top: '5%', rotate: '-12deg', size: 48 },
   { left: '49%', top: '12%', rotate: '18deg', size: 38 },
-  { left: '66%', top: '6%', rotate: '-15deg', size: 44 },
   { left: '83%', top: '13%', rotate: '12deg', size: 40 },
-  { left: '94%', top: '4%', rotate: '-20deg', size: 34 },
   { left: '9%', top: '31%', rotate: '12deg', size: 38 },
-  { left: '24%', top: '37%', rotate: '-16deg', size: 46 },
   { left: '40%', top: '29%', rotate: '20deg', size: 36 },
-  { left: '58%', top: '36%', rotate: '-10deg', size: 44 },
   { left: '75%', top: '29%', rotate: '16deg', size: 38 },
-  { left: '91%', top: '39%', rotate: '-14deg', size: 46 },
   { left: '2%', top: '59%', rotate: '17deg', size: 42 },
-  { left: '17%', top: '68%', rotate: '-11deg', size: 36 },
   { left: '34%', top: '62%', rotate: '15deg', size: 46 },
-  { left: '66%', top: '64%', rotate: '-18deg', size: 38 },
   { left: '82%', top: '60%', rotate: '12deg', size: 46 },
-  { left: '96%', top: '69%', rotate: '-12deg', size: 36 },
   { left: '8%', top: '87%', rotate: '-14deg', size: 38 },
-  { left: '27%', top: '91%', rotate: '16deg', size: 44 },
   { left: '48%', top: '84%', rotate: '-10deg', size: 36 },
-  { left: '72%', top: '90%', rotate: '14deg', size: 44 },
   { left: '89%', top: '85%', rotate: '-17deg', size: 38 },
 ];
 
@@ -156,7 +145,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
       ? 'Verifique seu e-mail'
       : mode === 'reset-password'
         ? 'Crie uma nova senha'
-        : isRegistration ? 'Criar conta' : mode === 'register' ? 'Confirme seu e-mail' : 'BV Creative Hub';
+        : isRegistration ? 'Criar conta' : mode === 'register' ? 'Confirme seu e-mail' : mode === 'admin' ? 'Configuração inicial' : 'Entrar';
   const description = mode === 'admin'
     ? 'Configuração inicial da conta administrativa'
     : mode === 'register'
@@ -183,7 +172,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   return (
     <main className={`hub-auth relative isolate flex min-h-dvh items-center justify-center px-4 py-6 sm:py-10 ${theme === 'light' ? 'hub-auth-light bg-[#eef2f7]' : 'bg-[#070c16]'}`}>
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 select-none overflow-hidden ${theme === 'light' ? 'text-[#172F62]/10' : 'text-white/20'}`}>
-        {backgroundMarks.map((mark, index) => (
+        {backgroundGifts.map((mark) => (
           <span
             key={`${mark.left}-${mark.top}`}
             className="absolute"
@@ -193,41 +182,21 @@ export const AuthView: React.FC<AuthViewProps> = ({
               transform: `rotate(${mark.rotate})`,
             }}
           >
-            {index % 2 === 0 ? (
-              <span
-                className="block"
-                style={{
-                  width: mark.size,
-                  height: mark.size,
-                  backgroundColor: theme === 'light' ? '#172F62' : '#FFFFFF',
-                  opacity: theme === 'light' ? 0.12 : 0.2,
-                  maskImage: 'url("/assets/bv-mark-hd.png")',
-                  maskPosition: 'center',
-                  maskRepeat: 'no-repeat',
-                  maskSize: 'contain',
-                  WebkitMaskImage: 'url("/assets/bv-mark-hd.png")',
-                  WebkitMaskPosition: 'center',
-                  WebkitMaskRepeat: 'no-repeat',
-                  WebkitMaskSize: 'contain',
-                }}
-              />
-            ) : (
-              <Gift
-                strokeWidth={1.6}
-                style={{
-                  width: mark.size,
-                  height: mark.size,
-                  color: theme === 'light' ? '#172F62' : '#FFFFFF',
-                  opacity: theme === 'light' ? 0.12 : 0.2,
-                }}
-              />
-            )}
+            <Gift
+              strokeWidth={1.6}
+              style={{
+                width: mark.size,
+                height: mark.size,
+                color: theme === 'light' ? '#172F62' : '#FFFFFF',
+                opacity: theme === 'light' ? 0.12 : 0.2,
+              }}
+            />
           </span>
         ))}
       </div>
       <section className={`relative w-full max-w-md rounded-2xl border p-5 shadow-xl sm:p-8 ${
         theme === 'light'
-          ? 'border-[#3159a4] bg-[#172F62] text-white'
+          ? 'border-[#3159a4] bg-[#082E72] text-white'
           : 'border-slate-700 bg-[#101a2b] text-slate-100'
       }`}>
         <button
@@ -245,10 +214,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             ? <Sun className="h-4 w-4 text-[#F8FAFC]" />
             : <Moon className="h-4 w-4" />}
         </button>
-        <div aria-hidden="true" className={`mb-4 grid size-12 place-items-center ${mode === 'login' ? 'mx-auto' : 'rounded-xl bg-[#172F62] text-white'}`}>
-          {mode === 'login' ? <img src="/assets/bv-mark-hd.png" alt="" width="48" height="48" className="size-12 object-contain" />
-            : isRecovery ? <KeyRound /> : mode === 'admin' ? <LockKeyhole /> : <UserPlus />}
-        </div>
+        <BrandLogo variant="white" className="mx-auto mb-5" width="clamp(104px, 16vmin, 136px)" priority />
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         <p className={`mt-2 text-sm leading-relaxed ${muted}`}>{description}</p>
 

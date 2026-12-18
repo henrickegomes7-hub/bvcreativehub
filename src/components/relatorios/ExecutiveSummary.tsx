@@ -1,3 +1,4 @@
+import { BrandLogo } from '../BrandLogo';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import type { executiveReport } from '../../utils/executiveReport';
@@ -33,7 +34,7 @@ export function ExecutiveSummary({ report }: { report: Report }) {
       </div>
     </div>
     {typeof document !== 'undefined' && createPortal(<article id="executive-print" lang="pt-BR">
-      <header><strong>BV Creative Hub</strong><span>Gerado em {report.generated}</span></header>
+      <header><BrandLogo variant="blue" width={88} /><span>Gerado em {report.generated}</span></header>
       <h1>Resumo executivo</h1>
       <p>Período de criação · {report.scope}</p>
       <dl>{report.indicators.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

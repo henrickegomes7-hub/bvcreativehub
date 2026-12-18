@@ -1,3 +1,4 @@
+import { brandUrl } from '../constants/brand';
 import { Department, UserProfile, CreativeRequest, BrandAsset, GraphicTemplate, NotificationItem } from '../types';
 
 export const INITIAL_DEPARTMENTS: Department[] = [
@@ -458,24 +459,24 @@ export const INITIAL_REQUESTS: CreativeRequest[] = [
 export const INITIAL_BRAND_ASSETS: BrandAsset[] = [
   {
     id: 'asset-001',
-    title: 'Logo BV Oficial - Versão com Símbolo e Barras',
+    title: 'BV Creative Hub — assinatura azul',
     category: 'logos',
     format: 'PNG',
-    file_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
-    preview_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp',
-    description: 'Logotipo oficial do Grupo BV com tipografia geométrica, símbolo superior verde lima e barras inferiores de contraste.',
+    file_url: brandUrl('full', 'blue'),
+    preview_url: brandUrl('full', 'blue'),
+    description: 'Assinatura azul para fundos claros.',
     download_count: 532,
     tags: ['Logo', 'Oficial', 'PNG', 'Identidade'],
     updated_at: '2026-02-01',
   },
   {
     id: 'asset-002',
-    title: 'Logo BV - Aplicação para Fundos Escuros',
+    title: 'BV Creative Hub — assinatura branca',
     category: 'logos',
     format: 'PNG',
-    file_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
-    preview_url: '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp',
-    description: 'Versão de alto contraste da marca BV otimizada para aplicação em fundos verdes floresta e interfaces escuras.',
+    file_url: brandUrl('full', 'white'),
+    preview_url: brandUrl('full', 'white'),
+    description: 'Assinatura branca para fundos escuros.',
     download_count: 421,
     tags: ['Logo', 'Negativo', 'Identidade'],
     updated_at: '2026-02-01',
@@ -485,10 +486,10 @@ export const INITIAL_BRAND_ASSETS: BrandAsset[] = [
     title: 'BV Azul Oficial (Cor Institucional Primária)',
     category: 'colors',
     format: 'HEX',
-    file_url: '#172F62',
-    hex_color: '#172F62',
-    rgb_color: 'rgb(23,47,98)',
-    description: 'Cor principal da marca e do retângulo de boas-vindas. Transmite solidez, autoridade institucional e confiança bancária.',
+    file_url: '#053182',
+    hex_color: '#053182',
+    rgb_color: 'rgb(5,49,130)',
+    description: 'Azul da assinatura do BV Creative Hub sobre fundos claros.',
     download_count: 1240,
     tags: ['Cores', 'Azul', 'Primária', 'Institucional'],
     updated_at: '2026-02-01',
@@ -508,15 +509,15 @@ export const INITIAL_BRAND_ASSETS: BrandAsset[] = [
   },
   {
     id: 'asset-green',
-    title: 'BV Verde (Símbolo da Marca & Sucesso)',
+    title: 'BV Verde (Interface)',
     category: 'colors',
     format: 'HEX',
     file_url: '#B4C70E',
     hex_color: '#B4C70E',
     rgb_color: 'rgb(180,199,14)',
-    description: 'Verde vibrante presente no símbolo superior da nova marca do Grupo BV. Usado para status positivos e aprovações.',
+    description: 'Cor de apoio para estados positivos e aprovações.',
     download_count: 890,
-    tags: ['Cores', 'Verde', 'Símbolo', 'Marca'],
+    tags: ['Cores', 'Verde', 'Interface'],
     updated_at: '2026-02-01',
   },
   {
@@ -643,3 +644,9 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
   },
 ];
+
+export function withHubIdentity(asset: BrandAsset): BrandAsset {
+  if (!['asset-001', 'asset-002', 'asset-blue', 'asset-green'].includes(asset.id)) return asset;
+  const current = INITIAL_BRAND_ASSETS.find(item => item.id === asset.id);
+  return current ? { ...asset, ...current, download_count: asset.download_count } : asset;
+}

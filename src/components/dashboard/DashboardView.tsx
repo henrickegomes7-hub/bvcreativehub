@@ -1,3 +1,4 @@
+import { BrandLogo } from '../BrandLogo';
 import { DashboardSections } from './DashboardSections';
 import { WorkloadPanel } from './WorkloadPanel';
 import React from 'react';
@@ -75,20 +76,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Welcome Banner - Azul #172F62 conforme identidade visual BV */}
-      <div className="bg-[#172F62] rounded-2xl p-4 text-white sm:p-6 shadow-xl relative overflow-hidden border border-[#172F62]">
+      <div className="bg-[#082E72] rounded-2xl p-4 text-white sm:p-6 shadow-xl relative overflow-hidden border border-[#172F62]">
         {/* Decorative subtle brand accents in Laranja #D26C00 and Verde #B4C70E */}
         <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(circle_at_top_right,rgba(210,108,0,0.25),transparent_70%)] pointer-events-none" />
         <div className="absolute -left-10 -bottom-10 w-44 h-44 bg-[#B4C70E]/15 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-2 shrink-0 flex items-center justify-center shadow-md backdrop-blur-xs">
-              <img
-                src="/assets/bv-mark-hd.png"
-                alt="Logo Grupo BV"
-                className="w-full h-full object-contain"
-              />
-            </div>
+            <BrandLogo type="symbol" variant="white" width={58} />
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-white">
                 Olá, {currentUser.name.trim().split(/\s+/)[0]}

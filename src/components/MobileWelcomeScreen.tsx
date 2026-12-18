@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo';
 import { ArrowUpRight, Moon, Shield, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Modal } from './ui/Modal';
@@ -10,7 +11,7 @@ export function MobileWelcomeScreen({ theme, onToggleTheme, steps }: {
   const [guideOpen, setGuideOpen] = useState(false);
   return <div className="bv-welcome" data-theme={theme}>
     <header className="bv-welcome-header">
-      <a href="/" className="bv-welcome-brand"><img src="/assets/bv-mark-hd.png" alt="BV" />Creative Hub</a>
+      <a href="/" className="bv-welcome-brand"><BrandLogo variant="white" width="clamp(76px, 22vw, 96px)" priority /></a>
       <button className="bv-welcome-glass bv-welcome-guide" onClick={() => setGuideOpen(true)}>Como funciona <ArrowUpRight aria-hidden="true" /></button>
     </header>
     <main className="bv-welcome-main">

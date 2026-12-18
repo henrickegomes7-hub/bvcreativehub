@@ -1,3 +1,4 @@
+import { brandUrl } from '../../constants/brand';
 import React, { useState } from 'react';
 import { BrandAsset } from '../../types';
 import { Badge } from '../ui/Badge';
@@ -35,7 +36,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
   const [category, setCategory] = useState<BrandAsset['category']>('logos');
   const [format, setFormat] = useState('SVG');
   const [description, setDescription] = useState('');
-  const [hexColor, setHexColor] = useState('#172F62');
+  const [hexColor, setHexColor] = useState('#053182');
 
   const filteredAssets = assets.filter((a) => {
     if (activeCategory === 'all') return true;
@@ -57,7 +58,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
       title: title.trim(),
       category,
       format,
-      file_url: category === 'colors' ? hexColor : '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5.png',
+      file_url: category === 'colors' ? hexColor : brandUrl('full', 'blue'),
       hex_color: category === 'colors' ? hexColor : undefined,
       description: description.trim() || 'Ativo institucional registrado no hub.',
       download_count: 0,
@@ -158,9 +159,9 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
               ) : (
                 <div className="h-28 w-full bg-slate-100 dark:bg-[#131F3D] flex items-center justify-center p-4 border-b border-slate-100 dark:border-[#1F3057] relative">
                   {asset.category === 'logos' ? (
-                    <div className="w-16 h-16 rounded-xl bg-[#172F62] border border-white/20 flex items-center justify-center p-2 shadow-sm overflow-hidden">
+                    <div className={`size-24 rounded-xl p-2 ${asset.id === 'asset-001' ? 'bg-white' : 'bg-[#082E72]'}`}>
                       <img
-                        src={asset.preview_url || '/assets/aistudio/Logo_plano_BV_PNG_f061e8a5-preview.webp'}
+                        src={asset.preview_url || brandUrl('full', 'white')}
                         alt={asset.title}
                         className="w-full h-full object-contain"
                       />
