@@ -23,11 +23,49 @@ const SUMMARY = `(data - ARRAY['briefing','description','comments','approvals','
  'first_time_approved',(CASE WHEN data->>'current_version' ~ '^[0-9]{1,9}$' THEN (data->>'current_version')::int<=1 ELSE true END)
  AND NOT (COALESCE(data->'approvals','[]') @> '[{"decision":"changes_requested"}]'))`;
 
+// Validate calendar dates before casting legacy values. Only internal SQL expressions are passed here.
+function parsedDeadline(column: string) {
+  return `CASE WHEN ${column} ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{3})?Z$'
+            THEN CASE WHEN substring(${column},9,2)::int <= extract(day FROM
+              make_date(substring(${column},1,4)::int,substring(${column},6,2)::int,1) + interval '1 month - 1 day')
+              THEN ${column}::timestamptz END END`;
+}
+
+const deadlineSql = parsedDeadline("(data->>'deadline')");
+const alertWindow = 36 * 60 * 60 * 1000;
+
+requestQueries.get('/requests/deadline-alerts', requireUser, async (req: AuthenticatedRequest, res) => {
+  const now = Date.now();
+  try {
+    const { rows } = await getPool().query(`
+      WITH active AS (
+        SELECT ${deadlineSql} AS deadline FROM creative_requests
+        WHERE ${ACCESS_SQL} AND data->>'archived_at' IS NULL AND data->>'status' <> 'approved'
+      )
+      SELECT count(*) FILTER (WHERE deadline < $4::timestamptz)::int AS overdue,
+        count(*) FILTER (WHERE deadline BETWEEN $4::timestamptz AND $5::timestamptz)::int AS due
+      FROM active`, [...scope(req), new Date(now).toISOString(), new Date(now + alertWindow).toISOString()]);
+    res.json(rows[0]);
+  } catch {
+    res.status(503).json({ error: 'Alertas de prazo indisponíveis.' });
+  }
+});
+
 function filter(req:AuthenticatedRequest) {
   const params: unknown[] = scope(req);
   const conditions=[ACCESS_SQL];
   if(req.query.archived!=='true') conditions.push("data->>'archived_at' IS NULL");
-  if (req.query.attention === 'approval') {
+  if (req.query.attention === 'due' || req.query.attention === 'overdue') {
+    const now = Date.now();
+    conditions.push("data->>'status' <> 'approved'", "data->>'archived_at' IS NULL");
+    params.push(new Date(now).toISOString());
+    if (req.query.attention === 'due') {
+      params.push(new Date(now + alertWindow).toISOString());
+      conditions.push(`${deadlineSql} BETWEEN $${params.length - 1}::timestamptz AND $${params.length}::timestamptz`);
+    } else {
+      conditions.push(`${deadlineSql} < $${params.length}::timestamptz`);
+    }
+  } else if (req.query.attention === 'approval') {
     conditions.push("data->>'status' IN ('review','client_approval')", "data->>'archived_at' IS NULL");
   } else if (req.query.attention === 'production') {
     conditions.push("data->>'status' IN ('in_progress','review')");
@@ -152,10 +190,7 @@ requestQueries.get('/requests/portal-summary', requireUser, async (req: Authenti
         FROM creative_requests WHERE requester_id=$2 AND ${where}
       ), own AS (
         SELECT filtered.*,
-          CASE WHEN deadline_text ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{3})?Z$'
-            THEN CASE WHEN substring(deadline_text,9,2)::int <= extract(day FROM
-              make_date(substring(deadline_text,1,4)::int,substring(deadline_text,6,2)::int,1) + interval '1 month - 1 day')
-              THEN deadline_text::timestamptz END END AS deadline
+          ${parsedDeadline('deadline_text')} AS deadline
         FROM filtered
       ), by_status AS (
         SELECT status,count(*)::int AS count FROM own WHERE status IS NOT NULL GROUP BY status

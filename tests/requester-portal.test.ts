@@ -17,6 +17,8 @@ test('staff navigation restores only destinations permitted for the current role
 
 test('requester routes allow deep links and preserve unrelated authentication hashes', () => {
   const id = '00000000-0000-4000-8000-000000000001';
+  assert.deepEqual(portalRoute(portalHash('nova', id)), { tab: 'nova', id, approval: false });
+  assert.deepEqual(portalRoute('#portal/nova/invalid'), { tab: 'nova' });
   assert.deepEqual(portalRoute(portalHash('solicitacoes', id, true)), { tab: 'solicitacoes', id, approval: true });
   assert.deepEqual(portalRoute('#portal/configuracoes'), { tab: 'inicio' });
   assert.deepEqual(portalRoute('#portal/solicitacoes/../anything'), { tab: 'solicitacoes' });

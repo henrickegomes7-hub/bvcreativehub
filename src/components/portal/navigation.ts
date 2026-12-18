@@ -25,7 +25,7 @@ export function staffTab(hash: string, role: string) {
 export function portalRoute(hash: string): { tab: PortalTab; id?: string; approval?: boolean } {
   const [prefix, tab, id, section] = hash.slice(1).split('/');
   if (prefix !== 'portal' || !tab || !Object.hasOwn(portalTabs, tab)) return { tab: 'inicio' };
-  if (id && ['solicitacoes', 'calendario', 'inicio'].includes(tab) && /^[a-f0-9-]{36}$/i.test(id)) {
+  if (id && ['solicitacoes', 'calendario', 'inicio', 'nova'].includes(tab) && /^[a-f0-9-]{36}$/i.test(id)) {
     return { tab: tab as PortalTab, id, approval: section === 'parecer' };
   }
   return { tab: tab as PortalTab };

@@ -1,5 +1,6 @@
+import { BulkDelegation } from './BulkDelegation';
 import React, { useState } from 'react';
-import { CreativeRequest, Department, AssetFormat, UserRole } from '../../types';
+import { CreativeRequest, Department, AssetFormat, UserProfile, UserRole } from '../../types';
 import { FORMAT_CATEGORIES, normalizeAssetFormat } from '../../constants/assetFormats';
 import { getRequestSla } from '../../utils/sla';
 import { getRequestNextAction, needsProductionAdjustments } from '../../utils/requestNextAction';
@@ -11,6 +12,7 @@ import { Eye, Filter, Layers, X } from 'lucide-react';
 import { requestQuery } from '../../utils/requestList';
 
 const attentionLabels: Record<string, string> = {
+  due: 'Vencem nas próximas 36 h', overdue: 'Em atraso',
   production: 'Em andamento', approval: 'Aprovações pendentes',
   critical: 'Prazos em risco', unassigned: 'Sem responsável',
 };
@@ -27,6 +29,9 @@ interface SolicitacoesViewProps {
   currentUserRole: UserRole;
   isAdmin: boolean;
   canCreate: boolean;
+  users: UserProfile[];
+  onDelegated: () => void;
+  onDuplicate: (id: string) => void;
   onSelectRequest: (id: string, showApproval?: boolean) => void;
   onEditRequest: (id: string) => void;
   onDeleteRequest: (id: string) => void;
@@ -50,6 +55,7 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
   currentUserRole,
   isAdmin,
   canCreate,
+  users, onDelegated, onDuplicate,
   onSelectRequest,
   onEditRequest,
   onDeleteRequest,
@@ -57,6 +63,13 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
   searchQuery,
   onSearchChange,
 }) => {
+  const [selection, setSelection] = useState<CreativeRequest[]>([]);
+  const [delegating, setDelegating] = useState(false);
+  const available = isAdmin && !pending && !failed ? requests.filter(item => !item.archived_at && item.status !== 'approved') : [];
+  const visibleIds = new Set(available.map(item => item.id));
+  const selected = selection.filter(item => visibleIds.has(item.id));
+  const checked = new Set(selected.map(item => item.id));
+  React.useEffect(() => { setSelection([]); }, [filters, searchQuery]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const active = Object.entries(requestQuery('solicitacoes', filters, searchQuery, currentUserRole === 'requester'));
   const filterCount = active.filter(([key]) => key !== 'q').length;
@@ -189,6 +202,8 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
         )}
       </section>
 
+      {isAdmin && <BulkDelegation users={users} available={available} selected={selected} select={setSelection}
+        busy={delegating} setBusy={setDelegating} onDelegated={onDelegated} />}
       <div className="space-y-3">
         {pending || (failed && !filteredRequests.length) ? null : filteredRequests.length === 0 ? (
           <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white px-5 py-10 text-center text-slate-700 shadow-sm dark:text-slate-300 dark:border-[#1F3057] dark:bg-[#0E172E]">
@@ -221,7 +236,12 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
             >
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-medium text-slate-800 dark:text-slate-200">{req.code}</p>
+                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-slate-800 dark:text-slate-200">
+                    {visibleIds.has(req.id) && <input type="checkbox" className="size-5" aria-label={'Selecionar ' + req.code}
+                      disabled={delegating} checked={checked.has(req.id)}
+                      onChange={event => setSelection(event.target.checked ? [...selected, req] : selected.filter(item => item.id !== req.id))} />}
+                    {req.code}
+                  </div>
                   {isAdmin && (
                     <p className="mt-1 text-sm text-slate-800 [overflow-wrap:anywhere] dark:text-slate-200">
                       Solicitante: <strong className="font-semibold">{req.requester_name?.trim() || 'Nome não informado'}</strong>
@@ -261,6 +281,8 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
                 <Button variant="outline" size="sm" icon={<Eye className="h-4 w-4" />} onClick={() => openRequest(req)}>Ver demanda</Button>
+                {canCreate && req.requester_id === currentUserId && <Button variant="outline" size="sm"
+                  onClick={() => onDuplicate(req.id)}>Duplicar</Button>}
                 {canManageRequest(req) && <>
                   <Button variant="ghost" size="sm" onClick={() => onEditRequest(req.id)}>Editar</Button>
                   <Button variant="ghost" size="sm" onClick={() => onDeleteRequest(req.id)}>Excluir</Button>

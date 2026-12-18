@@ -369,6 +369,9 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       data.comments=[...(data.comments??[]),{id:commentId,request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),created_at:now}];
     } else if(action==='assignee' || action==='approver'){
       if(!canAccessAdmin(req)){await reject(403,'Somente a administração pode delegar responsabilidades.');return;}
+      if (Object.hasOwn(body, 'expected') && (data.status === 'approved' || (data[action + '_id'] ?? null) !== body.expected)) {
+        await reject(409, 'A demanda foi concluída ou a atribuição mudou. Atualize a fila.'); return;
+      }
       const field=action==='assignee'?'assigneeId':'approverId';
       const personId=body[field];
       if(personId!==null && (typeof personId!=='string' || !validId(personId))){await reject(400,'Selecione uma conta válida.');return;}

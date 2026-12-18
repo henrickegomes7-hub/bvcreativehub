@@ -1,3 +1,4 @@
+import { DeadlineAlerts } from './components/dashboard/DeadlineAlerts';
 import { pageSize, readRequestRange, requestQuery } from './utils/requestList';
 import React, { useState, useEffect } from 'react';
 import { 
@@ -110,6 +111,7 @@ export default function App() {
   const [detailError, setDetailError] = useState('');
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [publicationId, setPublicationId] = useState<string>();
+  const [copyId, setCopyId] = useState<string>();
   const [campaign, setCampaign] = useState<PortalContent>();
   const portalLocation = React.useRef('');
   const detailReturnTab = React.useRef<PortalTab>('solicitacoes');
@@ -147,7 +149,8 @@ export default function App() {
     setSelectedRequestId(route.tab === 'solicitacoes' ? route.id ?? null : null);
     setInitialApproval(Boolean(route.approval));
     setPublicationId(['inicio', 'calendario'].includes(route.tab) ? route.id : undefined);
-    if (route.tab !== 'nova') setCampaign(undefined);
+    setCopyId(route.tab === 'nova' ? route.id : undefined);
+    setCampaign(undefined);
   };
 
   const confirmLeavingRequest = () => !formDirty.current || window.confirm('Sair da solicitação? Alterações ainda não salvas e anexos selecionados serão perdidos.');
@@ -908,6 +911,12 @@ export default function App() {
               </div>
             )}
             {showQueueFeedback && listError && <p className="hub-inline-alert mb-4" role="alert">{listError} <button type="button" onClick={()=>void refreshList()}>Tentar novamente</button></p>}
+            {['inicio', 'dashboard'].includes(activeTab) && <DeadlineAlerts key={currentUser.id} onOpen={attention => {
+              if (!isStaff) return openRequesterList({ attention });
+              setSearchQuery('');
+              setFilters({ attention });
+              navigateStaff('solicitacoes');
+            }} />}
             {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
               <MyPendingRequests
                 key={currentUser.id}
@@ -924,7 +933,7 @@ export default function App() {
                 summaryError={portalSummaryError} retrySummary={() => void refreshPortalSummary()} notifications={notifications}
                 notificationsLoading={notificationLoading} notificationError={notificationError} retryNotifications={() => void refreshNotifications()}
                 openRequests={openRequesterList} navigate={navigatePortal} openNotification={openNotification} />}
-              {!isStaff && activeTab === 'nova' && <NovaDemandaModal inline isOpen key={campaign?.id ?? 'briefing'}
+              {!isStaff && activeTab === 'nova' && <NovaDemandaModal inline isOpen key={copyId ?? campaign?.id ?? 'briefing'} copyId={copyId}
                 onClose={() => navigatePortal('inicio')} currentUser={currentUser} departments={departments} request={null}
                 campaignId={campaign?.id} campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
                 uploadProgress={uploadProgress} onUpdate={handleUpdateRequest} />}
@@ -989,6 +998,9 @@ export default function App() {
                   currentUserRole={currentUser.role}
                   isAdmin={isAdmin}
                   onSelectRequest={openWorkspaceRequest}
+                  users={users}
+                  onDelegated={() => setPortalRevision(value => value + 1)}
+                  onDuplicate={id => navigatePortal('nova', id)}
                   onEditRequest={handleEditRequest}
                   onDeleteRequest={handleDeleteRequest}
                   onOpenNewRequest={handleOpenNewRequest}

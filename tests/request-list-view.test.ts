@@ -7,6 +7,7 @@ import { SolicitacoesView } from '../src/components/solicitacoes/SolicitacoesVie
 const noop = () => {};
 function render(pending: boolean, failed: boolean) {
   return renderToStaticMarkup(React.createElement(SolicitacoesView, {
+    users: [], onDelegated: noop, onDuplicate: noop,
     pending, failed, requests: [], total: 0, departments: [], isAdmin: true,
     currentUserRole: 'admin', currentUserId: 'test', canCreate: false,
     filters: { attention: 'critical', status: 'all', sort: 'oldest' },

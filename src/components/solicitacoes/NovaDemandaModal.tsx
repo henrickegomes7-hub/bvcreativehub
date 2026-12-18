@@ -1,9 +1,10 @@
+import { PortalError, PortalLoading, usePortalData } from '../portal/shared';
 import { draftStorageKey } from '../../utils/briefing';
 import { BriefingModels } from './BriefingModels';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, Check, ChevronDown, ClipboardList, FileText, Paperclip, Save, Search, Send } from 'lucide-react';
 import { FORMAT_CATEGORIES, PRINT_ASSET_FORMATS, PRINT_UNITS, normalizeAssetFormat, requiresCustomAssetSpecs, requiresPrintDimensions } from '../../constants/assetFormats';
-import { ApiError } from '../../services/apiClient';
+import { apiClient, ApiError } from '../../services/apiClient';
 import type { AssetFormat, CreativeRequest, CreativeRequestEditableFields, Department, RequestPriority, UserProfile } from '../../types';
 import { validateRequest } from '../../utils/requestRules';
 import { Button } from '../ui/Button';
@@ -19,6 +20,7 @@ interface NovaDemandaModalProps {
   inline?: boolean;
   campaignName?: string;
   campaignId?: string;
+  copyId?: string;
   onDirtyChange?: (dirty: boolean) => void;
   uploadProgress?: { current: number; total: number };
   onCreate: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, files: File[], key?: string) => Promise<void>;
@@ -85,14 +87,35 @@ const sectionIconClass = 'request-section-icon grid size-8 shrink-0 place-items-
 const insetClass = 'request-inset rounded-xl border border-[var(--bv-border)]';
 const printUnitLabels = { m: 'Metros', cm: 'Centímetros', mm: 'Milímetros' } as const;
 
-export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, request, inline, campaignId, campaignName, onDirtyChange, uploadProgress, onCreate, onUpdate }: NovaDemandaModalProps) {
+export function NovaDemandaModal(props: NovaDemandaModalProps) {
+  if (props.copyId && !props.request) return <CopyRequest {...props} copyId={props.copyId} />;
+  return <RequestForm {...props} />;
+}
+
+function CopyRequest(props: NovaDemandaModalProps & { copyId: string }) {
+  const result = usePortalData(props.copyId, signal => apiClient.getRequest(props.copyId, signal));
+  if (result.error) return <PortalError message={result.error} onRetry={result.retry} />;
+  if (!result.data) return <PortalLoading label="Preparando cópia" />;
+  const source = result.data.request;
+  if (source.requester_id !== props.currentUser.id || props.currentUser.role !== 'requester') {
+    return <p role="alert">Só é possível duplicar suas próprias solicitações.</p>;
+  }
+  return <RequestForm {...props} source={source} />;
+}
+
+function RequestForm({ source, isOpen, onClose, departments, currentUser, request, inline, campaignId, campaignName, onDirtyChange, uploadProgress, onCreate, onUpdate }: NovaDemandaModalProps & { source?: CreativeRequest }) {
   const prefix = useId();
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
   const shouldFocusError = useRef(false);
-  const draftKey = draftStorageKey(currentUser.id, campaignId);
+  const draftKey = draftStorageKey(currentUser.id, campaignId) + (source ? ':copy:' + source.id : '');
   const [draft, setDraft] = useState(() => request ? null : readDraft(draftKey));
-  const [fields, setFields] = useState(() => ({ ...initialFields(request), ...draft }));
+  const [fields, setFields] = useState(() => {
+    if (!source || draft) return { ...initialFields(request), ...draft };
+    const copy = initialFields(source);
+    return { ...copy, title: ('Cópia de ' + source.title).slice(0, 255), deadline: '',
+      'briefing.delivery_email': '', 'briefing.delivery_whatsapp': '' };
+  });
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -187,6 +210,7 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
       return;
     }
     setFields(initialFields(null));
+    if (source) onClose();
     setDraft(null);
     setDirty(false);
     setErrors({});
@@ -301,6 +325,9 @@ export function NovaDemandaModal({ isOpen, onClose, departments, currentUser, re
       <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset disabled={busy} className="min-w-0 space-y-4">
         <p className="px-1 text-xs text-[var(--bv-text-muted)]">Os campos com <span className="font-bold text-[var(--bv-text)]">*</span> são obrigatórios.</p>
+        {source && <p className="rounded-xl bg-[var(--bv-card-subtle)] p-3 text-sm">
+          Cópia de <strong>{source.code}</strong>. Revise o briefing e informe prazo e contatos. Anexos, histórico, atribuições e vínculo com a campanha ficam na original.
+        </p>}
         {campaignName && <p className="rounded-xl bg-[var(--bv-card-subtle)] p-3 text-sm">Campanha vinculada: <strong>{campaignName}</strong></p>}
         {!request && <>
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--bv-text-muted)]">

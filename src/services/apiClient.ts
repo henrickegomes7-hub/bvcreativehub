@@ -98,8 +98,14 @@ export const apiClient = {
       body: JSON.stringify({ resetToken, password }),
     }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  deadlineAlerts: (signal: AbortSignal) =>
+    request<{ due: number; overdue: number }>('/api/requests/deadline-alerts', { signal }),
+  delegate: (id: string, action: 'assignee' | 'approver', personId: string, expected: string | null, signal: AbortSignal) =>
+    request<{ request: CreativeRequest }>('/api/requests/' + id + '/' + action, {
+      method: 'PATCH', signal, body: JSON.stringify({ [action + 'Id']: personId, expected }),
+    }),
   getRequests: (filters: Record<string,string> = {}, signal?: AbortSignal) => request<{ requests: CreativeRequest[]; total: number; nextCursor: string | null }>('/api/requests?'+new URLSearchParams(filters), {signal}),
-  getRequest: (id:string) => request<{request:CreativeRequest}>('/api/requests/'+id),
+  getRequest: (id:string, signal?: AbortSignal) => request<{request:CreativeRequest}>('/api/requests/'+id, { signal }),
   getMyPendingRequests: (page: number, signal: AbortSignal) =>
     request<{ requests: CreativeRequest[]; hasMore: boolean }>(`/api/requests/my-pending?page=${page}`, { signal }),
   metrics: (filters:Record<string,string> = {}, signal?:AbortSignal) => request<import('../types').DashboardMetrics>('/api/requests/metrics?'+new URLSearchParams(filters),{signal}),

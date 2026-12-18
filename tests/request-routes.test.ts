@@ -368,3 +368,62 @@ test('request details reject an unrelated account and a disabled session', async
   disabled = true;
   assert.equal((await get('supervisor-session')).status, 401);
 });
+
+test('deadline alerts and filtered queues use session scope and omit completed and archived requests', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', email: 'test@example.org' };
+  const headers = { cookie: 'bv_hub_session=deadline-test' };
+  const queries: { sql: string; params: string[] }[] = [];
+  t.mock.method(getPool(), 'query', async (sql: string, params: string[]) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [user] };
+    queries.push({ sql, params: [...params] });
+    if (sql.includes('AS overdue')) return { rows: [{ due: 2, overdue: 1 }] };
+    return { rows: sql.includes('AS total') ? [{ total: 0 }] : [] };
+  });
+  const url = origin + '/requests/deadline-alerts';
+  assert.equal((await fetch(url)).status, 401);
+  assert.deepEqual(await (await fetch(url, { headers })).json(), { due: 2, overdue: 1 });
+  for (const attention of ['due', 'overdue']) {
+    const result = await fetch(origin + '/requests?archived=true&attention=' + attention, { headers });
+    assert.equal(result.status, 200);
+  }
+  assert.equal(queries.length, 5);
+  for (const { sql, params } of queries) {
+    assert.deepEqual(params.slice(0, 3), [false, user.id, user.role]);
+    assert.ok(sql.includes('requester_id=$2'));
+    assert.ok(sql.includes("data->>'archived_at' IS NULL"));
+    assert.ok(sql.includes("data->>'status' <> 'approved'"));
+    if (sql.includes('BETWEEN')) assert.equal(Date.parse(params[4]) - Date.parse(params[3]), 36 * 3600000);
+    else assert.ok(sql.includes('< $4::timestamptz'));
+  }
+});
+
+test('batch delegation rejects a stale assignment, a completed request and non-admin users', async t => {
+  const prior = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = 'admin@example.invalid';
+  t.after(() => {
+    if (prior === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = prior;
+  });
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'admin', email: process.env.ADMIN_EMAIL };
+  const data = { status: 'in_progress', assignee_id: user.id };
+  const statements: string[] = [];
+  t.mock.method(getPool(), 'query', async () => ({ rows: [user] }));
+  t.mock.method(getPool(), 'connect', async () => ({
+    release() {},
+    async query(sql: string) {
+      statements.push(sql);
+      return { rows: [{ data }] };
+    },
+  }));
+  const patch = (action: string) => fetch(origin + '/requests/00000000-0000-4000-8000-000000000002/' + action, {
+    method: 'PATCH', headers: { cookie: 'bv_hub_session=delegation-test', 'content-type': 'application/json' },
+    body: JSON.stringify({ expected: null, [action + 'Id']: user.id }),
+  });
+  assert.equal((await patch('assignee')).status, 409);
+  data.status = 'approved';
+  assert.equal((await patch('approver')).status, 409);
+  user.role = 'requester';
+  assert.equal((await patch('assignee')).status, 403);
+  assert.equal(statements.filter(sql => sql === 'ROLLBACK').length, 3);
+  assert.ok(!statements.some(sql => sql.startsWith('UPDATE')));
+});
