@@ -427,3 +427,30 @@ test('batch delegation rejects a stale assignment, a completed request and non-a
   assert.equal(statements.filter(sql => sql === 'ROLLBACK').length, 3);
   assert.ok(!statements.some(sql => sql.startsWith('UPDATE')));
 });
+
+test('duplicate warnings use only the signed-in requester and exclude archived and approved requests', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', email: 'test@example.org' };
+  const matches = [{ id: 'a', code: 'BV-1', format: 'Cartaz', status: 'backlog' }];
+  const queries: string[] = [];
+  t.mock.method(getPool(), 'query', async (sql: string, params: unknown[]) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [user] };
+    queries.push(sql);
+    assert.deepEqual(params, [user.id, 'Campanha de verão']);
+    return { rows: matches };
+  });
+  const post = (title: unknown) => fetch(origin + '/requests/possible-duplicates', {
+    method: 'POST', headers: { cookie: 'bv_hub_session=duplicate-test', 'content-type': 'application/json' },
+    body: JSON.stringify({ title, requester_id: 'other' }),
+  });
+  for (const title of [null, '  ', 'a'.repeat(256)]) assert.equal((await post(title)).status, 400);
+  const response = await post('Campanha de verão');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { matches });
+  user.role = 'designer';
+  assert.equal((await post('Campanha de verão')).status, 403);
+  assert.equal(queries.length, 1);
+  assert.ok(queries[0].includes('requester_id = $1::uuid'));
+  assert.ok(queries[0].includes("data->>'archived_at' IS NULL"));
+  assert.ok(queries[0].includes("data->>'status' <> 'approved'"));
+  assert.ok(queries[0].includes("lower($2::text)"));
+});

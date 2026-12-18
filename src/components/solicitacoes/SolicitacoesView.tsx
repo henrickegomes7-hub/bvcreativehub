@@ -1,3 +1,4 @@
+import { FavoriteFilters } from './FavoriteFilters';
 import { BulkDelegation } from './BulkDelegation';
 import React, { useState } from 'react';
 import { CreativeRequest, Department, AssetFormat, UserProfile, UserRole } from '../../types';
@@ -71,7 +72,8 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
   const checked = new Set(selected.map(item => item.id));
   React.useEffect(() => { setSelection([]); }, [filters, searchQuery]);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const active = Object.entries(requestQuery('solicitacoes', filters, searchQuery, currentUserRole === 'requester'));
+  const query = requestQuery('solicitacoes', filters, searchQuery, currentUserRole === 'requester');
+  const active = Object.entries(query);
   const filterCount = active.filter(([key]) => key !== 'q').length;
   const describe = (key: string, value: string) => {
     switch (key) {
@@ -200,6 +202,8 @@ export const SolicitacoesView: React.FC<SolicitacoesViewProps> = ({
             <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={clearAll}>Limpar tudo</Button>
           </div>
         )}
+        <FavoriteFilters key={currentUserId} userId={currentUserId} query={query}
+          onApply={(next, search) => { onFiltersChange(next); onSearchChange(search); }} />
       </section>
 
       {isAdmin && <BulkDelegation users={users} available={available} selected={selected} select={setSelection}

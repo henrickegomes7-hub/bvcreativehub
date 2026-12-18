@@ -1,3 +1,4 @@
+import { QuickSearch } from './components/layout/QuickSearch';
 import { DeadlineAlerts } from './components/dashboard/DeadlineAlerts';
 import { pageSize, readRequestRange, requestQuery } from './utils/requestList';
 import React, { useState, useEffect } from 'react';
@@ -102,6 +103,7 @@ export default function App() {
     return location.hash.startsWith('#portal/') || location.hash.startsWith('#equipe/') || params.has('acesso') || params.has('request') || link.has('invitation') || link.has('confirmar');
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loadedKey, setLoadedKey] = useState('');
   const range = React.useRef({ key: '', size: pageSize });
@@ -754,6 +756,20 @@ export default function App() {
     }));
   };
 
+  useEffect(() => {
+    setQuickOpen(false);
+    if (!currentUser) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      if (document.querySelector('[aria-modal="true"]')) return;
+      setIsMobileMenuOpen(false);
+      setQuickOpen(true);
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [currentUser?.id]);
+
   if (authLoading) return (
     <div role="status" aria-label="Carregando BV Creative Hub"
       className={`grid min-h-dvh place-items-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#172F62]'}`}>
@@ -803,6 +819,7 @@ export default function App() {
     currentUser={currentUser}
     isAdmin={isAdmin}
     users={users}
+    departments={departments}
     onUpdateStatus={handleUpdateStatus}
     onAssignRequest={handleAssignRequest}
     onAddComment={handleAddComment}
@@ -839,6 +856,10 @@ export default function App() {
           Você está offline. Os dados exibidos podem estar desatualizados.
         </div>
       )}
+      {quickOpen && <QuickSearch onClose={() => setQuickOpen(false)} onOpen={id => {
+        setQuickOpen(false);
+        openWorkspaceRequest(id);
+      }} />}
       {/* Sidebar Navigation */}
       <Sidebar
         isRootAdmin={isAdmin}
@@ -862,6 +883,7 @@ export default function App() {
       <div inert={isMobileMenuOpen} className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
         <Header
+          onQuickSearch={() => setQuickOpen(true)}
           currentUser={currentUser}
           onLogout={handleLogout}
           onOpenProfile={() => isStaff ? setIsProfileOpen(true) : navigatePortal('perfil')}

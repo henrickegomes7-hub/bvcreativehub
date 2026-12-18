@@ -36,6 +36,7 @@ interface DetalheDemandaModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: UserProfile;
+  departments: import('../../types').Department[];
   users: UserProfile[];
   isAdmin: boolean;
   onUpdateStatus: (id: string, status: RequestStatus, delivery?: { fileId: string; guidance: string }) => Promise<void>;
@@ -62,6 +63,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   onClose,
   currentUser,
   users,
+  departments,
   isAdmin,
   onUpdateStatus,
   onAssignRequest,
@@ -396,7 +398,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
           </button>
         </div>
 
-        {activeTab === 'history' && <RequestTimeline request={request} />}
+        {activeTab === 'history' && <RequestTimeline request={request} departments={departments} />}
         {activeTab === 'files' && (
           <section aria-label="Arquivos da demanda" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

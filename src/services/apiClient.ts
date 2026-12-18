@@ -98,6 +98,9 @@ export const apiClient = {
       body: JSON.stringify({ resetToken, password }),
     }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  possibleDuplicates: (title: string, signal: AbortSignal) =>
+    request<{ matches: Pick<CreativeRequest, 'id' | 'code' | 'status' | 'format'>[] }>(
+      '/api/requests/possible-duplicates', { method: 'POST', body: JSON.stringify({ title }), signal }),
   deadlineAlerts: (signal: AbortSignal) =>
     request<{ due: number; overdue: number }>('/api/requests/deadline-alerts', { signal }),
   delegate: (id: string, action: 'assignee' | 'approver', personId: string, expected: string | null, signal: AbortSignal) =>

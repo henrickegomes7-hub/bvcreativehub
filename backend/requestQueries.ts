@@ -34,6 +34,30 @@ function parsedDeadline(column: string) {
 const deadlineSql = parsedDeadline("(data->>'deadline')");
 const alertWindow = 36 * 60 * 60 * 1000;
 
+// Compare both titles with the same case, accent and punctuation rules.
+function normalizedTitle(expression: string) {
+  return `trim(regexp_replace(translate(lower(${expression}), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc'), '[^[:alnum:]]+', ' ', 'g'))`;
+}
+
+requestQueries.post('/requests/possible-duplicates', requireUser, async (req: AuthenticatedRequest, res) => {
+  if (req.user!.role !== 'requester') { res.sendStatus(403); return; }
+  const title = req.body?.title;
+  if (typeof title !== 'string' || title.trim().length < 3 || title.length > 255) {
+    res.status(400).json({ error: 'Confira o título.' }); return;
+  }
+  try {
+    const { rows } = await getPool().query(`
+      SELECT id, code, data->>'status' AS status, data->>'format' AS format
+      FROM creative_requests
+      WHERE requester_id = $1::uuid AND data->>'archived_at' IS NULL AND data->>'status' <> 'approved'
+        AND ${normalizedTitle("data->>'title'")} = ${normalizedTitle('$2::text')}
+      ORDER BY created_at DESC, id DESC LIMIT 3`, [req.user!.id, title]);
+    res.json({ matches: rows });
+  } catch {
+    res.status(503).json({ error: 'Não foi possível verificar duplicatas.' });
+  }
+});
+
 requestQueries.get('/requests/deadline-alerts', requireUser, async (req: AuthenticatedRequest, res) => {
   const now = Date.now();
   try {

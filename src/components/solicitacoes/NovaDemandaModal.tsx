@@ -1,3 +1,4 @@
+import { DuplicateWarning } from './DuplicateWarning';
 import { PortalError, PortalLoading, usePortalData } from '../portal/shared';
 import { draftStorageKey } from '../../utils/briefing';
 import { BriefingModels } from './BriefingModels';
@@ -363,6 +364,7 @@ function RequestForm({ source, isOpen, onClose, departments, currentUser, reques
             <input {...fieldProps('title')} required data-initial-focus value={fields.title} maxLength={255}
               onChange={event => update('title', event.target.value)} placeholder="Ex: Campanha para um dos departamentos BV" className={fieldClass} />
             {errorFor('title')}
+            {!request && <DuplicateWarning title={fields.title} />}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

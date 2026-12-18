@@ -33,6 +33,7 @@ interface HeaderProps {
   onOpenNewRequest: () => void;
   onOpenNotification: (item: NotificationItem) => void;
   onViewNotifications?: () => void;
+  onQuickSearch: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   activeTabTitle: string;
@@ -57,6 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNewRequest,
   onOpenNotification,
   onViewNotifications,
+  onQuickSearch,
   searchQuery,
   onSearchChange,
   activeTabTitle,
@@ -64,6 +66,11 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleTheme,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
+  const quickButton = <button type="button" aria-label="Abrir busca rápida" aria-keyshortcuts="Control+k Meta+k"
+    onClick={() => { setShowNotifications(false); onQuickSearch(); }}
+    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md border border-[var(--bv-border)] px-2 py-1 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-blue-900">
+    <span className="hidden lg:inline">Ctrl K</span><span className="lg:hidden">Busca rápida</span>
+  </button>;
   const profileLabel = currentUser.role === 'requester' ? 'Meu perfil' : 'Editar foto de perfil';
 
 
@@ -99,9 +106,10 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Buscar por código, título ou tag"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Buscar demandas (código, título, tag)..."
-            className="hub-field w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-600 dark:placeholder-slate-300 transition-all"
+            placeholder="Código, título ou tag"
+            className="hub-field w-full pl-9 pr-16 py-2 text-xs bg-slate-50 dark:bg-[#131F3D] border border-slate-200 dark:border-[#1F3057] rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-600 dark:placeholder-slate-300 transition-all"
           />
+          {quickButton}
         </div>}
       </div>
 
@@ -291,8 +299,9 @@ export const Header: React.FC<HeaderProps> = ({
             value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar demandas..."
-          className="hub-field w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-600 dark:placeholder-slate-300 dark:border-[#1F3057] dark:bg-[#131F3D] dark:text-slate-100"
+          className="hub-field w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-28 text-xs text-slate-800 placeholder-slate-600 dark:placeholder-slate-300 dark:border-[#1F3057] dark:bg-[#131F3D] dark:text-slate-100"
         />
+          {quickButton}
       </div>}
     </header>
   );
