@@ -42,7 +42,7 @@ export function StaffHome({ user, navigate, detailOpen, onSelectRequest, notific
         </>}
       />
       <div className="grid items-start gap-4 xl:grid-cols-[1.2fr_.8fr]">
-        <MyPendingRequests detailOpen={detailOpen} onSelectRequest={onSelectRequest} />
+        <MyPendingRequests role={user.role} detailOpen={detailOpen} onSelectRequest={onSelectRequest} />
         <PortalRecentActivity notifications={notifications} loading={notificationsLoading} error={notificationError}
           onRetry={retryNotifications} onOpen={openNotification} />
       </div>

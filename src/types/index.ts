@@ -50,6 +50,7 @@ export interface BriefingDetails {
   print_unit?: 'mm' | 'cm' | 'm';
   mandatory_elements: string[];
   reference_links: string[];
+  campaign_id?: string;
   campaign_name?: string;
 }
 
@@ -124,6 +125,8 @@ export interface CreativeRequest {
   department_id: string;
   requester_id: string;
   requester_name: string;
+  campaign_id?: string;
+  campaign_name?: string;
   assignee_id?: string | null;
   assignee_name?: string | null;
   approver_id?: string | null;

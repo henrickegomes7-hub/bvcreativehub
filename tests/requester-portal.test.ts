@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readPortalContent } from '../backend/portalRoutes.js';
 import { portalHash, portalRoute, staffTab } from '../src/components/portal/navigation.js';
-import { calendarDate, campaignOnDate, monthGrid, shiftMonth, validCalendarDate } from '../src/utils/portal.js';
+import { belongsToCampaign, groupDeliveries, calendarDate, campaignOnDate, monthGrid, shiftMonth, validCalendarDate } from '../src/utils/portal.js';
 import { canReviewOwnMaterial } from '../src/utils/requestRules.js';
 import type { CreativeRequest } from '../src/types/index.js';
 
@@ -60,4 +60,23 @@ test('requester approvals require ownership, a linked current version and the co
   assert.equal(canReviewOwnMaterial(owner, { ...request, status: 'review' }), false);
   assert.equal(canReviewOwnMaterial(owner, { ...request, current_version: 3 }), false);
   assert.equal(canReviewOwnMaterial(owner, { ...request, archived_at: '2026-12-15T12:00:00Z' }), false);
+});
+
+test('editorial calendar groups deadlines by Brasilia date in chronological order', () => {
+  const grouped = groupDeliveries([
+    { id: 'late', deadline: '2027-01-01T02:59:00Z' },
+    { id: 'next', deadline: '2027-01-01T03:00:00Z' },
+    { id: 'early', deadline: '2026-12-31T17:00:00Z' },
+    { id: 'invalid', deadline: 'missing' },
+  ] as CreativeRequest[]);
+  assert.equal(grouped.size, 2);
+  assert.deepEqual(grouped.get('2026-12-31')?.map(item => item.id), ['early', 'late']);
+  assert.equal(grouped.get('2027-01-01')?.[0].id, 'next');
+});
+
+test('campaign links survive renaming and fall back to the name only for legacy briefings', () => {
+  const campaign = { id: 'one', title: 'Festival BV' };
+  assert.equal(belongsToCampaign({ campaign_id: 'one', campaign_name: 'Old' } as CreativeRequest, campaign), true);
+  assert.equal(belongsToCampaign({ campaign_id: 'two', campaign_name: campaign.title } as CreativeRequest, campaign), false);
+  assert.equal(belongsToCampaign({ briefing: { campaign_name: 'festival bv ' } } as CreativeRequest, campaign), true);
 });

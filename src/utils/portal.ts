@@ -1,3 +1,4 @@
+import type { CreativeRequest } from '../types';
 export function validCalendarDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T12:00:00Z');
@@ -39,4 +40,28 @@ export function campaignOnDate(campaign: { starts_on: string | null; ends_on: st
 
 export function formatCalendarDate(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(value + 'T12:00:00Z'));
+}
+
+const deliveryDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function groupDeliveries(requests: CreativeRequest[]) {
+  const grouped = new Map<string, CreativeRequest[]>();
+  for (const item of requests) {
+    const time = Date.parse(item.deadline);
+    if (!Number.isFinite(time)) continue;
+    const date = deliveryDate.format(time);
+    if (!grouped.has(date)) grouped.set(date, []);
+    grouped.get(date)!.push(item);
+  }
+  for (const items of grouped.values()) items.sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+  return grouped;
+}
+
+export function belongsToCampaign(request: CreativeRequest, campaign: { id: string; title: string }) {
+  const id = request.campaign_id || request.briefing?.campaign_id;
+  if (id) return id === campaign.id;
+  const name = request.campaign_name || request.briefing?.campaign_name;
+  return Boolean(name && name.trim().toLowerCase() === campaign.title.trim().toLowerCase());
 }

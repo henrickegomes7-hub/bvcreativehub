@@ -261,6 +261,7 @@ function RequestForm({ source, isOpen, onClose, departments, currentUser, reques
         } : {}),
         mandatory_elements: split(fields['briefing.mandatory_elements']),
         reference_links: request?.briefing.reference_links ?? [],
+        campaign_id: request?.briefing.campaign_id ?? campaignId,
         campaign_name: request?.briefing.campaign_name ?? campaignName,
       },
     };

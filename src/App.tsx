@@ -35,7 +35,6 @@ const RelatoriosView = React.lazy(() => import('./components/relatorios/Relatori
 const SolicitacoesView = React.lazy(() => import('./components/solicitacoes/SolicitacoesView').then(module => ({ default: module.SolicitacoesView })));
 const KanbanView = React.lazy(() => import('./components/kanban/KanbanView').then(module => ({ default: module.KanbanView })));
 const AprovacoesView = React.lazy(() => import('./components/aprovacoes/AprovacoesView').then(module => ({ default: module.AprovacoesView })));
-const CalendarioView = React.lazy(() => import('./components/calendario/CalendarioView').then(module => ({ default: module.CalendarioView })));
 const ConfiguracoesView = React.lazy(() => import('./components/configuracoes/ConfiguracoesView').then(module => ({ default: module.ConfiguracoesView })));
 const NovaDemandaModal = React.lazy(() => import('./components/solicitacoes/NovaDemandaModal').then(module => ({ default: module.NovaDemandaModal })));
 const DetalheDemandaModal = React.lazy(() => import('./components/solicitacoes/DetalheDemandaModal').then(module => ({ default: module.DetalheDemandaModal })));
@@ -314,7 +313,9 @@ export default function App() {
       const result = await apiClient.getNotifications(signal);
       if (!signal?.aborted && revision === notificationReadRevision.current) {
         setNotifications(current => notificationPageRef.current > 0
-          ? [...new Map([...result.notifications, ...current.filter(item => !result.notifications.some(fresh => fresh.id === item.id))].map(item => [item.id, item])).values()]
+          ? [...new Map([...result.notifications, ...current.filter(item =>
+            (item.type !== 'sla_risk' || (result.hasMore && item.created_at < result.notifications.at(-1)!.created_at)) &&
+            !result.notifications.some(fresh => fresh.id === item.id))].map(item => [item.id, item])).values()]
           : result.notifications);
         if (notificationPageRef.current === 0) setNotificationHasMore(result.hasMore);
         setUnreadCount(result.unreadCount);
@@ -419,7 +420,7 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const query = requestQuery(activeTab, filters, searchQuery, currentUser?.role === 'requester');
+  const query = requestQuery(activeTab, activeTab === 'calendario' && currentUser?.role === 'requester' ? {} : filters, searchQuery, currentUser?.role === 'requester');
   const queryKey = JSON.stringify([currentUser?.id, activeTab, query]);
   const listController=React.useRef<AbortController>(null);
   const refreshList = async (signal?: AbortSignal) => {
@@ -468,7 +469,7 @@ export default function App() {
   useEffect(()=>{
     if(!currentUser) return;
     if (activeTab === 'inicio') return;
-    if (currentUser.role === 'requester' && !['dashboard', 'solicitacoes'].includes(activeTab)) return;
+    if (currentUser.role === 'requester' && !['dashboard', 'solicitacoes', 'calendario'].includes(activeTab)) return;
     const controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>;
     let running=false;
@@ -821,7 +822,7 @@ export default function App() {
   const isStaff = currentUser.role !== 'requester';
   const visibleTab: NavTab = activeTab;
   const showRequestList = activeTab === 'solicitacoes' && (isStaff || !selectedRequestId);
-  const showQueueFeedback = (isStaff && activeTab !== 'inicio') || showRequestList || activeTab === 'dashboard';
+  const showQueueFeedback = (isStaff && activeTab !== 'inicio') || showRequestList || activeTab === 'dashboard' || activeTab === 'calendario';
   const requestDetail = selectedRequestId && selectedRequest?.id === selectedRequestId && <DetalheDemandaModal
     inline={!isStaff}
     initialApproval={initialApproval}
@@ -954,7 +955,7 @@ export default function App() {
               navigateStaff('solicitacoes');
             }} />}
             {activeTab === 'dashboard' && (isAdmin || currentUser.role === 'designer' || currentUser.role === 'art_director') && (
-              <MyPendingRequests
+              <MyPendingRequests role={currentUser.role}
                 key={currentUser.id}
                 detailOpen={Boolean(selectedRequestId)}
                 onSelectRequest={(id, showApproval) => {setInitialApproval(showApproval);setSelectedRequestId(id);}}
@@ -965,7 +966,7 @@ export default function App() {
                 detailOpen={Boolean(selectedRequestId)} onSelectRequest={openWorkspaceRequest}
                 notifications={notifications} notificationsLoading={notificationLoading} notificationError={notificationError}
                 openNotification={openNotification} retryNotifications={() => void refreshNotifications()} />}
-              {!isStaff && activeTab === 'inicio' && <PortalHome user={currentUser} summary={portalSummary}
+              {!isStaff && activeTab === 'inicio' && <PortalHome user={currentUser} summary={portalSummary} onSelectRequest={openWorkspaceRequest}
                 summaryError={portalSummaryError} retrySummary={() => void refreshPortalSummary()} notifications={notifications}
                 notificationsLoading={notificationLoading} notificationError={notificationError} retryNotifications={() => void refreshNotifications()}
                 openRequests={openRequesterList} navigate={navigatePortal} openNotification={openNotification} />}
@@ -974,7 +975,12 @@ export default function App() {
                 campaignId={campaign?.id} campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
                 uploadProgress={uploadProgress} onUpdate={handleUpdateRequest} />}
               {!isStaff && activeTab === 'aprovacoes' && <PortalApprovals revision={portalRevision} onOpen={id => openWorkspaceRequest(id, true)} />}
-              {!isStaff && activeTab === 'calendario' && <PortalCalendar onOpen={id => navigatePortal('calendario', id)} />}
+              {activeTab === 'calendario' && <PortalCalendar
+                requests={loadedKey === queryKey ? requests : []}
+                pending={loadedKey !== queryKey && !listError}
+                failed={Boolean(listError)}
+                onSelectRequest={openWorkspaceRequest}
+                onOpen={isStaff ? undefined : id => navigatePortal('calendario', id)} />}
               {!isStaff && activeTab === 'notificacoes' && <PortalNotifications items={notifications} unreadCount={unreadCount} error={notificationError}
                 loading={notificationLoading} retry={() => void refreshNotifications()} hasMore={notificationHasMore}
                 loadMore={() => void loadMoreNotifications()} mark={handleMarkNotificationRead} markAll={handleMarkAllNotificationsRead} open={openNotification} />}
@@ -1060,14 +1066,6 @@ export default function App() {
                 <AprovacoesView
                   requests={requests.filter(r=>!r.archived_at && canReview(currentUser,r))}
                   onSubmitApproval={handleSubmitApproval}
-                  onSelectRequest={(id) => {setInitialApproval(false);setSelectedRequestId(id);}}
-                />
-              )}
-
-              {isStaff && activeTab === 'calendario' && (
-                <CalendarioView
-                  requests={requests}
-                  departments={departments}
                   onSelectRequest={(id) => {setInitialApproval(false);setSelectedRequestId(id);}}
                 />
               )}

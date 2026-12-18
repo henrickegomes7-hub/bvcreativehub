@@ -1,3 +1,4 @@
+import { MyPendingRequests } from '../dashboard/MyPendingRequests';
 import { ArrowDownRight, CalendarDays, CircleHelp, ClipboardCheck, Layers, Plus, Radio } from 'lucide-react';
 import type { NotificationItem, RequestStatus, UserProfile } from '../../types';
 import type { PortalSummary } from '../../types/portal';
@@ -12,7 +13,7 @@ const quickActions = [
   { tab: 'nova', title: 'Criar solicitação', description: 'Envie um briefing ao time criativo.', icon: Plus },
   { tab: 'solicitacoes', title: 'Acompanhar solicitações', description: 'Confira etapas, prazos e comentários.', icon: Layers },
   { tab: 'aprovacoes', title: 'Revisar aprovações', description: 'Envie seu parecer sobre os materiais.', icon: ClipboardCheck },
-  { tab: 'calendario', title: 'Consultar calendário', description: 'Planeje suas próximas demandas.', icon: CalendarDays },
+  { tab: 'calendario', title: 'Calendário editorial', description: 'Confira campanhas e prazos de entrega.', icon: CalendarDays },
   { tab: 'ajuda', title: 'Central de Ajuda', description: 'Encontre orientações para cada etapa.', icon: CircleHelp },
 ] as const;
 
@@ -26,12 +27,13 @@ interface HomeProps {
   notificationsLoading: boolean;
   retryNotifications: () => void;
   navigate: (tab: PortalTab, id?: string) => void;
+  onSelectRequest: (id: string, approval: boolean) => void;
   openNotification: (item: NotificationItem) => void;
   openRequests: (options: { status?: RequestStatus; attention?: string }) => void;
 }
 
 export function PortalHome({ user, summary, summaryError, retrySummary, notifications, notificationError,
-  notificationsLoading, retryNotifications, navigate, openNotification, openRequests }: HomeProps) {
+  notificationsLoading, retryNotifications, navigate, openNotification, openRequests, onSelectRequest }: HomeProps) {
   const today = calendarDate(new Date());
   const campaigns = usePortalData(today, signal => apiClient.getPortalContent('campaign', {
     from: today, to: '9999-12-31', featured: 'true', limit: '3',
@@ -58,6 +60,8 @@ export function PortalHome({ user, summary, summaryError, retrySummary, notifica
 
     <PortalQuickAccess actions={quickActions} onNavigate={tab => tab === 'solicitacoes' ? openRequests({}) : navigate(tab)} />
 
+    <MyPendingRequests role={user.role} detailOpen={false}
+      onSelectRequest={onSelectRequest} />
     <div className="grid gap-4 xl:grid-cols-[.85fr_1.15fr]">
       <section aria-labelledby="portal-summary" className={portalPanel}>
         <h2 id="portal-summary" className="mb-3 text-lg font-bold">Minhas demandas</h2>

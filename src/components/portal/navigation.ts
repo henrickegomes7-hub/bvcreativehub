@@ -4,7 +4,7 @@ export const portalTabs = {
   nova: 'Nova Solicitação',
   solicitacoes: 'Minhas Solicitações',
   aprovacoes: 'Aprovações',
-  calendario: 'Calendário de Campanhas',
+  calendario: 'Calendário Editorial',
   notificacoes: 'Notificações',
   ajuda: 'Central de Ajuda',
   perfil: 'Meu Perfil',

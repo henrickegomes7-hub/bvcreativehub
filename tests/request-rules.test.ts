@@ -11,6 +11,10 @@ test('CSV preserves Unicode, separators, quotes and line breaks and protects spr
 test('briefing validation identifies exact invalid fields and accepts a legacy catalog format', () => {
   const valid = {title:'Peça',description:'Briefing',department_id:'dept-cartoes',priority:'low',format:'social_feed',deadline:'2027-01-01T12:00:00Z',estimated_hours:12,tags:['BV'],briefing:{delivery_email:'nome@example.org',delivery_whatsapp:'(11) 99999-9999'}};
   assert.deepEqual(validateRequest(valid),{});
+  const campaign = '00000000-0000-4000-8000-000000000001';
+  const linked = parseRequestInput({ ...valid, briefing: { ...valid.briefing, campaign_id: campaign } });
+  assert.equal(linked.valid && linked.data.briefing.campaign_id, campaign);
+  assert.ok(validateRequest({ ...valid, briefing: { ...valid.briefing, campaign_id: 'invalid' } }).briefing);
   assert.deepEqual(validateRequest({...valid,format:'Outdoor',briefing:{...valid.briefing,print_width:9,print_height:3,print_unit:'m'}}),{});
   assert.deepEqual(Object.keys(validateRequest({...valid,format:'Flyer / Panfleto',briefing:{...valid.briefing,print_width:0}})).sort(),
     ['briefing.print_height','briefing.print_unit','briefing.print_width']);

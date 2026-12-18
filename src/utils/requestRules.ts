@@ -89,7 +89,11 @@ export function parseRequestInput(input: unknown): RequestInputResult {
   } else if (!/^\+?[\d\s().-]+$/.test(briefing.delivery_whatsapp) || !/^\d{10,15}$/.test(briefing.delivery_whatsapp.replace(/\D/g, ''))) {
     errors['briefing.delivery_whatsapp'] = 'Informe um WhatsApp válido com DDD.';
   }
-  const allowed = new Set(['target_audience','key_message','cta_text','specs','campaign_name','delivery_email','delivery_whatsapp','mandatory_elements','reference_links','print_width','print_height','print_unit']);
+  if (briefing.campaign_id !== undefined && (typeof briefing.campaign_id !== 'string' ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(briefing.campaign_id))) {
+    errors.briefing = 'Campanha inválida.';
+  }
+  const allowed = new Set(['campaign_id','target_audience','key_message','cta_text','specs','campaign_name','delivery_email','delivery_whatsapp','mandatory_elements','reference_links','print_width','print_height','print_unit']);
   if (Object.keys(briefing).some(key=>!allowed.has(key))) errors.briefing='O briefing contém campos desconhecidos.';
   if (Object.keys(errors).length) return { valid: false, errors };
 
@@ -107,6 +111,7 @@ export function parseRequestInput(input: unknown): RequestInputResult {
     reference_links: Array.isArray(briefing.reference_links)
       ? briefing.reference_links.filter((url): url is string => typeof url === 'string').map(url => url.trim())
       : [],
+    ...(typeof briefing.campaign_id === 'string' ? { campaign_id: briefing.campaign_id } : {}),
     ...(typeof briefing.campaign_name === 'string' ? { campaign_name: briefing.campaign_name.trim() } : {}),
     ...(typeof briefing.print_width === 'number' ? { print_width: briefing.print_width } : {}),
     ...(typeof briefing.print_height === 'number' ? { print_height: briefing.print_height } : {}),

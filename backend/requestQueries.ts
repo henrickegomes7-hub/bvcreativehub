@@ -17,7 +17,9 @@ export async function getRequestHistory(requestId: string, client: Pick<Database
   return rows;
 }
 const SUMMARY = `(data - ARRAY['briefing','description','comments','approvals','versions','history'])
- || jsonb_build_object('has_review',CASE WHEN jsonb_typeof(data->'approvals') = 'array' THEN jsonb_array_length(data->'approvals')>0 ELSE false END,
+ || jsonb_build_object('campaign_name',data->'briefing'->>'campaign_name',
+ 'campaign_id',data->'briefing'->>'campaign_id',
+ 'has_review',CASE WHEN jsonb_typeof(data->'approvals') = 'array' THEN jsonb_array_length(data->'approvals')>0 ELSE false END,
  'had_changes_requested',COALESCE(data->'approvals','[]') @> '[{"decision":"changes_requested"}]',
  'adjustments_requested',COALESCE((data->'approvals'->-1->>'decision')='changes_requested' AND (data->>'status')='in_progress',false),
  'first_time_approved',(CASE WHEN data->>'current_version' ~ '^[0-9]{1,9}$' THEN (data->>'current_version')::int<=1 ELSE true END)
@@ -155,25 +157,37 @@ requestQueries.get('/requests/my-pending', requireUser, async (req: Authenticate
     return;
   }
 
+  const categories = {
+    all: 'TRUE',
+    overdue: 'deadline < NOW()',
+    due: "deadline BETWEEN NOW() AND NOW() + INTERVAL '36 hours'",
+    awaiting: "data->>'status'='client_approval' AND data->>'current_version' ~ '^[1-9][0-9]*$'",
+    review: "data->>'status' IN ('review','client_approval')",
+    adjustments: "(data->>'adjustments_requested')::boolean",
+    unassigned: "data->>'status' IN ('backlog','in_progress') AND NULLIF(data->>'assignee_id','') IS NULL",
+    mine: "((data->>'status' IN ('backlog','in_progress') AND data->>'assignee_id'=($2::uuid)::text) OR (data->>'status' IN ('review','client_approval') AND data->>'approver_id'=($2::uuid)::text))",
+  };
+  const category = req.query.category ?? 'all';
+  if (typeof category !== 'string' || !Object.hasOwn(categories, category)) {
+    res.status(400).json({ error: 'Categoria inválida.' }); return;
+  }
   try {
     const { rows } = await getPool().query(`
-      SELECT ${SUMMARY} AS data
-      FROM creative_requests
-      WHERE ${ACCESS_SQL} AND data->>'archived_at' IS NULL AND (
-        (data->>'status' IN ('backlog','in_progress') AND (
-          (($1::boolean OR $3='designer') AND data->>'assignee_id'=($2::uuid)::text)
-          OR ($1::boolean AND NULLIF(data->>'assignee_id','') IS NULL)
-        )) OR
-        (data->>'status' IN ('review','client_approval') AND (
-          (($1::boolean OR $3='art_director') AND data->>'approver_id'=($2::uuid)::text)
-          OR ($1::boolean AND NULLIF(data->>'approver_id','') IS NULL)
-        ))
+      WITH pending AS (
+        SELECT ${SUMMARY} AS data, ${deadlineSql} AS deadline, created_at, id
+        FROM creative_requests
+        WHERE ${ACCESS_SQL} AND data->>'archived_at' IS NULL AND data->>'status' <> 'approved'
+          AND ($1::boolean OR $3='requester'
+            OR ($3='designer' AND data->>'status' IN ('backlog','in_progress') AND data->>'assignee_id'=($2::uuid)::text)
+            OR ($3='art_director' AND data->>'status' IN ('review','client_approval') AND data->>'approver_id'=($2::uuid)::text))
       )
-      ORDER BY CASE WHEN data->>'deadline' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$'
-        THEN regexp_replace(data->>'deadline', '(:[0-9]{2})Z$', '\\1.000Z') END COLLATE "C" ASC NULLS LAST,
+      SELECT data, count(*) OVER()::int AS total FROM pending
+      WHERE ${categories[category as keyof typeof categories]}
+      ORDER BY deadline ASC NULLS LAST,
+        CASE data->>'priority' WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
         created_at ASC, id ASC
       LIMIT $4 OFFSET $5`, [...scope(req), pageSize + 1, page * pageSize]);
-    res.json({ requests: rows.slice(0, pageSize).map(row => row.data), hasMore: rows.length > pageSize });
+    res.json({ requests: rows.slice(0, pageSize).map(row => row.data), hasMore: rows.length > pageSize, total: rows[0]?.total ?? 0 });
   } catch {
     res.status(503).json({ error: 'Não foi possível carregar suas pendências.' });
   }
@@ -283,6 +297,33 @@ requestQueries.get('/requests/portal-approvals', requireUser, async (req: Authen
   }
 });
 
+// One reminder per recipient, deadline and stage. Only the currently relevant stage is visible.
+function reminderStage(deadline: string) {
+  return `CASE WHEN ${deadline} < NOW() THEN 'overdue'
+    WHEN ${deadline} <= NOW() + INTERVAL '12 hours' THEN 'critical'
+    WHEN ${deadline} <= NOW() + INTERVAL '36 hours' THEN 'due' END`;
+}
+
+const syncReminders = `
+  WITH scoped AS (
+    SELECT id, code, data->>'title' AS title, data->>'deadline' AS stamp, ${deadlineSql} AS deadline
+    FROM creative_requests
+    WHERE ${ACCESS_SQL} AND data->>'status' <> 'approved' AND data->>'archived_at' IS NULL
+  ), reminders AS (
+    SELECT *, ${reminderStage('deadline')} AS stage FROM scoped
+  )
+  INSERT INTO app_notifications(user_id,request_id,source_key,type,title,message)
+  SELECT $2::uuid, id, 'deadline:' || id::text || ':' || stamp || ':' || stage, 'sla_risk',
+    CASE stage WHEN 'overdue' THEN 'Prazo vencido' WHEN 'critical' THEN 'Prazo em até 12 horas' ELSE 'Prazo em até 36 horas' END,
+    code || ' · ' || COALESCE(title,'Demanda') || ' · ' ||
+      to_char(deadline AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') || ' (Brasília)'
+  FROM reminders WHERE stage IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM app_notifications prior WHERE prior.user_id=$2::uuid
+        AND prior.source_key='deadline:' || reminders.id::text || ':' || reminders.stamp || ':' || reminders.stage
+    )
+  ON CONFLICT (user_id,source_key) DO NOTHING`;
+
 requestQueries.get('/requests/notifications', requireUser, async (req: AuthenticatedRequest, res) => {
   const page = Number(req.query.page ?? 0);
   if (!Number.isInteger(page) || page < 0 || page > 10000) { res.sendStatus(400); return; }
@@ -291,8 +332,14 @@ requestQueries.get('/requests/notifications', requireUser, async (req: Authentic
     const visible = `FROM app_notifications n
        LEFT JOIN creative_requests r ON r.id=n.request_id
        LEFT JOIN app_portal_content p ON p.id=n.portal_content_id
-       WHERE n.user_id=$2 AND ((r.id IS NOT NULL AND ${ACCESS_SQL}) OR p.state='published')`;
+       WHERE n.user_id=$2 AND ((r.id IS NOT NULL AND ${ACCESS_SQL}) OR p.state='published')
+         AND (n.type <> 'sla_risk' OR (
+           r.data->>'status' <> 'approved' AND r.data->>'archived_at' IS NULL
+           AND n.source_key = 'deadline:' || r.id::text || ':' || (r.data->>'deadline') || ':' ||
+             (${reminderStage('(' + deadlineSql + ')')})
+         ))`;
     const params = scope(req);
+    if (page === 0) await pool.query(syncReminders, params);
     const list = pool.query(
       `SELECT n.id::text AS id,n.created_at::text AS created_at,
               n.request_id::text AS request_id,r.code AS request_code,

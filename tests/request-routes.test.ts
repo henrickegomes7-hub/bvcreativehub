@@ -76,7 +76,7 @@ test('request codes keep the entire database sequence and at least three digits'
 
 test('personal pending requests require a session and return a bounded page for the signed-in role', async t => {
   const user = { id: '00000000-0000-4000-8000-000000000001', role: 'designer', name: 'Ana', email: 'ana@gmail.com' };
-  const rows = Array.from({ length: 7 }, (_, index) => ({ data: { id: String(index) } }));
+  const rows = Array.from({ length: 7 }, (_, index) => ({ data: { id: String(index) }, total: 13 }));
   const query = t.mock.method(getPool(), 'query', async (sql: string, params: unknown[]) => {
     if (sql.includes('FROM app_sessions')) return { rows: [user] };
     assert.deepEqual(params, [false, user.id, user.role, 7, 6]);
@@ -87,7 +87,8 @@ test('personal pending requests require a session and return a bounded page for 
   const headers = { cookie: 'bv_hub_session=test-session' };
   const response = await fetch(`${url}?page=1`, { headers });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { requests: rows.slice(0, 6).map(row => row.data), hasMore: true });
+  assert.deepEqual(await response.json(), { requests: rows.slice(0, 6).map(row => row.data), hasMore: true, total: 13 });
+  assert.equal((await fetch(url + '?category=invalid', { headers })).status, 400);
   assert.equal((await fetch(`${url}?page=-1`, { headers })).status, 400);
   assert.equal(query.mock.calls.filter(call => !String(call.arguments[0]).includes('FROM app_sessions')).length, 1);
 });
@@ -132,6 +133,7 @@ test('admin notifications persist new requests in the notification list', async 
   };
   const query = t.mock.method(getPool(), 'query', async (sql: string) => {
     if (sql.includes('FROM app_sessions')) return { rows: [admin] };
+    if (sql.includes('INSERT INTO app_notifications')) return { rowCount: 0 };
     if (sql.startsWith('UPDATE app_notifications')) return { rowCount: 1 };
     assert.match(sql, /FROM app_notifications/);
     assert.match(sql, /ORDER BY n\.created_at DESC/);
@@ -152,7 +154,7 @@ test('admin notifications persist new requests in the notification list', async 
   });
   assert.equal(markedRead.status, 204);
   assert.match(String(query.mock.calls.at(-1)?.arguments[0]), /WHERE id=\$1 AND user_id=\$2/);
-  assert.equal(query.mock.callCount(), 4);
+  assert.equal(query.mock.callCount(), 5);
 });
 
 test('admin account updates reject role escalation and revoke sessions after a valid change', async t => {
@@ -453,4 +455,27 @@ test('duplicate warnings use only the signed-in requester and exclude archived a
   assert.ok(queries[0].includes("data->>'archived_at' IS NULL"));
   assert.ok(queries[0].includes("data->>'status' <> 'approved'"));
   assert.ok(queries[0].includes("lower($2::text)"));
+});
+
+test('deadline reminder sync uses session scope, unique stages and only runs for the newest page', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', email: 'test@example.org' };
+  const sync: string[] = [];
+  t.mock.method(getPool(), 'query', async (sql: string, params: unknown[]) => {
+    if (sql.includes('FROM app_sessions')) return { rows: [user] };
+    if (sql.includes('INSERT INTO app_notifications')) {
+      assert.deepEqual(params, [false, user.id, user.role]);
+      sync.push(sql);
+      return { rowCount: 0 };
+    }
+    assert.ok(sql.includes("n.type <> 'sla_risk'"));
+    return { rows: sql.includes('count(*)') ? [{ count: 0 }] : [] };
+  });
+  for (const page of [0, 1]) {
+    const res = await fetch(origin + '/requests/notifications?page=' + page, { headers: { cookie: 'bv_hub_session=deadline-test' } });
+    assert.equal(res.status, 200);
+  }
+  assert.equal(sync.length, 1);
+  for (const part of ['requester_id=$2', '12 hours', '36 hours', 'overdue', 'ON CONFLICT (user_id,source_key) DO NOTHING']) {
+    assert.ok(sync[0].includes(part));
+  }
 });

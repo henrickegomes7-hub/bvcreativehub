@@ -109,8 +109,8 @@ export const apiClient = {
     }),
   getRequests: (filters: Record<string,string> = {}, signal?: AbortSignal) => request<{ requests: CreativeRequest[]; total: number; nextCursor: string | null }>('/api/requests?'+new URLSearchParams(filters), {signal}),
   getRequest: (id:string, signal?: AbortSignal) => request<{request:CreativeRequest}>('/api/requests/'+id, { signal }),
-  getMyPendingRequests: (page: number, signal: AbortSignal) =>
-    request<{ requests: CreativeRequest[]; hasMore: boolean }>(`/api/requests/my-pending?page=${page}`, { signal }),
+  getMyPendingRequests: (page: number, signal: AbortSignal, category = 'all') =>
+    request<{ requests: CreativeRequest[]; hasMore: boolean; total: number }>(`/api/requests/my-pending?page=${page}&category=${encodeURIComponent(category)}`, { signal }),
   metrics: (filters:Record<string,string> = {}, signal?:AbortSignal) => request<import('../types').DashboardMetrics>('/api/requests/metrics?'+new URLSearchParams(filters),{signal}),
   invite: (email:string,role:string) => request('/api/invitations',{method:'POST',body:JSON.stringify({email,role})}),
   invitations: () => request<{invitations:any[]}>('/api/invitations'),
