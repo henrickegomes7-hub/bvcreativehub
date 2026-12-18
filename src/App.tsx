@@ -430,9 +430,22 @@ export default function App() {
     signal=signal ? AbortSignal.any([signal,queryController.signal]) : queryController.signal;
     const revision = ++requestListRevision.current;
     try {
+      if (activeTab === 'relatorios') {
+        const report = await apiClient.metrics(query, signal);
+        if (revision !== requestListRevision.current || signal.aborted) return;
+        setMetrics(report);
+        setTotal(report.totalRequests);
+        setLoadedKey(queryKey);
+        setListError('');
+        return;
+      }
       const target = ['kanban', 'calendario', 'aprovacoes', 'dashboard'].includes(activeTab)
         ? Infinity : range.current.key === queryKey ? range.current.size : pageSize;
-      const page = await readRequestRange(apiClient.getRequests, query, target, signal);
+      const staffDashboard = activeTab === 'dashboard' && currentUser?.role !== 'requester';
+      const [page, dashboard] = await Promise.all([
+        readRequestRange(apiClient.getRequests, query, target, signal),
+        staffDashboard ? apiClient.metrics(query, signal) : undefined,
+      ]);
       if (revision !== requestListRevision.current || signal.aborted) return;
       range.current = { key: queryKey, size: Math.max(pageSize, page.requests.length) };
       setLoadedKey(queryKey);
@@ -440,13 +453,14 @@ export default function App() {
       setTotal(page.total);
       setNextCursor(page.nextCursor);
       setListError('');
-      if (currentUser?.role !== 'requester') void apiClient.metrics(requestQuery('dashboard', filters, '', false), signal).then(counts=>{
+      if (dashboard) setMetrics(dashboard);
+      else if (currentUser?.role !== 'requester') void apiClient.metrics(requestQuery('dashboard', filters, '', false), signal).then(counts=>{
         if(!signal?.aborted && revision===requestListRevision.current) setMetrics(counts);
       }).catch(()=>{});
     } catch(error) {
       if(signal?.aborted || revision!==requestListRevision.current) return;
       if(error instanceof ApiError && error.status===401) setCurrentUser(null);
-      else setListError('A fila está temporariamente indisponível. Tente novamente.');
+      else setListError(activeTab === 'relatorios' ? 'Não foi possível atualizar o relatório.' : 'A fila está temporariamente indisponível. Tente novamente.');
     } finally {
       if(!signal?.aborted && revision===requestListRevision.current) setListLoading(false);
     }
@@ -921,9 +935,9 @@ export default function App() {
               <label>Desde <input aria-label="Desde" type="date" value={filters.from ? new Date(filters.from).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,from:e.target.value?new Date(e.target.value+'T00:00:00').toISOString():''})}/></label>
               <label>Até <input aria-label="Até" type="date" value={filters.to ? new Date(filters.to).toLocaleDateString('sv-SE') : ''} onChange={e=>setFilters({...filters,to:e.target.value?new Date(e.target.value+'T23:59:59.999').toISOString():''})}/></label>
               <label><input type="checkbox" checked={filters.archived==='true'} onChange={e=>setFilters({...filters,archived:e.target.checked?'true':'false'})}/> Incluir arquivadas</label>
-              <span role="status">{total} demandas encontradas</span>
+              <span role="status">{loadedKey === queryKey ? total + ' demandas encontradas' : listError ? 'Dados indisponíveis' : 'Atualizando…'}</span>
             </div>}
-            {showQueueFeedback && !showRequestList && listLoading && !requests.length && (
+            {showQueueFeedback && activeTab !== 'relatorios' && !showRequestList && listLoading && !requests.length && (
               <div className="hub-skeleton-grid" aria-label="Carregando demandas">
                 {[0, 1, 2].map((item) => (
                   <div className="hub-skeleton" key={item}>
@@ -1058,13 +1072,10 @@ export default function App() {
                 />
               )}
 
-              {isStaff && activeTab === 'relatorios' && (
-                <RelatoriosView
-                  metricsOverride={metrics}
-                  filters={query}
-                  requests={requests}
-                  departments={departments}
-                />
+              {isStaff && activeTab === 'relatorios' && !listError && (
+                loadedKey === queryKey && metrics
+                  ? <RelatoriosView metrics={metrics} filters={query} />
+                  : <PortalLoading label="Atualizando relatório" />
               )}
 
               {isAdmin && activeTab === 'configuracoes' && (

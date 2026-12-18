@@ -1,3 +1,4 @@
+import { DashboardSections } from './DashboardSections';
 import React, { useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, FileText, ArrowRight, MessageSquare } from 'lucide-react';
 import { CreativeRequest, RequestStatus, UserProfile } from '../../types';
@@ -113,7 +114,8 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
         </section>
       )}
 
-      {result.data && result.data.total > 0 && <>
+      {result.data && result.data.total > 0 && <DashboardSections account={'requester:' + currentUser.id} sections={[
+      { id: 'summary', label: 'Resumo das solicitações', content: (
       <section aria-label="Resumo das solicitações" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, filter }) => (
           <button
@@ -133,6 +135,8 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
         ))}
       </section>
 
+      ) },
+      { id: 'distribution', label: 'Distribuição das solicitações', content: (
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Distribuição das solicitações">
         <div className={portalPanel}>
           <h3 className="font-bold">Por status</h3>
@@ -154,11 +158,15 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
             <li key={category} className="flex items-center justify-between gap-3 text-sm"><span>{category}</span><strong>{count}</strong></li>)}</ul>
         </div>
       </section>
+      ) },
+      { id: 'deadlines', label: 'Indicadores de prazo', content: (
       <section className={portalPanel} aria-label="Indicadores de prazo">
         <h3 className="font-bold">Prazos de demandas abertas</h3>
         <p className={portalMuted}><strong>{result.data.upcoming}</strong> nos próximos sete dias · <strong>{result.data.overdue}</strong> vencidos</p>
       </section>
 
+      ) },
+      { id: 'recent', label: 'Prazos e solicitações recentes', content: (
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="overflow-hidden hub-panel rounded-xl border border-slate-300/80 bg-white shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E]">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
@@ -243,7 +251,8 @@ export const CollaboratorDashboardView: React.FC<CollaboratorDashboardViewProps>
           )}
         </div>
       </section>
-      </>}
+      ) },
+      ]} />}
     </div>
   );
 };

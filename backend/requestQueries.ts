@@ -183,7 +183,15 @@ requestQueries.get('/requests/metrics',requireUser,async(req:AuthenticatedReques
   try {
     const {params,where}=filter(req);
     const [rows,departments]=await Promise.all([
-      getPool().query(`SELECT ${SUMMARY} AS data FROM creative_requests WHERE ${where}`,params),
+      getPool().query(`SELECT (${SUMMARY}) || jsonb_build_object(
+        'versions', jsonb_build_array(jsonb_build_object(
+          'created_at', data->'versions'->-1->>'created_at',
+          'version_number', data->'versions'->-1->'version_number')),
+        'approvals', jsonb_build_array(jsonb_build_object(
+          'created_at', data->'approvals'->-1->>'created_at',
+          'version_number', data->'approvals'->-1->'version_number',
+          'decision', data->'approvals'->-1->>'decision'))
+      ) AS data FROM creative_requests WHERE ${where}`,params),
       getPool().query('SELECT id,name,color FROM app_departments'),
     ]);
     res.json(calculateProductivityMetrics(rows.rows.map(r=>r.data),departments.rows));

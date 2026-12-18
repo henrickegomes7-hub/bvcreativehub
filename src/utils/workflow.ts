@@ -120,20 +120,36 @@ export function calculateProductivityMetrics(
     ? Math.round(durations.reduce((sum, ms) => sum + ms, 0) / durations.length / 3_600_000 * 10) / 10
     : null;
 
-  const reviewed = completed.filter(r => r.current_version > 0 || r.has_review || r.approvals?.length);
+  const approvalDurations: number[] = [];
+  for (const request of completed) {
+    const version = request.versions?.at(-1);
+    const decision = request.approvals?.at(-1);
+    if (!version || !decision || !Number.isInteger(request.current_version) || request.current_version < 1 ||
+        version.version_number !== request.current_version || decision.version_number !== version.version_number ||
+        !['approved', 'approved_with_notes'].includes(decision.decision)) continue;
+    const elapsed = Date.parse(decision.created_at) - Date.parse(version.created_at);
+    if (Number.isFinite(elapsed) && elapsed >= 0) approvalDurations.push(elapsed);
+  }
+  const avgApprovalMinutes = approvalDurations.length
+    ? Math.round(approvalDurations.reduce((sum, ms) => sum + ms, 0) / approvalDurations.length / 60000)
+    : null;
+  const reviewed = completed.filter(r => r.current_version > 0 || (r.has_review ?? Boolean(r.approvals?.length)));
   const firstTimeApproved = reviewed.filter(r => (r.first_time_approved ?? r.current_version <= 1)
     && !r.approvals?.some(a => a.decision === 'changes_requested')).length;
   const firstTimeApprovalRate = reviewed.length ? Math.round(100 * firstTimeApproved / reviewed.length) : null;
 
-  // Requests by department
-  const requestsByDepartment = departments.map(d => {
-    const count = requests.filter(r => r.department_id === d.id).length;
-    return {
-      department: d.name,
-      count,
-      color: d.color,
-    };
-  });
+  const departmentsById = new Map(departments.map(d => [d.id, {
+    department: d.name, count: 0, completed: 0, color: d.color,
+  }]));
+  const unknown = { department: 'Sem departamento identificado', count: 0, completed: 0, color: '#64748B' };
+  for (const request of requests) {
+    const group = departmentsById.get(request.department_id) ?? unknown;
+    group.count++;
+    if (request.status === 'approved') group.completed++;
+  }
+  const requestsByDepartment = [...departmentsById.values()];
+  if (unknown.count) requestsByDepartment.push(unknown);
+  requestsByDepartment.sort((a, b) => b.count - a.count || a.department.localeCompare(b.department, 'pt-BR'));
 
   // Requests by status
   const requestsByStatus = STATUS_SEQUENCE.map(status => {
@@ -180,6 +196,8 @@ export function calculateProductivityMetrics(
     unassignedRequests: active.filter(r => !r.assignee_id).length,
     onTimeDeliveryRate,
     avgTurnaroundHours,
+    avgApprovalMinutes,
+    measuredApprovals: approvalDurations.length,
     firstTimeApprovalRate,
     requestsByDepartment,
     requestsByStatus,
@@ -190,4 +208,10 @@ export function calculateProductivityMetrics(
 
 export function formatMetric(value: number | null, unit: '%' | 'h'): string {
   return value === null ? 'Sem dados' : `${value.toLocaleString('pt-BR')}${unit}`;
+}
+
+export function approvalDuration(minutes: number | null): string {
+  if (minutes == null) return 'Sem dados';
+  if (minutes < 60) return minutes + ' min';
+  return Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0') + ' min';
 }

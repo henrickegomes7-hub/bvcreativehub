@@ -1,3 +1,4 @@
+import { DashboardSections } from './DashboardSections';
 import { WorkloadPanel } from './WorkloadPanel';
 import React from 'react';
 import { 
@@ -5,7 +6,7 @@ import {
   Department, 
   UserProfile 
 } from '../../types';
-import { formatMetric, calculateProductivityMetrics, STATUS_LABELS, STATUS_COLORS } from '../../utils/workflow';
+import { approvalDuration, formatMetric, calculateProductivityMetrics, STATUS_LABELS, STATUS_COLORS } from '../../utils/workflow';
 import { getSlaStatus } from '../../utils/sla';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -111,6 +112,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
+      <DashboardSections account={'staff:' + currentUser.id} sections={[
+      { id: 'attention', label: 'Pendências', content: (
       <section aria-labelledby="dashboard-attention" className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -140,7 +143,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      ) },
+      { id: 'summary', label: 'Indicadores de entrega', content: (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Card 1: Total Demandas */}
         <div className="hub-panel rounded-2xl border border-slate-300/80 bg-white p-5 shadow-sm dark:border-[#1F3057] dark:bg-[#0E172E]">
           <div className="flex items-center justify-between">
@@ -179,41 +184,48 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Tempo médio de entrega: {formatMetric(metrics.avgTurnaroundHours, 'h')}
           </p>
         </div>
+        <div className="hub-panel space-y-2 rounded-xl border border-[var(--bv-border)] bg-[var(--bv-card)] p-5">
+          <h3 className="text-sm font-semibold">Tempo médio de aprovação</h3>
+          <p className="text-3xl font-bold">{approvalDuration(metrics.avgApprovalMinutes)}</p>
+          <p className="text-xs text-[var(--bv-text-muted)]">Do envio da versão final ao parecer favorável. Base de {metrics.measuredApprovals} de {metrics.completedRequests} entregas.</p>
+        </div>
       </div>
-
+      ) },
+      { id: 'workload', label: 'Carga e retrabalho', content: (
       <WorkloadPanel requests={requests} users={users} onSelect={onSelectRequest} />
 
-      {/* Main Charts Row */}
+      ) },
+      { id: 'charts', label: 'Departamentos e etapas', content: (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Chart: Demandas por Departamento */}
         <div className="lg:col-span-2 hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-300/80 dark:border-[#1F3057] shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Volume por Departamento Solicitante</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Distribuição das demandas do Grupo BV</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ranking de departamentos</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Em ordem de volume de solicitações</p>
             </div>
             <span className="text-xs text-slate-400 font-mono">Total: {requests.length}</span>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="max-h-96 overflow-y-auto"><div className="w-full" style={{ height: Math.max(256, metrics.requestsByDepartment.length * 38) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.requestsByDepartment} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--bv-border)" />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--bv-text-muted)' }} />
-                <YAxis dataKey="department" type="category" width={120} tick={{ fontSize: 11, fill: 'var(--bv-text-muted)' }} />
+                <YAxis dataKey="department" interval={0} type="category" width={120} tick={{ fontSize: 11, fill: 'var(--bv-text-muted)' }} />
                 <Tooltip
                   itemStyle={{ color: "#fff" }}
                   contentStyle={{ backgroundColor: '#172F62', borderRadius: '8px', border: '1px solid #1F3057', color: '#fff', fontSize: '12px' }}
                   cursor={{ fill: 'rgba(23,47,98, 0.08)' }}
                 />
-                <Bar dataKey="count" name="Demandas" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="count" label={{ position: "right", fill: "var(--bv-text)", fontSize: 12 }} name="Demandas" radius={[0, 4, 4, 0]}>
                   {metrics.requestsByDepartment.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color || '#172F62'} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </div></div>
         </div>
 
         {/* Right Chart: Pipeline por Status */}
@@ -261,8 +273,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Critical SLA & Urgent Demands Banner */}
-      {criticalSlaRequests.length > 0 && (
+      ) },
+      { id: 'deadlines', label: 'Prazos críticos', content: criticalSlaRequests.length === 0 ? (
+        <p className="hub-panel rounded-xl border border-[var(--bv-border)] bg-[var(--bv-card)] p-4 text-sm">Nenhuma demanda aberta com prazo crítico ou vencido no período.</p>
+      ) : (
         <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-900/50 flex items-center justify-between">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
@@ -306,7 +320,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ))}
           </div>
         </div>
-      )}
+      ) },
+      ]} />
     </div>
   );
 };

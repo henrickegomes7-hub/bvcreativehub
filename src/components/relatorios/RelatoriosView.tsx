@@ -1,42 +1,27 @@
 import React from 'react';
-import { CreativeRequest, Department, UserProfile } from '../../types';
-import { formatMetric, calculateProductivityMetrics } from '../../utils/workflow';
+import type { DashboardMetrics } from '../../types';
+import { formatMetric } from '../../utils/workflow';
+import { executiveCsv, executiveReport } from '../../utils/executiveReport';
+import { ExecutiveSummary } from './ExecutiveSummary';
 import { Button } from '../ui/Button';
-import { 
-  BarChart, 
-  Bar, 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer, 
-  Legend, 
-  PieChart, 
-  Pie, 
-  Cell 
-} from 'recharts';
-import { BarChart3, Download, Printer, TrendingUp, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { BarChart3, Download, Printer } from 'lucide-react';
 
 interface RelatoriosViewProps {
-  metricsOverride?: import('../../types').DashboardMetrics;
-  filters: Record<string,string>;
-  requests: CreativeRequest[];
-  departments: Department[];
+  metrics: DashboardMetrics;
+  filters: Record<string, string>;
 }
 
-export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
-  metricsOverride,
-  filters,
-  requests,
-  departments,
-}) => {
-  const metrics = metricsOverride ?? calculateProductivityMetrics(
-    requests,
-    departments.map((d) => ({ id: d.id, name: d.name, color: d.color }))
-  );
-
+export function RelatoriosView({ metrics, filters }: RelatoriosViewProps) {
+  const report = React.useMemo(() => executiveReport(metrics, filters), [metrics, filters.from, filters.to, filters.archived]);
+  const downloadSummary = () => {
+    const file = new Blob([executiveCsv(report)], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'bv-resumo-executivo-' + new Date().toLocaleDateString('sv-SE') + '.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
   const designerStats = metrics.requestsByAssignee ?? [];
 
   const handleExportCsv = () => window.location.assign('/api/requests/export?'+new URLSearchParams(filters));
@@ -48,7 +33,7 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="hub-panel bg-white dark:bg-[#0E172E] rounded-xl p-5 border border-slate-200 dark:border-[#1F3057] shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
@@ -63,27 +48,30 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="sm" onClick={downloadSummary} icon={<Download className="size-4" />}>
+            Resumo CSV
+          </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handlePrint}
             icon={<Printer className="w-3.5 h-3.5" />}
           >
-            Imprimir Relatório
+            Imprimir / Salvar PDF
           </Button>
           <Button
-            variant="primary"
+            variant="outline"
             size="sm"
             onClick={handleExportCsv}
             icon={<Download className="w-3.5 h-3.5" />}
           >
-            Exportar CSV
+            Demandas CSV
           </Button>
         </div>
       </div>
 
-      {/* 4 Scorecards */}
+      <ExecutiveSummary report={report} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="hub-panel bg-white dark:bg-[#0E172E] p-4 rounded-xl border border-slate-200 dark:border-[#1F3057] shadow-xs">
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cumprimento de SLA</span>

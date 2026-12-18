@@ -1,0 +1,21 @@
+#executive-print { display: none; }
+@media print {
+  html:has(#executive-print), body:has(#executive-print) {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    color-scheme: light;
+  }
+  body:has(#executive-print) > :not(#executive-print) { display: none !important; }
+  #executive-print { display: block; color: #172f62; font: 10pt/1.35 Arial, sans-serif; }
+  #executive-print header { display: flex; justify-content: space-between; border-bottom: 2pt solid; padding-bottom: 6pt; }
+  #executive-print h1 { font-size: 19pt; margin: 8pt 0 2pt; font-weight: bold; }
+  #executive-print h2 { break-after: avoid; font-weight: bold; font-size: 12pt; margin: 12pt 0 4pt; }
+  #executive-print dl { margin: 10pt 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4pt; }
+  #executive-print dl div { padding: 4pt; border: 1pt solid #ccd5df; break-inside: avoid; }
+  #executive-print dt, #executive-print p { font-size: 9pt; }
+  #executive-print dd { font-size: 13pt; font-weight: bold; }
+  #executive-print table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+  #executive-print tr { break-inside: avoid; }
+  #executive-print :is(th, td) { padding: 3pt; text-align: left; border-bottom: 1pt solid #ccd5df; overflow-wrap: anywhere; }
+}

@@ -208,8 +208,10 @@ export interface DashboardMetrics {
   unassignedRequests: number;
   onTimeDeliveryRate: number | null;
   avgTurnaroundHours: number | null;
+  avgApprovalMinutes: number | null;
+  measuredApprovals: number;
   firstTimeApprovalRate: number | null;
-  requestsByDepartment: { department: string; count: number; color: string }[];
+  requestsByDepartment: { department: string; count: number; completed: number; color: string }[];
   requestsByStatus: { status: string; count: number; label: string; color: string }[];
   requestsByAssignee?: { name: string; concluidas: number; emAndamento: number }[];
   weeklyThroughput: { day: string; criadas: number; concluidas: number }[];
