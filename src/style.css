@@ -6,15 +6,15 @@
 }
 
 @utility text-slate-700 {
-  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+  html:where(:not(.dark)) & { color: var(--bv-blue); }
 }
 
 @utility text-slate-800 {
-  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+  html:where(:not(.dark)) & { color: var(--bv-blue); }
 }
 
 @utility text-slate-900 {
-  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+  html:where(:not(.dark)) & { color: var(--bv-blue); }
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
