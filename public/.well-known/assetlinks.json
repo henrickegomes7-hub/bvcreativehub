@@ -1,0 +1,14 @@
+[
+  {
+    "target": {
+      "sha256_cert_fingerprints": [
+        "E9:04:08:92:80:92:D6:CC:8C:61:B9:9B:53:04:9B:9E:EF:F4:06:C0:22:66:E5:04:8E:3E:D9:D0:78:84:81:67"
+      ],
+      "namespace": "android_app",
+      "package_name": "br.com.bvcreativehub.app"
+    },
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ]
+  }
+]

@@ -4,8 +4,15 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const version = process.env.VERCEL_GIT_COMMIT_SHA || new Date().toISOString();
   return {
-    plugins: [react(), tailwindcss()],
+    define: { 'import.meta.env.VITE_BUILD_VERSION': JSON.stringify(version) },
+    plugins: [react(), tailwindcss(), {
+      name: 'published-version',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'app-version.json', source: JSON.stringify({ version }) });
+      },
+    }],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
