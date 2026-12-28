@@ -1,32 +1,5 @@
 import { randomBytes } from 'node:crypto';
 
-export async function sendAuthMail(to: string, subject: string, body: string, html?: string): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const sender = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey && !sender) return sendMail(to, subject, body, html);
-  if (!apiKey || !sender) throw new Error('MAIL_NOT_CONFIGURED');
-  if ([to, sender].some(value => /[\r\n]/.test(value))) throw new Error('INVALID_RECIPIENT');
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    signal: AbortSignal.timeout(10000),
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: `BV Creative Hub <${sender}>`,
-      to: [to],
-      subject,
-      text: body,
-      html,
-    }),
-  });
-  if (!response.ok) {
-    throw Object.assign(new Error('Resend rejected the email'), { code: `MAIL_RESEND_HTTP_${response.status}` });
-  }
-}
-
 function encodeMailPart(type: 'plain' | 'html', content: string): string {
   const lines = Buffer.from(content, 'utf8').toString('base64').match(/.{1,76}/g) ?? [];
   return [

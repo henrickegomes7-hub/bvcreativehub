@@ -16,7 +16,7 @@ import {
   createSession,
   sessionCookie,
 } from './auth.js';
-import { sendAuthMail } from './mail.js';
+import { sendMail } from './mail.js';
 import { PASSWORD_RESET_EXPIRY_MINUTES, passwordResetEmail } from './passwordResetEmail.js';
 import { logAuthEvent } from './audit.js';
 import { type DatabaseClient, databaseErrorCode, ensureDatabaseSchema, getPool, isDatabaseConfigured } from './database.js';
@@ -115,7 +115,7 @@ authRouter.post('/auth/registration/request', authLimiter, async (req, res) => {
     if (result.rowCount) {
       url.hash = new URLSearchParams({ confirmar: token, email }).toString();
       try {
-        await sendAuthMail(email, 'Confirme seu e-mail | BV Creative Hub',
+        await sendMail(email, 'Confirme seu e-mail | BV Creative Hub',
           `Abra este link para confirmar seu e-mail e criar a senha da sua conta no BV Creative Hub:\n\n${url}\n\nO link vale por 30 minutos. Se você não solicitou o cadastro, ignore esta mensagem.`);
       } catch (error) {
         await getPool().query('DELETE FROM app_registration_verifications WHERE token_hash = $1', [tokenHash]).catch(() => undefined);
@@ -332,7 +332,7 @@ authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) =>
 
       try {
         const message = passwordResetEmail(code);
-        await sendAuthMail(user.email, message.subject, message.text, message.html);
+        await sendMail(user.email, message.subject, message.text, message.html);
       } catch (error) {
         const mailCodes = ['MAIL_NOT_CONFIGURED', 'INVALID_RECIPIENT', 'MAIL_REFRESH_TOKEN_INVALID',
           'MAIL_OAUTH_CLIENT_INVALID', 'MAIL_AUTH_FAILED', 'MAIL_SEND_FAILED'];
