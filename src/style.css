@@ -5,6 +5,18 @@
   --font-mono: var(--bv-body-font);
 }
 
+@utility text-slate-700 {
+  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+}
+
+@utility text-slate-800 {
+  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+}
+
+@utility text-slate-900 {
+  &:where(:root:not(.dark) *) { color: var(--bv-blue); }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -26,7 +38,7 @@
     --bv-card-subtle: #F8FAFC;
     --bv-border: #E2E8F0;
     --bv-border-subtle: #EDF2F7;
-    --bv-text: #0F172A;
+    --bv-text: var(--bv-blue);
     --bv-text-muted: #64748B;
     --bv-sidebar: #05163D;
     --bv-sidebar-hover: #082463;

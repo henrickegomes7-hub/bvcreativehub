@@ -865,7 +865,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-dvh bg-[#EEF2F7] dark:bg-[#070c16] text-[#171A19] dark:text-[#F8FAFC] overflow-hidden transition-colors duration-200">
+    <div className="flex h-dvh bg-[#EEF2F7] dark:bg-[#070c16] text-[var(--bv-text)] dark:text-[#F8FAFC] overflow-hidden transition-colors duration-200">
       {isOffline && (
         <div role="status" className="fixed inset-x-3 top-3 z-[100] rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 shadow-lg dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
           Você está offline. Os dados exibidos podem estar desatualizados.

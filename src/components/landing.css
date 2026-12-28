@@ -1,6 +1,6 @@
 .bv-landing {
   --paper: #fffcf6;
-  --ink: #132743;
+  --ink: var(--bv-blue);
   --sub: #425267;
   --green: var(--bv-green);
   --accent: #a54512;
