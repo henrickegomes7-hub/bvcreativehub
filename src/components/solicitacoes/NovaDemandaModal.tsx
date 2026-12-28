@@ -560,7 +560,7 @@ function RequestForm({ source, isOpen, onClose, departments, currentUser, reques
       </form>
   );
   if (inline) return <section className="request-dialog mx-auto max-w-4xl space-y-4">
-    <h2 className="text-2xl font-bold tracking-tight">Envie seu briefing</h2>
+    <h2 className="text-2xl font-bold">Envie seu briefing</h2>
     {formContent}
   </section>;
   return <Modal isOpen={isOpen} onClose={closeForm}

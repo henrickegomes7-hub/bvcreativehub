@@ -44,7 +44,7 @@ export const AprovacoesView: React.FC<AprovacoesViewProps> = ({
             <span className="p-1.5 bg-blue-50 dark:bg-[#172F62]/30 text-[#172F62] dark:text-blue-300 rounded-md">
               <ShieldCheck className="w-4 h-4" />
             </span>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               Portal de Aprovações & Qualidade Criativa
             </h2>
           </div>

@@ -83,7 +83,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
             </span>
             <span className="text-xs font-semibold text-[#F8FAFC]">Brand Asset Center BV</span>
           </div>
-          <h2 className="text-xl font-bold tracking-tight text-white">
+          <h2 className="text-xl font-bold text-white">
             Identidade Visual Oficial do Grupo BV
           </h2>
           <p className="text-xs text-white/90 mt-1 max-w-xl">

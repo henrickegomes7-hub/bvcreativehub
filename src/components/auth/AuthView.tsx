@@ -215,7 +215,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             : <Moon className="h-4 w-4" />}
         </button>
         <BrandLogo variant="white" className="mx-auto mb-5" width="clamp(104px, 16vmin, 136px)" priority />
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         <p className={`mt-2 text-sm leading-relaxed ${muted}`}>{description}</p>
 
         {!configured && (

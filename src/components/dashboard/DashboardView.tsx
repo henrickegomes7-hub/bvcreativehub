@@ -85,7 +85,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-start gap-4">
             <BrandLogo type="symbol" variant="white" width={58} />
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-white">
+              <h2 className="text-2xl font-bold text-white">
                 Olá, {currentUser.name.trim().split(/\s+/)[0]}
               </h2>
               <p className="text-xs text-white/90 mt-1 max-w-xl">

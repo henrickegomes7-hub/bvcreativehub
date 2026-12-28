@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="order-1 flex min-w-32 flex-1 md:min-w-0 items-center gap-2 sm:gap-6">
         <BrandLogo type="symbol" theme={theme} size="small" className="md:hidden" />
         <div className="min-w-0">
-          <h1 className="break-words text-sm min-[360px]:text-base leading-tight font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
+          <h1 className="break-words text-sm min-[360px]:text-base leading-tight font-bold text-slate-900 dark:text-white sm:text-xl">{activeTabTitle}</h1>
         </div>
 
         {notificationError && (

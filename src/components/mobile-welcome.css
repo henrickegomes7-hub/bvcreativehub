@@ -22,7 +22,7 @@
 .bv-welcome svg { width: 18px; height: 18px; flex-shrink: 0; }
 .bv-welcome-main { display: flex; flex: 1; min-height: 0; flex-direction: column; padding-top: clamp(20px, 4svh, 40px); }
 .bv-welcome-copy { position: relative; z-index: 2; flex-shrink: 0; }
-.bv-welcome-copy h1 { font-size: clamp(36px, min(11.8vw, 6.5svh), 54px); letter-spacing: -.055em; font-weight: 800; line-height: .97; }
+.bv-welcome-copy h1 { font-size: clamp(36px, min(11.8vw, 6.5svh), 54px); font-weight: 800; line-height: 1.17; }
 .bv-welcome-copy em { color: var(--welcome-green); font-style: normal; }
 .bv-welcome-copy p { max-width: 35ch; margin-top: clamp(12px, 2svh, 22px); font-size: clamp(12px, 3.5vw, 15px); line-height: 1.42; }
 .bv-welcome-art { flex: 1; min-height: 100px; position: relative; isolation: isolate; margin-inline: -22px; }

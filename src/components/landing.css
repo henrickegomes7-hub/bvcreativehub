@@ -28,7 +28,7 @@
 .bv-register { border-radius:999px; background:var(--green); color:#132743; padding:10px 18px; white-space:nowrap; }
 .bv-hero { display:grid; grid-template-columns:1.04fr 1fr; padding-inline:clamp(18px,5vw,80px); gap:12px; }
 .bv-intro { align-self:center; padding-block:40px 64px; }
-.bv-intro h1 { font-size:clamp(46px,5.8vw,94px); font-weight:800; letter-spacing:-.065em; line-height:1.04; }
+.bv-intro h1 { font-size:clamp(46px,5.8vw,94px); font-weight:800; line-height: 1.17; }
 .bv-intro em { color:var(--accent); font-style:normal; }
 .bv-intro p { max-width:40ch; margin:22px 0 28px; line-height:1.65; color:var(--sub); }
 .bv-cta { border-radius:999px; padding:14px 24px; background:var(--ink); color:var(--paper); font-weight:700; }
@@ -68,7 +68,7 @@
     gap: 12px;
   }
   .bv-opening .bv-intro { padding: 0; }
-  .bv-opening .bv-intro h1 { font-size: clamp(2.55rem, 11.25vw, 4.05rem); line-height: .99; }
+  .bv-opening .bv-intro h1 { font-size: clamp(2.55rem, 11.25vw, 4.05rem); line-height: 1.17; }
   .bv-opening .bv-intro em { color: var(--green); }
   .bv-opening .bv-intro p { margin: 12px 0 0; color: #dae5f3; font-size: .88rem; line-height: 1.45; }
   .bv-hero .bv-intro .bv-cta, .bv-hero .bv-disc { display: none; }
@@ -123,8 +123,7 @@
 .bv-closing h2 {
   font-size: clamp(38px, 5.8vw, 96px);
   font-weight: 800;
-  letter-spacing: -.065em;
-  line-height: 1.04;
+  line-height: 1.17;
   text-wrap: balance;
 }
 .bv-stage h2 { margin: 18px 0 14px; }
@@ -154,7 +153,6 @@
   gap: 12px;
   font-size: clamp(19px, 2.25vw, 31px);
   font-weight: 800;
-  letter-spacing: -.04em;
   line-height: 1.2;
 }
 .bv-stage-example dt {

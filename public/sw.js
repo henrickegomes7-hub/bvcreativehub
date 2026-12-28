@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bv-hub-v5-brand-20261218';
+const CACHE_NAME = 'bv-hub-v6-typography';
 const navigationPaths = new Set(['/', '/politica-de-privacidade', '/termos-de-servico']);
 const brandFiles = new Set([
   'logos/bv-creative-hub-blue.png', 'logos/bv-creative-hub-white.png',
@@ -41,7 +41,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3', 'bv-hub-v4'].includes(key)).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3', 'bv-hub-v4', 'bv-hub-v5-brand-20261218'].includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });

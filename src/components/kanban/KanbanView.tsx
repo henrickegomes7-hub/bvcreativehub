@@ -111,7 +111,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
               <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-200 dark:border-[#1F3057]">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: colColor }} />
-                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-tight">
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {STATUS_LABELS[colStatus]}
                   </h3>
                 </div>

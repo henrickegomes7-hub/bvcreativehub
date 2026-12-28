@@ -10,9 +10,8 @@
 
 .portal-hero-title {
   font-size: clamp(2.25rem, 5.5vw, 4.6rem);
-  line-height: 1.03;
+  line-height: 1.17;
   font-weight: 800;
-  letter-spacing: -.06em;
 }
 
 .portal-hero-art { position: absolute; inset: 0; pointer-events: none; }

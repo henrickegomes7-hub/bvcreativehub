@@ -15,5 +15,12 @@
   --bv-heading-font: Barricada, sans-serif;
   font-synthesis-weight: none;
 }
-body { font-family: var(--bv-body-font); }
-h1, h2, h3, h4, h5, h6 { font-family: var(--bv-heading-font); }
+body {
+  font-family: var(--bv-body-font);
+  word-spacing: 0.035em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--bv-heading-font);
+  letter-spacing: 0.018em;
+  word-spacing: 0.16em;
+}

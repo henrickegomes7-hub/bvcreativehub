@@ -7,7 +7,7 @@ export const portalMuted = 'text-sm text-[var(--bv-text-muted)]';
 
 export function PortalHeading({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="space-y-1">
-    <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+    <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
     {children && <p className={portalMuted}>{children}</p>}
   </div>;
 }
