@@ -7,7 +7,7 @@ const brandFiles = new Set([
   'icons/icon-192x192.png', 'icons/icon-512x512.png', 'icons/icon-1024x1024.png',
   'icons/maskable-192x192.png', 'icons/maskable-512x512.png', 'icons/monochrome-192x192.png',
 ].map(path => '/brand/' + path + '?v=20261218'));
-const publicFiles = ['/', '/404.html', '/manifest.webmanifest', '/favicon.ico', '/assets/bv-estudio.png', ...brandFiles];
+const publicFiles = ['/assets/typography/brand.css', '/assets/typography/barricada-regular.ttf', '/assets/typography/baloo2-bold.ttf', '/', '/404.html', '/manifest.webmanifest', '/favicon.ico', '/assets/bv-estudio.png', ...brandFiles];
 
 function canCache(response) {
   return response.ok && !response.redirected

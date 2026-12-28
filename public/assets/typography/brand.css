@@ -1,0 +1,19 @@
+@font-face {
+  font-family: Barricada;
+  src: url("./barricada-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("./baloo2-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --bv-body-font: "Baloo 2", sans-serif;
+  --bv-heading-font: Barricada, sans-serif;
+  font-synthesis-weight: none;
+}
+body { font-family: var(--bv-body-font); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--bv-heading-font); }

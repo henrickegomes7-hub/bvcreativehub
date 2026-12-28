@@ -73,7 +73,7 @@
   .dark .mobile-glass-dock button[aria-current] { color: #fff; }
   .mobile-glass-dock button svg { width: 21px; height: 21px; }
   .mobile-glass-dock button[aria-current] svg { stroke-width: 2.6; }
-  .mobile-glass-badge { position: absolute; top: -5px; left: 72%; border-radius: 999px; padding-inline: 4px; background: #d26c00; color: #101b32; font: 800 9px/15px Inter, sans-serif; }
+  .mobile-glass-badge { position: absolute; top: -5px; left: 72%; border-radius: 999px; padding-inline: 4px; background: #d26c00; color: #101b32; font: 800 9px/15px var(--bv-body-font); }
   .hub-workspace { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
   .hub-workspace .request-actions { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .hub-dialog .request-actions { bottom: 0; }

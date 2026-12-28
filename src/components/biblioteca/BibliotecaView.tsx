@@ -169,7 +169,7 @@ export const BibliotecaView: React.FC<BibliotecaViewProps> = ({
                   ) : asset.category === 'typography' ? (
                     <div className="text-center">
                       <Type className="w-8 h-8 text-[#172F62] dark:text-[#B4C70E] mx-auto mb-1" />
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Inter & Plus Jakarta</span>
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Barricada & Baloo 2</span>
                     </div>
                   ) : (
                     <FileText className="w-10 h-10 text-[#172F62] dark:text-[#B4C70E]" />

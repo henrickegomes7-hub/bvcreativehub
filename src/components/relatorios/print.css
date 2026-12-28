@@ -7,7 +7,7 @@
     color-scheme: light;
   }
   body:has(#executive-print) > :not(#executive-print) { display: none !important; }
-  #executive-print { display: block; color: #172f62; font: 10pt/1.35 Arial, sans-serif; }
+  #executive-print { display: block; color: #172f62; font: 10pt/1.35 var(--bv-body-font); }
   #executive-print header { display: flex; justify-content: space-between; border-bottom: 2pt solid; padding-bottom: 6pt; }
   #executive-print h1 { font-size: 19pt; margin: 8pt 0 2pt; font-weight: bold; }
   #executive-print h2 { break-after: avoid; font-weight: bold; font-size: 12pt; margin: 12pt 0 4pt; }
