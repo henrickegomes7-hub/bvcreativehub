@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import * as webpush from 'web-push';
+import { allowedPushEndpoint } from './pushDestination.js';
 import { canAccessAdmin, requireAdmin, requireUser, type AuthenticatedRequest } from './auth.js';
 import { type DatabaseClient, getPool } from './database.js';
 import { canReviewOwnMaterial, parseRequestInput, REQUIRED_CHECKLIST } from '../src/utils/requestRules.js';
@@ -19,20 +20,19 @@ const STATUS_LABELS: Record<string,string> = {
   approved:'Concluído e aprovado',
 };
 
-async function sendStatusPush(requesterId:string,requestId:string,code:string,title:string,status:string) {
+async function sendStatusPush(requesterId:string,requestId:string) {
   try {
     const pool=getPool();
     const config=(await pool.query('SELECT public_key,private_key FROM app_push_config WHERE id=1')).rows[0];
     if(!config) return;
-    webpush.setVapidDetails(process.env.APP_URL || 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
+    webpush.setVapidDetails(process.env.APP_URL?.startsWith('https://') ? process.env.APP_URL : 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
     const subscriptions=(await pool.query(
-      'SELECT endpoint,p256dh,auth FROM app_push_subscriptions WHERE user_id=$1',
+      'SELECT s.endpoint,s.p256dh,s.auth FROM app_push_subscriptions s JOIN app_users u ON u.id=s.user_id WHERE u.active AND u.id=$1',
       [requesterId],
-    )).rows;
-    const label=STATUS_LABELS[status] || status;
+    )).rows.filter(row => allowedPushEndpoint(row.endpoint));
     const payload=JSON.stringify({
-      title:`${code} - ${label}`,
-      message:`A demanda "${title}" mudou de etapa.`,
+      title:'BV Creative Hub',
+      message:'Uma demanda mudou de etapa. Entre no Hub para consultar.',
       requestId,
     });
     const results = await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
@@ -54,21 +54,22 @@ async function sendStatusPush(requesterId:string,requestId:string,code:string,ti
   }
 }
 
-async function sendNewRequestPush(requestId:string,code:string,title:string,requesterName:string) {
+async function sendNewRequestPush(requestId:string) {
   try {
     const pool=getPool();
     const config=(await pool.query('SELECT public_key,private_key FROM app_push_config WHERE id=1')).rows[0];
     if(!config) return;
-    webpush.setVapidDetails(process.env.APP_URL || 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
+    webpush.setVapidDetails(process.env.APP_URL?.startsWith('https://') ? process.env.APP_URL : 'mailto:support@bvcreativehub.com',config.public_key,config.private_key);
     const subscriptions=(await pool.query(
       `SELECT s.endpoint,s.p256dh,s.auth
        FROM app_push_subscriptions s
        JOIN app_users u ON u.id=s.user_id
-       WHERE u.role='admin' AND u.active=true`,
-    )).rows;
+       WHERE u.role='admin' AND u.active=true AND u.email=$1`,
+      [process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? ''],
+    )).rows.filter(row => allowedPushEndpoint(row.endpoint));
     const payload=JSON.stringify({
-      title:`Nova demanda ${code}`,
-      message:`${requesterName} enviou "${title}".`,
+      title:'BV Creative Hub',
+      message:'Uma nova demanda está disponível no Hub.',
       requestId,
     });
     const results = await Promise.allSettled(subscriptions.map(subscription=>webpush.sendNotification({
@@ -108,7 +109,8 @@ requestsRouter.post('/push/subscribe',requireUser,async(req:AuthenticatedRequest
   if(!req.user){res.status(401).json({error:'Faça login para continuar.'});return;}
   const subscription=req.body?.subscription;
   const keys=subscription?.keys;
-  if(typeof subscription?.endpoint!=='string' || typeof keys?.p256dh!=='string' || typeof keys?.auth!=='string'){
+  if(!allowedPushEndpoint(subscription?.endpoint) || typeof keys?.p256dh!=='string' ||
+    !/^[A-Za-z0-9_-]{87}$/.test(keys.p256dh) || typeof keys.auth!=='string' || !/^[A-Za-z0-9_-]{22}$/.test(keys.auth)){
     res.status(400).json({error:'Dados de notificação inválidos.'});return;
   }
   try {
@@ -220,7 +222,7 @@ requestsRouter.post('/requests', requireUser, async (req: AuthenticatedRequest, 
         [req.user.id, requestId, `request:${requestId}:created`, data.title],
       );
       await client.query('COMMIT');
-      await sendNewRequestPush(requestId,data.code,data.title,req.user.name);
+      await sendNewRequestPush(requestId);
       res.status(201).json({ request: data });
     } catch (error) {
       await client.query('ROLLBACK');
@@ -263,6 +265,11 @@ requestsRouter.patch('/requests/:id', requireUser, async (req: AuthenticatedRequ
     if (!existing) {
       await client.query('ROLLBACK');
       res.status(404).json({ error: 'Solicitação não encontrada ou sem permissão.' });
+      return;
+    }
+    if (req.body.expected_updated_at !== undefined && existing.data.updated_at !== req.body.expected_updated_at) {
+      await client.query('ROLLBACK');
+      res.status(409).json({ error: 'A solicitação mudou durante a edição. Copie suas alterações e reabra a solicitação.' });
       return;
     }
     const before = Object.fromEntries(
@@ -369,7 +376,7 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       data.comments=[...(data.comments??[]),{id:commentId,request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),is_adjustment:body.is_adjustment === true,resolved:false,version_number:data.current_version,created_at:now}];
     } else if(action==='assignee' || action==='approver'){
       if(!canAccessAdmin(req)){await reject(403,'Somente a administração pode delegar responsabilidades.');return;}
-      if (Object.hasOwn(body, 'expected') && (data.status === 'approved' || (data[action + '_id'] ?? null) !== body.expected)) {
+      if (data.status === 'approved' || (Object.hasOwn(body, 'expected') && (data[action + '_id'] ?? null) !== body.expected)) {
         await reject(409, 'A demanda foi concluída ou a atribuição mudou. Atualize a fila.'); return;
       }
       const field=action==='assignee'?'assigneeId':'approverId';
@@ -502,7 +509,7 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
     const history = await getRequestHistory(id, client);
     await client.query('COMMIT');
     if(action==='status'){
-      void sendStatusPush(data.requester_id,id,data.code,data.title,data.status);
+      void sendStatusPush(data.requester_id,id);
     }
     res.json({request:{ ...data, history }});
   }catch{failed=true;res.status(503).json({error:'Não foi possível salvar a alteração. Tente novamente.'});}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bv-hub-v6-typography';
+const CACHE_NAME = 'bv-hub-v7-public-pages';
 const navigationPaths = new Set(['/', '/politica-de-privacidade', '/termos-de-servico']);
 const brandFiles = new Set([
   'logos/bv-creative-hub-blue.png', 'logos/bv-creative-hub-white.png',
@@ -27,7 +27,7 @@ async function refreshPublicFile(cache, path) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(publicFiles.map(path => refreshPublicFile(cache, path)));
+    await Promise.all(Array.from(new Set([...publicFiles, ...navigationPaths]), path => refreshPublicFile(cache, path)));
     // Cache the current public entry points before replacing an older offline shell.
     const shell = await cache.match('/');
     if (!shell) throw new Error('Página inicial indisponível');
@@ -41,7 +41,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3', 'bv-hub-v4', 'bv-hub-v5-brand-20261218'].includes(key)).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => ['bv-hub-v2', 'bv-hub-v3', 'bv-hub-v4', 'bv-hub-v5-brand-20261218', 'bv-hub-v6-typography'].includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });

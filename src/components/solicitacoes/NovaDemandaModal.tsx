@@ -25,7 +25,7 @@ interface NovaDemandaModalProps {
   onDirtyChange?: (dirty: boolean) => void;
   uploadProgress?: { current: number; total: number };
   onCreate: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, files: File[], key?: string) => Promise<void>;
-  onUpdate: (id: string, data: CreativeRequestEditableFields) => Promise<void>;
+  onUpdate: (id: string, data: CreativeRequestEditableFields, expectedUpdatedAt: string) => Promise<void>;
 }
 
 function toLocalDateTime(value: string): string {
@@ -276,7 +276,7 @@ function RequestForm({ source, isOpen, onClose, departments, currentUser, reques
     sending.current = true;
     setBusy(true);
     try {
-      if (request) await onUpdate(request.id, data);
+      if (request) await onUpdate(request.id, data, request.updated_at);
       else {
         submissionKey.current ??= globalThis.crypto?.randomUUID?.();
         await onCreate({ ...data, requester_id: currentUser.id, requester_name: currentUser.name, status: 'backlog' }, attachments, submissionKey.current);

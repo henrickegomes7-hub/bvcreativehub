@@ -104,6 +104,8 @@ test('canAccessAdmin only allows the configured admin account', () => {
 
 test('audit helpers redact emails before logging', () => {
   assert.equal(redactEmail('ana.silva@example.com'), 'an***@example.com');
+  assert.equal(redactEmail('a@example.com'), '***@example.com');
+  assert.equal(redactEmail('texto livre'), null);
   const entry = buildAuthAuditEntry('login_failed', 'warning', { reason: 'invalid_credentials' }, 'ana.silva@example.com');
   assert.equal(entry.email, 'an***@example.com');
   assert.equal(entry.details.reason, 'invalid_credentials');

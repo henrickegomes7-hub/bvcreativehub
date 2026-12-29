@@ -599,8 +599,8 @@ export default function App() {
     setPortalRevision(value => value + 1);
   };
 
-  const handleUpdateRequest = async (id: string, data: CreativeRequestEditableFields) => {
-    const { request } = await apiClient.updateRequest(id, data);
+  const handleUpdateRequest = async (id: string, data: CreativeRequestEditableFields, expectedUpdatedAt: string) => {
+    const { request } = await apiClient.updateRequest(id, data, expectedUpdatedAt);
     updateRequest(request);
     setEditingRequestId(null);
   };
@@ -650,7 +650,7 @@ export default function App() {
 
   const handleAssignRequest = async (id: string, assigneeId: string | null) => {
     try {
-      const { request } = await apiClient.assignRequest(id, assigneeId);
+      const { request } = await apiClient.assignRequest(id, assigneeId, selectedRequest?.assignee_id ?? null);
       updateRequest(request);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Não foi possível atualizar o responsável pela execução.');

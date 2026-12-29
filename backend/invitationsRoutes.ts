@@ -16,7 +16,7 @@ invitationsRouter.post('/invitations', async (req:AuthenticatedRequest,res) => {
   let id: string | undefined;
   try {
     const url=new URL(process.env.APP_URL ?? '');
-    if (!['http:','https:'].includes(url.protocol)) throw new Error();
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw new Error();
     if ((await getPool().query('SELECT 1 FROM app_users WHERE email=$1',[email])).rowCount) { res.status(409).json({error:'Este e-mail já possui conta.'}); return; }
     await getPool().query('UPDATE app_invitations SET revoked_at=NOW() WHERE email=$1 AND expires_at<=NOW() AND used_at IS NULL AND revoked_at IS NULL',[email]);
     const result=await getPool().query(`INSERT INTO app_invitations(email,role,token_hash,created_by,expires_at)

@@ -18,8 +18,8 @@ export type AuthAuditStatus = 'success' | 'failure' | 'warning';
 export function redactEmail(value: string | null | undefined): string | null {
   if (!value) return null;
   const [localPart, domain] = value.split('@');
-  if (!domain) return value;
-  const visibleLocal = localPart.length <= 2 ? localPart : `${localPart.slice(0, 2)}***`;
+  if (!domain || !localPart || /[\s@]/.test(domain) || value.split('@').length !== 2) return null;
+  const visibleLocal = localPart.length <= 2 ? '***' : `${localPart.slice(0, 2)}***`;
   return `${visibleLocal}@${domain}`;
 }
 

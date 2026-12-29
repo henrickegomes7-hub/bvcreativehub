@@ -31,6 +31,15 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '12mb' }));
 app.use('/api', apiRouter);
+app.use('/api', (error: { status?: number }, _req: Request, res: Response, next: express.NextFunction) => {
+  if (res.headersSent) { next(error); return; }
+  const status = error.status;
+  if (status === 400 || status === 413 || status === 415) {
+    res.status(status).json({ error: status === 413 ? 'Conteúdo acima do limite permitido.' : 'Confira o formato da requisição.' });
+    return;
+  }
+  res.status(500).json({ error: 'Não foi possível concluir a operação.' });
+});
 
 // Endpoint de Saúde
 app.get('/api/health', (_req: Request, res: Response) => {

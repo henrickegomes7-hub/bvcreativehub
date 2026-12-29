@@ -60,6 +60,34 @@ const authLimiter = rateLimit({
   message: { error: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' },
 });
 
+// The process-local limiter absorbs bursts. The shared window also covers
+// cold starts and parallel instances that serve the same client.
+authRouter.use(['/auth/login', '/auth/register', '/auth/registration/request', '/auth/bootstrap-admin',
+  '/auth/password-reset/request', '/auth/password-reset/verify', '/auth/password-reset/complete'], authLimiter, async (req, res, next) => {
+  const sharedDeployment = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (req.method !== 'POST' || !sharedDeployment || !isDatabaseConfigured()) { next(); return; }
+  try {
+    await ensureDatabaseSchema();
+    const { rows } = await getPool().query(`
+      INSERT INTO app_auth_rate_windows(client_key, hits, expires_at)
+      VALUES ($1, 1, now() + interval '15 minutes')
+      ON CONFLICT (client_key) DO UPDATE SET
+        hits = CASE WHEN app_auth_rate_windows.expires_at <= now() THEN 1 ELSE least(app_auth_rate_windows.hits + 1, 11) END,
+        expires_at = CASE WHEN app_auth_rate_windows.expires_at <= now() THEN EXCLUDED.expires_at ELSE app_auth_rate_windows.expires_at END
+      RETURNING hits, ceil(extract(epoch FROM expires_at - now()))::int AS retry`,
+      [sessionHash(req.ip ?? req.socket.remoteAddress ?? 'unknown')]);
+    if (rows[0].hits > 10) {
+      res.setHeader('Retry-After', String(rows[0].retry));
+      res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' });
+      return;
+    }
+    await getPool().query('DELETE FROM app_auth_rate_windows WHERE expires_at <= now()');
+    next();
+  } catch {
+    res.status(503).json({ error: 'Autenticação temporariamente indisponível.' });
+  }
+});
+
 authRouter.get('/auth/status', async (_req, res) => {
   if (!isDatabaseConfigured()) {
     res.json({ configured: false, adminSetupRequired: false, supportEmail: normalizeEmail(process.env.SUPPORT_EMAIL) });
@@ -79,7 +107,7 @@ authRouter.get('/auth/status', async (_req, res) => {
   }
 });
 
-authRouter.post('/auth/registration/request', authLimiter, async (req, res) => {
+authRouter.post('/auth/registration/request', async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!email) {
     res.status(400).json({ error: 'Informe um e-mail válido.' });
@@ -129,7 +157,7 @@ authRouter.post('/auth/registration/request', authLimiter, async (req, res) => {
   }
 });
 
-authRouter.post('/auth/register', authLimiter, async (req, res) => {
+authRouter.post('/auth/register', async (req, res) => {
   const { name, email, password, invitationToken, registrationToken } = req.body ?? {};
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail || !validCredentials(name, email, password)) {
@@ -203,7 +231,7 @@ authRouter.post('/auth/register', authLimiter, async (req, res) => {
   } finally { client?.release(failed); }
 });
 
-authRouter.post('/auth/bootstrap-admin', authLimiter, async (req, res) => {
+authRouter.post('/auth/bootstrap-admin', async (req, res) => {
   const { name, email, password, bootstrapToken } = req.body ?? {};
   if (!validCredentials(name, email, password) || typeof bootstrapToken !== 'string') {
     logAuthEvent('bootstrap_admin_failed', 'failure', { reason: 'invalid_bootstrap_payload' });
@@ -249,7 +277,7 @@ authRouter.post('/auth/bootstrap-admin', authLimiter, async (req, res) => {
   }
 });
 
-authRouter.post('/auth/login', authLimiter, async (req, res) => {
+authRouter.post('/auth/login', async (req, res) => {
   const { email, password } = req.body ?? {};
   if (!validEmailAndPassword(email, password)) {
     logAuthEvent('login_failed', 'failure', { reason: 'invalid_email_or_password' });
@@ -292,7 +320,7 @@ authRouter.post('/auth/login', authLimiter, async (req, res) => {
   }
 });
 
-authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) => {
+authRouter.post('/auth/password-reset/request', async (req, res) => {
   const { email } = req.body ?? {};
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) {
@@ -359,7 +387,7 @@ authRouter.post('/auth/password-reset/request', authLimiter, async (req, res) =>
   }
 });
 
-authRouter.post('/auth/password-reset/verify', authLimiter, async (req, res) => {
+authRouter.post('/auth/password-reset/verify', async (req, res) => {
   const { email, code } = req.body ?? {};
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
@@ -428,7 +456,7 @@ authRouter.post('/auth/password-reset/verify', authLimiter, async (req, res) => 
   }
 });
 
-authRouter.post('/auth/password-reset/complete', authLimiter, async (req, res) => {
+authRouter.post('/auth/password-reset/complete', async (req, res) => {
   const { resetToken, password } = req.body ?? {};
   if (typeof resetToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(resetToken)
       || typeof password !== 'string' || password.length < 12 || password.length > 128) {

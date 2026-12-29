@@ -161,10 +161,10 @@ export const apiClient = {
   createRequest: (data: Omit<CreativeRequest, 'id' | 'code' | 'created_at' | 'updated_at' | 'current_version' | 'versions' | 'comments' | 'approvals'>, key?: string) =>
     request<{ request: CreativeRequest }>('/api/requests', { method: 'POST',
       headers: key ? { 'Idempotency-Key': key } : undefined, body: JSON.stringify(data) }),
-  updateRequest: (id: string, data: CreativeRequestEditableFields) =>
+  updateRequest: (id: string, data: CreativeRequestEditableFields, expectedUpdatedAt: string) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, expected_updated_at: expectedUpdatedAt }),
     }),
   deleteRequest: (id: string) =>
     request<void>(`/api/requests/${id}`, { method: 'DELETE' }),
@@ -173,10 +173,10 @@ export const apiClient = {
       method: 'PATCH',
       body: JSON.stringify({ status, ...delivery }),
     }),
-  assignRequest: (id: string, assigneeId: string | null) =>
+  assignRequest: (id: string, assigneeId: string | null, expected: string | null) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/assignee`, {
       method: 'PATCH',
-      body: JSON.stringify({ assigneeId }),
+      body: JSON.stringify({ assigneeId, expected }),
     }),
   addComment: (id: string, comment: CommentInput) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/comments`, {
