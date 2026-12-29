@@ -1,3 +1,4 @@
+import { validCalendarDate } from '../src/utils/portal.js';
 import { Router } from 'express';
 import { getPool, type DatabaseClient } from './database.js';
 import { requireUser, type AuthenticatedRequest } from './auth.js';
@@ -105,6 +106,26 @@ function filter(req:AuthenticatedRequest) {
       conditions.push("data->>'deadline' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$'",
         `regexp_replace(data->>'deadline', '(:[0-9]{2})Z$', '\\1.000Z') COLLATE "C" < $${params.length}`);
     }
+  }
+  if (req.query.workload === 'true') {
+    conditions.push("data->>'archived_at' IS NULL", `(data->>'status' <> 'approved' OR
+      CASE WHEN jsonb_typeof(data->'approvals') = 'array' THEN jsonb_array_length(data->'approvals') > 0 ELSE false END)`);
+  }
+  const { calendarFrom, calendarTo } = req.query;
+  if (calendarFrom !== undefined || calendarTo !== undefined) {
+    if (!validCalendarDate(calendarFrom) || !validCalendarDate(calendarTo) || calendarFrom > calendarTo) {
+      throw new RangeError('Período do calendário inválido.');
+    }
+    const start = '$' + params.push(calendarFrom) + '::date';
+    const end = '$' + params.push(calendarTo) + '::date';
+    // Campaigns can include deliveries outside their publication period.
+    conditions.push(`((${deadlineSql} AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN ${start} AND ${end}
+      OR EXISTS (SELECT 1 FROM app_portal_content campaign
+        WHERE campaign.kind='campaign' AND campaign.state='published'
+        AND campaign.starts_on <= ${end} AND campaign.ends_on >= ${start}
+        AND CASE WHEN NULLIF(data->'briefing'->>'campaign_id','') IS NOT NULL
+          THEN campaign.id::text = data->'briefing'->>'campaign_id'
+          ELSE lower(trim(campaign.title)) = lower(trim(data->'briefing'->>'campaign_name')) END))`);
   }
   const category = FORMAT_CATEGORIES.find(item => item.label === req.query.category);
   if (category) {

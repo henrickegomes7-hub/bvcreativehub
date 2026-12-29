@@ -12,7 +12,9 @@ import { PortalError, PortalHeading, PortalLoading, portalMuted, portalPanel, us
 const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export function PortalCalendar({ onOpen, requests, onSelectRequest, pending, failed }: {
+export function PortalCalendar({ month, setMonth, onOpen, requests, onSelectRequest, pending, failed }: {
+  month: string;
+  setMonth: (month: string) => void;
   onOpen?: (id: string) => void;
   requests: CreativeRequest[];
   onSelectRequest: (id: string) => void;
@@ -22,7 +24,6 @@ export function PortalCalendar({ onOpen, requests, onSelectRequest, pending, fai
   const [publication, setPublication] = useState<string>();
   const deliveries = useMemo(() => groupDeliveries(requests), [requests]);
   const today = calendarDate(new Date());
-  const [month, setMonth] = useState(today.slice(0, 7));
   const [mode, setMode] = useState<'month' | 'list'>(() => matchMedia('(max-width: 640px)').matches ? 'list' : 'month');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const grid = monthGrid(month);

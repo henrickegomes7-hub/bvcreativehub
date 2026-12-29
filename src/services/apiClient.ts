@@ -1,4 +1,4 @@
-import { ApprovalInput, CreativeRequest, CreativeRequestEditableFields, NotificationItem, RequestFile, UserProfile } from '../types';
+import { CommentInput, ApprovalInput, CreativeRequest, CreativeRequestEditableFields, NotificationItem, RequestFile, UserProfile } from '../types';
 import { Department } from '../types';
 import type { PortalApproval, PortalContent, PortalContentInput, PortalContentKind, PortalContentState, PortalSummary, PortalTheme } from '../types/portal';
 
@@ -178,10 +178,10 @@ export const apiClient = {
       method: 'PATCH',
       body: JSON.stringify({ assigneeId }),
     }),
-  addComment: (id: string, content: string) =>
+  addComment: (id: string, comment: CommentInput) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify(comment),
     }),
   submitApproval: (id: string, approval: ApprovalInput) =>
     request<{ request: CreativeRequest }>(`/api/requests/${id}/approvals`, {

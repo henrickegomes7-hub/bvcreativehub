@@ -366,7 +366,7 @@ async function changeRequest(req: AuthenticatedRequest, res: import('express').R
       if(typeof body.content!=='string' || !body.content.trim() || body.content.length>5000){await reject(400,'Use um comentário de 1 a 5000 caracteres.');return;}
       const commentId=randomUUID();
       notificationSource=`comment:${commentId}`;
-      data.comments=[...(data.comments??[]),{id:commentId,request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),created_at:now}];
+      data.comments=[...(data.comments??[]),{id:commentId,request_id:id,user_id:req.user.id,user_name:req.user.name,user_role:req.user.role,content:body.content.trim(),is_adjustment:body.is_adjustment === true,resolved:false,version_number:data.current_version,created_at:now}];
     } else if(action==='assignee' || action==='approver'){
       if(!canAccessAdmin(req)){await reject(403,'Somente a administração pode delegar responsabilidades.');return;}
       if (Object.hasOwn(body, 'expected') && (data.status === 'approved' || (data[action + '_id'] ?? null) !== body.expected)) {

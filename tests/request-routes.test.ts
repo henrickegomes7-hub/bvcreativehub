@@ -479,3 +479,26 @@ test('deadline reminder sync uses session scope, unique stages and only runs for
     assert.ok(sync[0].includes(part));
   }
 });
+
+test('comments persist the adjustment flag and accept older text-only clients', async t => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', role: 'requester', name: 'Ana' };
+  const requestId = '00000000-0000-4000-8000-000000000002';
+  let stored = { requester_id: user.id, current_version: 2, comments: [] as { is_adjustment: boolean }[] };
+  t.mock.method(getPool(), 'query', async () => ({ rows: [user] }));
+  t.mock.method(getPool(), 'connect', async () => ({
+    release() {},
+    async query(sql: string, params: unknown[]) {
+      if (sql.includes('FOR UPDATE')) return { rows: [{ data: structuredClone(stored) }] };
+      if (sql.startsWith('UPDATE creative_requests')) stored = structuredClone(params[1]) as typeof stored;
+      return { rows: [] };
+    },
+  }));
+  for (const body of [{ content: 'Ajustar a cor', is_adjustment: true }, { content: 'Conferido' }]) {
+    const response = await fetch(origin + '/requests/' + requestId + '/comments', {
+      method: 'POST', headers: { cookie: 'bv_hub_session=test-session', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(stored.comments.map(comment => comment.is_adjustment), [true, false]);
+});

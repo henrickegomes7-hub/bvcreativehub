@@ -199,7 +199,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ranking de departamentos</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Em ordem de volume de solicitações</p>
             </div>
-            <span className="text-xs text-slate-400 font-mono">Total: {requests.length}</span>
+            <span className="text-xs text-slate-400 font-mono">Total: {metrics.totalRequests}</span>
           </div>
 
           <div className="max-h-96 overflow-y-auto"><div className="w-full" style={{ height: Math.max(256, metrics.requestsByDepartment.length * 38) }}>
@@ -239,7 +239,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <div className="space-y-3">
               {metrics.requestsByStatus.map((item) => {
-                const percentage = requests.length > 0 ? Math.round((item.count / requests.length) * 100) : 0;
+                const percentage = metrics.totalRequests > 0 ? Math.round((item.count / metrics.totalRequests) * 100) : 0;
                 return (
                   <div key={item.status} className="space-y-1">
                     <div className="flex justify-between text-xs">

@@ -84,6 +84,8 @@ export interface RequestFile {
   created_at: string;
 }
 
+export type CommentInput = Pick<RequestComment, 'content' | 'is_adjustment'>;
+
 export interface RequestComment {
   id: string;
   request_id: string;

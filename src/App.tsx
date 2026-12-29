@@ -1,3 +1,4 @@
+import { calendarDate, monthGrid } from './utils/portal';
 import { QuickSearch } from './components/layout/QuickSearch';
 import { DeadlineAlerts } from './components/dashboard/DeadlineAlerts';
 import { pageSize, readRequestRange, requestQuery } from './utils/requestList';
@@ -10,7 +11,7 @@ import {
   UserProfile, 
   NotificationItem, 
   RequestStatus, 
-  RequestComment,
+  CommentInput,
   ApprovalInput,
 } from './types';
 import { Sidebar, NavTab } from './components/layout/Sidebar';
@@ -421,6 +422,12 @@ export default function App() {
   }, []);
 
   const query = requestQuery(activeTab, activeTab === 'calendario' && currentUser?.role === 'requester' ? {} : filters, searchQuery, currentUser?.role === 'requester');
+  const [calendarMonth, setCalendarMonth] = useState(() => calendarDate(new Date()).slice(0, 7));
+  if (activeTab === 'calendario') {
+    const { days } = monthGrid(calendarMonth);
+    query.calendarFrom = days[0];
+    query.calendarTo = days[days.length - 1];
+  }
   const queryKey = JSON.stringify([currentUser?.id, activeTab, query]);
   const listController=React.useRef<AbortController>(null);
   const refreshList = async (signal?: AbortSignal) => {
@@ -444,18 +451,18 @@ export default function App() {
         ? Infinity : range.current.key === queryKey ? range.current.size : pageSize;
       const staffDashboard = activeTab === 'dashboard' && currentUser?.role !== 'requester';
       const [page, dashboard] = await Promise.all([
-        readRequestRange(apiClient.getRequests, query, target, signal),
+        readRequestRange(apiClient.getRequests, staffDashboard ? { ...query, workload: 'true' } : query, target, signal),
         staffDashboard ? apiClient.metrics(query, signal) : undefined,
       ]);
       if (revision !== requestListRevision.current || signal.aborted) return;
       range.current = { key: queryKey, size: Math.max(pageSize, page.requests.length) };
       setLoadedKey(queryKey);
       setRequests(page.requests.map(summary));
-      setTotal(page.total);
+      setTotal(dashboard?.totalRequests ?? page.total);
       setNextCursor(page.nextCursor);
       setListError('');
       if (dashboard) setMetrics(dashboard);
-      else if (currentUser?.role !== 'requester') void apiClient.metrics(requestQuery('dashboard', filters, '', false), signal).then(counts=>{
+      else if (activeTab !== 'calendario' && currentUser?.role !== 'requester') void apiClient.metrics(requestQuery('dashboard', filters, '', false), signal).then(counts=>{
         if(!signal?.aborted && revision===requestListRevision.current) setMetrics(counts);
       }).catch(()=>{});
     } catch(error) {
@@ -650,13 +657,9 @@ export default function App() {
     }
   };
 
-  const handleAddComment = async (requestId: string, commentData: Omit<RequestComment, 'id' | 'request_id' | 'created_at'>) => {
-    try {
-      const { request } = await apiClient.addComment(requestId, commentData.content);
-      updateRequest(request);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : 'Não foi possível enviar o comentário.');
-    }
+  const handleAddComment = async (requestId: string, commentData: CommentInput) => {
+    const { request } = await apiClient.addComment(requestId, commentData);
+    updateRequest(request);
   };
 
   const handleSubmitApproval = async (requestId: string, approvalData: ApprovalInput) => {
@@ -975,7 +978,7 @@ export default function App() {
                 campaignId={campaign?.id} campaignName={campaign?.title} onDirtyChange={setFormDirty} onCreate={handleCreateRequest}
                 uploadProgress={uploadProgress} onUpdate={handleUpdateRequest} />}
               {!isStaff && activeTab === 'aprovacoes' && <PortalApprovals revision={portalRevision} onOpen={id => openWorkspaceRequest(id, true)} />}
-              {activeTab === 'calendario' && <PortalCalendar
+              {activeTab === 'calendario' && <PortalCalendar month={calendarMonth} setMonth={setCalendarMonth}
                 requests={loadedKey === queryKey ? requests : []}
                 pending={loadedKey !== queryKey && !listError}
                 failed={Boolean(listError)}

@@ -6,6 +6,7 @@ import {
   UserProfile, 
   RequestStatus, 
   ApprovalInput,
+  CommentInput,
   ApprovalDecision,
   RequestFile,
 } from '../../types';
@@ -41,16 +42,7 @@ interface DetalheDemandaModalProps {
   isAdmin: boolean;
   onUpdateStatus: (id: string, status: RequestStatus, delivery?: { fileId: string; guidance: string }) => Promise<void>;
   onAssignRequest: (id: string, assigneeId: string | null) => void;
-  onAddComment: (requestId: string, commentData: {
-    user_id: string;
-    user_name: string;
-    user_avatar: string;
-    user_role: UserProfile['role'];
-    content: string;
-    is_adjustment: boolean;
-    resolved: boolean;
-    version_number?: number;
-  }) => void;
+  onAddComment: (requestId: string, commentData: CommentInput) => Promise<void>;
   onSubmitApproval: (requestId: string, approval: ApprovalInput) => Promise<boolean>;
 }
 
@@ -83,6 +75,8 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
   const fileInput = React.useRef<HTMLInputElement>(null);
 
   // New Comment Form State
+  const [posting, setPosting] = useState(false);
+  const [commentError, setCommentError] = useState('');
   const [commentText, setCommentText] = useState('');
   const [isAdjustment, setIsAdjustment] = useState(false);
 
@@ -163,23 +157,20 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
     }
   };
 
-  const handlePostComment = (e: React.FormEvent) => {
+  const handlePostComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
-
-    onAddComment(request.id, {
-      user_id: currentUser.id,
-      user_name: currentUser.name,
-      user_avatar: currentUser.avatar_url,
-      user_role: currentUser.role,
-      content: commentText.trim(),
-      is_adjustment: isAdjustment,
-      resolved: false,
-      version_number: request.current_version,
-    });
-
-    setCommentText('');
-    setIsAdjustment(false);
+    if (posting || !commentText.trim()) return;
+    setPosting(true);
+    setCommentError('');
+    try {
+      await onAddComment(request.id, { content: commentText.trim(), is_adjustment: isAdjustment });
+      setCommentText('');
+      setIsAdjustment(false);
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : 'Não foi possível enviar o comentário.');
+    } finally {
+      setPosting(false);
+    }
   };
 
   const saveApproval = async (decision: ApprovalDecision, confirmedChecklist = checklist, feedback = approvalFeedback) => {
@@ -638,6 +629,7 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
                 <input
                   type="checkbox"
                   id="chk-adj"
+                  disabled={posting}
                   checked={isAdjustment}
                   onChange={(e) => setIsAdjustment(e.target.checked)}
                   className="rounded text-[#D26C00] focus:ring-[#D26C00]"
@@ -650,15 +642,18 @@ export const DetalheDemandaModal: React.FC<DetalheDemandaModalProps> = ({
               <div className="flex gap-2">
                 <textarea
                   rows={2}
+                  maxLength={5000}
+                  disabled={posting}
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Escreva seu feedback ou aponte os ajustes desejados..."
                   className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-[#0E172E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#172F62]/20 focus:border-[#172F62] dark:focus:ring-[#B4C70E]/30 dark:focus:border-[#B4C70E]"
                 />
-                <Button type="submit" variant="primary" size="sm" icon={<Send className="w-3.5 h-3.5" />}>
-                  Enviar
+                <Button type="submit" disabled={posting || !commentText.trim()} variant="primary" size="sm" icon={<Send className="w-3.5 h-3.5" />}>
+                  {posting ? 'Enviando…' : 'Enviar'}
                 </Button>
               </div>
+              {commentError && <p role="alert" className="hub-inline-alert">{commentError}</p>}
             </form>
           </div>
         )}
