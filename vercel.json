@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": { "includeFiles": "database/migrations/20261215000000_requester_portal.sql" }
+    "api/index.ts": { "includeFiles": "database/migrations/*.sql" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.ts" },

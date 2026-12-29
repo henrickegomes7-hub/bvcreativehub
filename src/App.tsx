@@ -1,4 +1,5 @@
 import { calendarDate, monthGrid } from './utils/portal';
+import { announceSessionChange } from './utils/sessionChanges';
 import { QuickSearch } from './components/layout/QuickSearch';
 import { DeadlineAlerts } from './components/dashboard/DeadlineAlerts';
 import { pageSize, readRequestRange, requestQuery } from './utils/requestList';
@@ -511,6 +512,7 @@ export default function App() {
   },[editingRequestId]);
 
   const handleAuth = async (user: AuthUser) => {
+    announceSessionChange();
     try {
       await loadData(user);
       setAuthError(null);
@@ -546,12 +548,14 @@ export default function App() {
 
   const handleCompletePasswordReset = async (resetToken: string, password: string) => {
     await apiClient.completePasswordReset(resetToken, password);
+    announceSessionChange();
   };
 
   const handleLogout = async () => {
     if (currentUser?.role === 'requester' && !confirmLeavingRequest()) return;
     try {
       await apiClient.logout();
+      announceSessionChange();
       setCurrentUser(null);
       setRequests([]);
       setUsers([]);

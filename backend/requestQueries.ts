@@ -153,18 +153,22 @@ function filter(req:AuthenticatedRequest) {
 requestQueries.get('/requests',requireUser,async(req:AuthenticatedRequest,res)=>{
   try{
     const {params,where}=filter(req);
-    const total=await getPool().query(`SELECT COUNT(*)::int AS total FROM creative_requests WHERE ${where}`,params);
+    const pageParams = [...params];
     const ascending = req.query.sort === 'oldest';
     const direction = ascending ? 'ASC' : 'DESC';
     let cursor='';
     if(req.query.cursor){
-      const value=JSON.parse(Buffer.from(String(req.query.cursor),'base64url').toString());
-      if(!Number.isFinite(Date.parse(value?.created_at)) || !/^[a-f0-9-]{36}$/i.test(value.id)) throw new RangeError('Cursor inválido.');
-      params.push(value.created_at,value.id);cursor=` AND (created_at,id)${ascending ? '>' : '<'}($${params.length-1}::timestamptz,$${params.length}::uuid)`;
+      const encoded = req.query.cursor;
+      if (typeof encoded !== 'string' || encoded.length > 512 || !/^[a-z0-9_-]+$/i.test(encoded)) throw new RangeError('Cursor inválido.');
+      const value=JSON.parse(Buffer.from(encoded,'base64url').toString());
+      if(typeof value?.created_at !== 'string' || !Number.isFinite(Date.parse(value.created_at)) ||
+        typeof value.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value.id)) throw new RangeError('Cursor inválido.');
+      pageParams.push(value.created_at,value.id);cursor=` AND (created_at,id)${ascending ? '>' : '<'}($${pageParams.length-1}::timestamptz,$${pageParams.length}::uuid)`;
     }
     const limit=Math.min(200,Math.max(1,Math.trunc(Number(req.query.limit))||50));
-    params.push(limit+1);
-    const rows=(await getPool().query(`SELECT ${SUMMARY} AS data,created_at::text AS created_at,id FROM creative_requests WHERE ${where}${cursor} ORDER BY created_at ${direction},id ${direction} LIMIT $${params.length}`,params)).rows;
+    pageParams.push(limit+1);
+    const total=await getPool().query(`SELECT COUNT(*)::int AS total FROM creative_requests WHERE ${where}`,params);
+    const rows=(await getPool().query(`SELECT ${SUMMARY} AS data,created_at::text AS created_at,id FROM creative_requests WHERE ${where}${cursor} ORDER BY created_at ${direction},id ${direction} LIMIT $${pageParams.length}`,pageParams)).rows;
     const page=rows.slice(0,limit),last=page.at(-1);
     res.json({requests:page.map(r=>r.data),total:total.rows[0].total,nextCursor:rows.length>limit?Buffer.from(JSON.stringify({created_at:last.created_at,id:last.id})).toString('base64url'):null});
   }catch(error) {const badFilter=error instanceof SyntaxError || error instanceof RangeError;res.status(badFilter?400:503).json({error:badFilter?'Confira os filtros da fila.':'A fila está temporariamente indisponível.'});}

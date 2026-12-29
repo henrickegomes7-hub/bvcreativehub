@@ -29,6 +29,17 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) { next(); return; }
+  const site = req.get('Sec-Fetch-Site');
+  const origin = req.get('Origin');
+  const scheme = process.env.VERCEL ? 'https' : req.protocol;
+  if (site === 'cross-site' || site === 'same-site' || (site !== 'same-origin' && origin && origin !== `${scheme}://${req.get('host')}`)) {
+    res.status(403).json({ error: 'Origem da operação não permitida.' });
+    return;
+  }
+  next();
+});
 app.use(express.json({ limit: '12mb' }));
 app.use('/api', apiRouter);
 app.use('/api', (error: { status?: number }, _req: Request, res: Response, next: express.NextFunction) => {

@@ -109,14 +109,15 @@ export function ensureDatabaseSchema(): Promise<void> {
         UNIQUE (user_id, source_key)
       )`);
       await client.query('CREATE INDEX IF NOT EXISTS app_notifications_user_order ON app_notifications(user_id,created_at DESC,id DESC)');
-      const portal = await client.query('SELECT 1 FROM app_schema_migrations WHERE name=$1', [portalMigration]);
-      if (!portal.rowCount) {
-        const migration = await readFile(join(process.cwd(), 'database', 'migrations', portalMigration + '.sql'), 'utf8');
+      for (const name of [portalMigration, '20261229000000_push_owner_and_auth_windows']) {
+        const existing = await client.query('SELECT 1 FROM app_schema_migrations WHERE name=$1', [name]);
+        if (existing.rowCount) continue;
+        const migration = await readFile(join(process.cwd(), 'database', 'migrations', name + '.sql'), 'utf8');
         const transaction = /^\s*BEGIN;([\s\S]+)COMMIT;\s*$/i.exec(migration);
         if (!transaction) throw new Error('O arquivo da migração do portal deve ter uma única transação.');
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query(transaction[1]);
-        await client.query('INSERT INTO app_schema_migrations(name) VALUES ($1)', [portalMigration]);
+        await client.query('INSERT INTO app_schema_migrations(name) VALUES ($1)', [name]);
         await client.query('SET LOCAL lock_timeout TO DEFAULT');
       }
       await client.query(`CREATE TABLE IF NOT EXISTS app_request_files (

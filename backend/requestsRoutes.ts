@@ -117,7 +117,7 @@ requestsRouter.post('/push/subscribe',requireUser,async(req:AuthenticatedRequest
     await getPool().query(
       `INSERT INTO app_push_subscriptions(user_id,endpoint,p256dh,auth,updated_at)
        VALUES($1,$2,$3,$4,NOW())
-       ON CONFLICT(user_id,endpoint) DO UPDATE SET p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()`,
+       ON CONFLICT(endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()`,
       [req.user.id,subscription.endpoint,keys.p256dh,keys.auth],
     );
     res.status(201).json({enabled:true});
